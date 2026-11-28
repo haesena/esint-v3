@@ -13,14 +13,14 @@ function uidOf(request: CallableRequest): string {
 	return request.auth.uid;
 }
 
-export const createHouseholdInvite = onCall((request) =>
+export const createHouseholdInvite = onCall<Record<string, unknown>>((request) =>
 	households.createHouseholdInvite(db, uidOf(request), request.data ?? {})
 );
 
-export const joinHousehold = onCall((request) =>
+export const joinHousehold = onCall<Record<string, unknown>>((request) =>
 	households.joinHousehold(db, uidOf(request), request.data ?? {})
 );
 
-export const leaveHousehold = onCall((request) =>
+export const leaveHousehold = onCall<Record<string, unknown>>((request) =>
 	households.leaveHousehold(db, uidOf(request), request.data ?? {})
 );

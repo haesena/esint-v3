@@ -191,7 +191,7 @@ describe('household invite and join', () => {
 			profile: { displayName: 'Oma', photoUrl: 'javascript:x' }
 		});
 		const group = (await db.doc(`groups/${g}`).get()).data();
-		const mid = group?.accounts[oma.uid] as string;
+		const mid = (group?.accounts as Record<string, string>)[oma.uid];
 		expect(await data(`members/${mid}`)).toMatchObject({
 			displayName: 'Oma',
 			photoUrl: null,

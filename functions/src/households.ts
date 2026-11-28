@@ -55,7 +55,8 @@ export function householdName(names: string[]): string {
 async function getMember(tx: Transaction, db: Firestore, gid: string, uid: string) {
 	const group = await tx.get(db.doc(`groups/${gid}`));
 	if (!group.exists) throw new HttpsError('not-found', 'group-not-found');
-	const mid = (group.data()?.accounts ?? {})[uid] as string | undefined;
+	const accounts = (group.data()?.accounts ?? {}) as Record<string, string>;
+	const mid = accounts[uid] as string | undefined;
 	if (!mid) return { group, mid: null, member: null };
 	const member = await tx.get(db.doc(`groups/${gid}/members/${mid}`));
 	return { group, mid, member: member.data() as MemberDoc };
@@ -185,7 +186,7 @@ export async function joinHousehold(
 				const spoiledClaims = new Set<string>();
 				const removeSpoiler = (g: (typeof bought)[number]) => {
 					tx.delete(g.ref);
-					const wishId = g.data().wishId;
+					const wishId: unknown = g.data().wishId;
 					if (typeof wishId === 'string') spoiledClaims.add(wishId);
 					removedSpoilers++;
 				};
