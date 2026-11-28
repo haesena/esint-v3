@@ -59,3 +59,13 @@ onAuthStateChanged(auth, (user) => {
 			});
 	}
 });
+
+/** The logged-in user as needed to create a member (name and photo from the profile). */
+export function me(): { uid: string; displayName: string; photoUrl: string | null } | null {
+	if (!session.user) return null;
+	return {
+		uid: session.user.uid,
+		displayName: (session.name || 'Sint').slice(0, 50),
+		photoUrl: session.profile?.photoUrl ?? session.user.photoURL ?? null
+	};
+}
