@@ -123,6 +123,7 @@ describe('group membership', () => {
 		const db = as('uStranger');
 		await assertFails(getDoc(doc(db, 'groups/g1')));
 		await assertFails(getDocs(collection(db, 'groups/g1/members')));
+		await assertFails(getDocs(collection(db, 'groups/g1/households')));
 		await assertFails(getDocs(collection(db, 'groups/g1/households/mama/wishes')));
 		await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'groups/g1')));
 	});
@@ -169,11 +170,13 @@ describe('surprise protection', () => {
 });
 
 describe('superadmin', () => {
-	it('can see groups and members, but no wishes, gifts or claims', async () => {
+	it('can see groups, members and households, but no wishes, gifts or claims', async () => {
 		const db = superadmin();
 		await assertSucceeds(getDoc(doc(db, 'groups/g1')));
 		await assertSucceeds(getDocs(collectionGroup(db, 'members')));
+		await assertSucceeds(getDocs(collection(db, 'groups/g1/households')));
 		await assertFails(getDocs(collection(db, 'groups/g1/households/mama/wishes')));
+		await assertFails(getDoc(doc(db, 'groups/g1/households/mama/wishes/w1')));
 		await assertFails(getDoc(doc(db, `${archive}/gifts/gA`)));
 		await assertFails(getDoc(doc(db, `${archive}/claims/w1`)));
 	});

@@ -71,7 +71,7 @@
 {/if}
 
 {#if session.isSuper}
-	<p><a class="button secondary" href={resolve('/admin')}>Beheer: v2-leden koppelen</a></p>
+	<p><a class="button secondary" href={resolve('/admin')}>Beheer</a></p>
 {/if}
 
 <style>

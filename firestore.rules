@@ -11,7 +11,7 @@ service cloud.firestore {
 
     // Set only via scripts/set-superadmin.ts (Admin SDK), never from the app.
     function isSuper() {
-      return signedIn() && request.auth.token.superadmin == true;
+      return signedIn() && request.auth.token.get('superadmin', false) == true;
     }
 
     function groupData(gid) {
@@ -84,7 +84,8 @@ service cloud.firestore {
       }
 
       match /households/{hid} {
-        allow read: if isMember(gid);
+        // The superadmin sees who is in which household (admin overview), not the wishes.
+        allow read: if isMember(gid) || isSuper();
 
         match /wishes/{wid} {
           allow read: if isMember(gid);
