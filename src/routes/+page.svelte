@@ -55,7 +55,8 @@
 	<p class="info">Laden…</p>
 {:else if memberships.length === 0}
 	<p class="card info">
-		Je bent nog niet aan een groep gekoppeld. Vraag de beheerder om je account te koppelen.
+		Je bent nog niet aan een groep gekoppeld. Open de uitnodigingslink die je kreeg, of maak zelf
+		een nieuwe groep.
 	</p>
 {:else}
 	<ul class="list">
@@ -69,6 +70,8 @@
 		{/each}
 	</ul>
 {/if}
+
+<p><a class="button secondary" href={resolve('/groups/new')}>+ Nieuwe groep</a></p>
 
 {#if session.isSuper}
 	<p><a class="button secondary" href={resolve('/admin')}>Beheer</a></p>

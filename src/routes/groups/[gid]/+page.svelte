@@ -60,6 +60,9 @@
 {:else}
 	<h1>{group.name}</h1>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
+	{#if me?.role === 'admin'}
+		<p><a href={resolve('/groups/[gid]/manage', { gid })}>Groep beheren en uitnodigen ›</a></p>
+	{/if}
 
 	<h2>Verlanglijstjes</h2>
 	<ul class="list">

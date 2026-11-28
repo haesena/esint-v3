@@ -577,6 +577,18 @@ All from GitHub → **Actions → Admin tasks → Run workflow** (works on a pho
 
 Secrets: `FIREBASE_ADMIN_SERVICE_ACCOUNT` (project esint-4cc67, roles _Firebase Authentication Admin_ + _Cloud Datastore User_) and `V2_SERVICE_ACCOUNT` (project esint-v2, role _Firebase Realtime Database Viewer_). Locally the same scripts run against the emulators (`--from-json <export.json>`).
 
+### Groups and invites (implemented)
+
+```
+invites/{id}   groupId, groupName, memberId (null = anyone), memberName, createdBy, createdByName,
+               createdAt, expiresAt (max 31 days), revoked
+```
+
+- **New group** (`/groups/new`): one batch creates the group, the creator as `admin` member and their own household. Rules check the creator is the only account and is admin.
+- **Invite link** (admins, `/groups/{gid}/manage`): `memberId == null`. Whoever opens `/invite/{id}` (login first; the redirect is kept) joins as a new `member` with their own household, in one batch. The member document stores `inviteId`; rules check the invite is for this group, not revoked or expired, and that the joiner only adds themselves to `accounts`.
+- **Personal claim link** (admins, per member without account): `memberId` set. Opening it lets you _become_ that member (`uid`, `inviteId`, `claimed: true`). Single use, because rules require the member's `uid` to still be null.
+- Admins can revoke links and edit the group name and description.
+
 ### Privacy
 
 - The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.

@@ -27,6 +27,30 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/groups/$(gid)/members/$(groupData(gid).accounts[request.auth.uid])).data.householdId;
     }
 
+    function memberPath(gid, mid) {
+      return /databases/$(database)/documents/groups/$(gid)/members/$(mid);
+    }
+
+    function isAdmin(gid) {
+      return isMember(gid)
+        && get(memberPath(gid, groupData(gid).accounts[request.auth.uid])).data.role == 'admin';
+    }
+
+    // An invite is usable when it belongs to the group, is not revoked or expired, and is meant
+    // for this member (claim link) or for anyone (memberId == null: join as a new member).
+    function validInvite(inviteId, gid, mid) {
+      let inv = get(/databases/$(database)/documents/invites/$(inviteId)).data;
+      return inv.groupId == gid && inv.revoked == false && inv.expiresAt > request.time
+        && inv.memberId == mid;
+    }
+
+    // The account being added to group.accounts in this write (exactly one key: the caller).
+    function addsOnlyMe(gid) {
+      let before = exists(/databases/$(database)/documents/groups/$(gid)) ? resource.data.accounts : {};
+      return request.resource.data.accounts.diff(before).affectedKeys().hasOnly([request.auth.uid])
+        && !(request.auth.uid in before);
+    }
+
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -74,18 +98,91 @@ service cloud.firestore {
     // link/unlink accounts; editing comes with the groups feature. The superadmin does NOT get
     // access to wishes, gifts or claims: no spoilers, not even for admins.
     match /groups/{gid} {
+      function validGroupText() {
+        return request.resource.data.name is string
+          && request.resource.data.name.trim().size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.description is string && request.resource.data.description.size() <= 500;
+      }
+
+      // The member this write links to the caller, as it will be after the write.
+      function myNewMember() {
+        return getAfter(memberPath(gid, request.resource.data.accounts[request.auth.uid])).data;
+      }
+
       allow read: if isMember(gid) || isSuper();
-      allow update: if isSuper() && onlyChanges(['accounts']);
+
+      // New group: the creator is its only account and becomes admin (member created in the same batch).
+      allow create: if signedIn() && validGroupText()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'accounts', 'createdBy', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.accounts.keys().hasOnly([request.auth.uid])
+        && myNewMember().uid == request.auth.uid
+        && myNewMember().role == 'admin';
+
+      allow update: if
+        // superadmin links/unlinks accounts
+        (isSuper() && onlyChanges(['accounts']))
+        // admins edit name and description
+        || (isAdmin(gid) && onlyChanges(['name', 'description']) && validGroupText())
+        // joining or claiming with an invite: add yourself, pointing at your (new) member
+        || (signedIn() && onlyChanges(['accounts']) && addsOnlyMe(gid)
+            && myNewMember().uid == request.auth.uid
+            // claim link: invite names this member; group invite: invite names nobody
+            && validInvite(myNewMember().inviteId, gid,
+                 myNewMember().get('claimed', false) == true
+                   ? request.resource.data.accounts[request.auth.uid] : null));
 
       match /members/{mid} {
+        function newMember() {
+          return request.resource.data;
+        }
+
+        function linksMe() {
+          return getAfter(/databases/$(database)/documents/groups/$(gid)).data.accounts[request.auth.uid] == mid;
+        }
+
+        function validNewMember(role) {
+          return newMember().keys().hasOnly(['displayName', 'photoUrl', 'role', 'householdId', 'uid', 'inviteId'])
+            && validName(newMember().displayName) && validPhoto(newMember().photoUrl)
+            && newMember().role == role && newMember().uid == request.auth.uid
+            && newMember().householdId is string;
+        }
+
         allow read: if isMember(gid) || isSuper();
-        allow update: if isSuper() && onlyChanges(['uid'])
-          && (request.resource.data.uid == null || request.resource.data.uid is string);
+
+        allow create: if signedIn() && linksMe() && (
+          // creator of a new group
+          (!exists(/databases/$(database)/documents/groups/$(gid))
+            && validNewMember('admin') && newMember().inviteId == null)
+          // joining with a group invite
+          || (exists(/databases/$(database)/documents/groups/$(gid)) && !isMember(gid)
+            && validNewMember('member') && validInvite(newMember().inviteId, gid, null))
+        );
+
+        allow update: if
+          (isSuper() && onlyChanges(['uid'])
+            && (newMember().uid == null || newMember().uid is string))
+          // claiming an unlinked member with a personal claim link (single use: uid must be null)
+          || (signedIn() && !isMember(gid) && resource.data.uid == null && linksMe()
+            && onlyChanges(['uid', 'inviteId', 'claimed'])
+            && newMember().uid == request.auth.uid && newMember().claimed == true
+            && validInvite(newMember().inviteId, gid, mid));
       }
 
       match /households/{hid} {
         // The superadmin sees who is in which household (admin overview), not the wishes.
         allow read: if isMember(gid) || isSuper();
+
+        // A new member (new group or joining) gets their own household in the same batch.
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['name', 'listName', 'memberIds'])
+          && validName(request.resource.data.name)
+          && request.resource.data.listName is string && request.resource.data.listName.size() <= 100
+          && request.resource.data.memberIds.size() == 1
+          && !exists(memberPath(gid, request.resource.data.memberIds[0]))
+          && getAfter(memberPath(gid, request.resource.data.memberIds[0])).data.uid == request.auth.uid
+          && getAfter(memberPath(gid, request.resource.data.memberIds[0])).data.householdId == hid;
 
         match /wishes/{wid} {
           allow read: if isMember(gid);
@@ -109,6 +206,24 @@ service cloud.firestore {
           allow read: if isMember(gid) && resource.data.recipientHouseholdId != myHousehold(gid);
         }
       }
+    }
+
+    // Invite links. Anyone logged in may open one by id (it only shows the group name);
+    // admins of the group create, list and revoke them.
+    match /invites/{inviteId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && isAdmin(resource.data.groupId);
+      allow create: if signedIn() && isAdmin(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'groupName', 'memberId', 'memberName', 'createdBy', 'createdByName', 'createdAt', 'expiresAt', 'revoked'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revoked == false
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd')
+        && (request.resource.data.memberId == null
+          || get(memberPath(request.resource.data.groupId, request.resource.data.memberId)).data.uid == null);
+      allow update: if signedIn() && isAdmin(resource.data.groupId) && onlyChanges(['revoked'])
+        && request.resource.data.revoked == true;
     }
 
     // Migration report with names (written by scripts/migrate/run.ts via the Admin SDK).
