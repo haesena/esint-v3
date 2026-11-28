@@ -344,7 +344,8 @@ export function transformV2(v2: V2Data): MigrationPlan {
 			}
 		}
 
-		// --- archive event with gifts (buyer side) and claims (taken flags) ---
+		// --- gifts (buyer side) and claims (taken flags); the ensureCurrentEvent function merges this
+		// event into the group's event on first use ---
 		const giftsOfGroup = v2.gifts?.[gid];
 		const flagsOfGroup = v2.takenFlag?.[gid];
 		docs.push({

@@ -6,7 +6,7 @@ export interface Group {
 	description: string;
 	accounts: Record<string, string>;
 	legacy?: boolean;
-	/** This season's event (gifts and claims live there); set by the ensureCurrentEvent function. */
+	/** The group's event (one per group; gifts and claims live there); set by ensureCurrentEvent. */
 	currentEventId?: string;
 }
 
@@ -69,5 +69,3 @@ export interface Account {
 	displayName: string;
 	photoUrl: string | null;
 }
-
-export const ARCHIVE_EVENT_ID = 'v2-archive';

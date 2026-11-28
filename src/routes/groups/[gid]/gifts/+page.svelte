@@ -4,13 +4,7 @@
 	import { page } from '$app/state';
 	import { addManualGift, ensureCurrentEvent, removeGift, updateManualGift } from '#lib/gifts.js';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
-	import {
-		ARCHIVE_EVENT_ID,
-		type Gift,
-		type Group,
-		type Household,
-		type Member
-	} from '#lib/model.js';
+	import type { Gift, Group, Household, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -18,7 +12,6 @@
 	let members = $state<Member[]>([]);
 	let households = $state<Household[]>([]);
 	let gifts = $state<Gift[] | null>(null);
-	let archive = $state<Gift[]>([]);
 	let error = $state('');
 
 	$effect(() =>
@@ -58,10 +51,6 @@
 			(e) => (error = e)
 		);
 	});
-	$effect(() => {
-		if (!me || !group?.legacy) return;
-		return watchOurGifts(gid, ARCHIVE_EVENT_ID, me.householdId, (g) => (archive = g));
-	});
 
 	const others = $derived(
 		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
@@ -78,7 +67,6 @@
 	let editingId = $state<string | null>(null);
 	let busy = $state(false);
 	let formError = $state('');
-	let showArchive = $state(false);
 
 	function startEdit(g: Gift) {
 		editingId = g.id;
@@ -192,29 +180,6 @@
 			{/each}
 		</ul>
 	{/each}
-{/if}
-
-{#if archive.length > 0}
-	<h2>
-		<button type="button" class="link" onclick={() => (showArchive = !showArchive)}>
-			{showArchive ? '▾' : '▸'}
-			{t('gifts.archiveTitle', { count: archive.length })}
-		</button>
-	</h2>
-	{#if showArchive}
-		{#each byRecipient(archive) as [rid, list] (rid)}
-			<h3>{t('gifts.for', { name: householdName(rid) })}</h3>
-			<ul class="card plain">
-				{#each list ?? [] as g (g.id)}
-					<li>
-						{g.name}
-						{#if g.manual}<span class="info small"> ({t('gifts.manual')})</span>{/if}
-						{#if g.deletedByOwner}<span class="info small"> ({t('gifts.deleted')})</span>{/if}
-					</li>
-				{/each}
-			</ul>
-		{/each}
-	{/if}
 {/if}
 
 <style>

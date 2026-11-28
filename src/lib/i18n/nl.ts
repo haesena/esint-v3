@@ -75,8 +75,6 @@ export const nl = {
 	'common.saveFailed': 'Opslaan is niet gelukt. Probeer opnieuw.',
 	'common.saved': 'Opgeslagen.',
 	'common.saving': 'Opslaan…',
-	'gifts.archiveExplain': 'Archief uit eSint v2. Alleen jullie huishouden ziet deze lijst.',
-	'gifts.deleted': 'wens later verwijderd',
 	'gifts.empty': 'Geen cadeaus in het archief.',
 	'gifts.for': 'Voor {name}',
 	'gifts.manual': 'zelf toegevoegd',
@@ -282,7 +280,6 @@ export const nl = {
 	'gift.confirmUntake': '"{name}" niet meer kopen? De wens wordt weer vrij voor de anderen.',
 	'gift.confirmDelete': '"{name}" verwijderen?',
 	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.',
-	'gifts.archiveTitle': 'Archief eSint v2 ({count})'
 } as const;
 
 export type MessageKey = keyof typeof nl;
