@@ -5,7 +5,10 @@
 	import { goto } from '$app/navigation';
 	import Avatar from '#lib/Avatar.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
+	import LinkCard from '#lib/LinkCard.svelte';
 	import ShareLink from '#lib/ShareLink.svelte';
+	import WishForm from '#lib/WishForm.svelte';
+	import { addWish, deleteWish, updateWish, type WishInput } from '#lib/wishes.js';
 	import { createHouseholdInvite, householdErrorMessage, leaveHousehold } from '#lib/households.js';
 	import { inviteUrl } from '#lib/membership.js';
 	import {
@@ -64,7 +67,13 @@
 	});
 
 	// Only offer "Eerdere versies" for wishes that were actually changed.
-	const wishIds = $derived((wishes ?? []).map((w) => w.id).join(','));
+	// New/edited wishes carry historyCount; only migrated v2 wishes still need a count query.
+	const wishIds = $derived(
+		(wishes ?? [])
+			.filter((w) => w.historyCount === undefined)
+			.map((w) => w.id)
+			.join(',')
+	);
 	$effect(() => {
 		const ids = wishIds ? wishIds.split(',') : [];
 		const list = { gid, hid };
@@ -161,6 +170,33 @@
 			shareBusy = null;
 		}
 	}
+
+	// --- editing your own list ---
+	let adding = $state(false);
+	let editing = $state<string | null>(null);
+	let editError = $state('');
+
+	async function saveNew(input: WishInput) {
+		if (!me) return;
+		await addWish(gid, hid, me.id, input);
+		adding = false;
+	}
+
+	async function saveEdit(wid: string, input: WishInput) {
+		await updateWish(gid, hid, wid, input);
+		editing = null;
+	}
+
+	async function remove(w: Wish) {
+		if (!confirm(t('wish.confirmDelete', { name: w.name }))) return;
+		editError = '';
+		try {
+			await deleteWish(gid, hid, w.id);
+		} catch (e) {
+			console.error(e);
+			editError = t('wish.deleteFailed');
+		}
+	}
 </script>
 
 <svelte:head><title>{household?.listName ?? t('list.title')} · eSint</title></svelte:head>
@@ -174,6 +210,17 @@
 	</p>
 {/if}
 
+{#if ours && me}
+	{#if adding}
+		<div class="card">
+			<WishForm submitLabel={t('wish.add')} onsave={saveNew} oncancel={() => (adding = false)} />
+		</div>
+	{:else}
+		<p><button type="button" onclick={() => (adding = true)}>+ {t('wish.add')}</button></p>
+	{/if}
+{/if}
+{#if editError}<p class="error" role="alert">{editError}</p>{/if}
+
 {#if error}
 	<p class="error">{error}</p>
 {:else if wishes === null}
@@ -184,46 +231,63 @@
 	<ul class="list">
 		{#each wishes as w (w.id)}
 			<li class="card" class:taken={taken.has(w.id)}>
-				<div class="wish">
-					<strong>{w.name}</strong>
-					{#if taken.has(w.id)}<span class="badge">{t('list.taken')}</span>{/if}
-				</div>
-				{#if w.url}
-					<!-- External shop link, not an app route. -->
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-					<a href={w.url} target="_blank" rel="noopener noreferrer">{w.urlTitle || w.url}</a>
-				{/if}
-				{#if listMembers.length > 1 && nameOf(w.createdBy)}
-					<p class="info small">{t('list.addedBy', { name: nameOf(w.createdBy) })}</p>
-				{/if}
-				{#if withHistory.has(w.id)}
-					<button
-						type="button"
-						class="link small"
-						onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
-					>
-						{openHistory === w.id ? t('list.hideHistory') : t('list.showHistory')}
-					</button>
-					{#if openHistory === w.id}
-						{#if history.length === 0}
-							<p class="info small">{t('list.unchanged')}</p>
-						{:else}
-							<ul class="history">
-								{#each history as v (v.id)}
-									<li class="small">
-										<span class="info">{t('list.until', { date: date(v.changedAt) })}</span>
-										{v.name}
-										{#if v.url}
-											·
-											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-											<a href={v.url} target="_blank" rel="noopener noreferrer">
-												{v.urlTitle || t('share.link')}
-											</a>
-										{/if}
-									</li>
-								{/each}
-							</ul>
+				{#if editing === w.id}
+					<WishForm
+						initial={{ name: w.name, url: w.url ?? '', urlTitle: w.urlTitle ?? '' }}
+						submitLabel={t('common.save')}
+						onsave={(input) => saveEdit(w.id, input)}
+						oncancel={() => (editing = null)}
+					/>
+				{:else}
+					<div class="wish">
+						<strong>{w.name}</strong>
+						{#if taken.has(w.id)}<span class="badge">{t('list.taken')}</span>{/if}
+					</div>
+					{#if w.url}
+						<LinkCard url={w.url} title={w.urlTitle} preview={w.preview} />
+					{/if}
+					{#if listMembers.length > 1 && nameOf(w.createdBy)}
+						<p class="info small">{t('list.addedBy', { name: nameOf(w.createdBy) })}</p>
+					{/if}
+					{#if (w.historyCount ?? 0) > 0 || withHistory.has(w.id)}
+						<button
+							type="button"
+							class="link small"
+							onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
+						>
+							{openHistory === w.id ? t('list.hideHistory') : t('list.showHistory')}
+						</button>
+						{#if openHistory === w.id}
+							{#if history.length === 0}
+								<p class="info small">{t('list.unchanged')}</p>
+							{:else}
+								<ul class="history">
+									{#each history as v (v.id)}
+										<li class="small">
+											<span class="info">{t('list.until', { date: date(v.changedAt) })}</span>
+											{v.name}
+											{#if v.url}
+												·
+												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+												<a href={v.url} target="_blank" rel="noopener noreferrer">
+													{v.urlTitle || t('share.link')}
+												</a>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							{/if}
 						{/if}
+					{/if}
+					{#if ours}
+						<div class="actions">
+							<button type="button" class="link small" onclick={() => (editing = w.id)}>
+								{t('wish.edit')}
+							</button>
+							<button type="button" class="link small" onclick={() => remove(w)}>
+								{t('wish.delete')}
+							</button>
+						</div>
 					{/if}
 				{/if}
 			</li>
@@ -345,6 +409,11 @@
 	.member button {
 		padding: 0.5rem 0.8rem;
 		font-size: 0.85rem;
+	}
+	.actions {
+		display: flex;
+		gap: 1rem;
+		margin-top: 0.25rem;
 	}
 	.history {
 		margin: 0;

@@ -252,7 +252,19 @@ export const nl = {
 	'household.error.gone': 'Deze verlanglijst bestaat niet meer.',
 	'household.error.notMember': 'Je bent geen lid van deze groep.',
 	'household.error.notYours': 'Je kunt alleen mensen van je eigen lijst verwijderen.',
-	'household.error.lastMember': 'Je bent de laatste op deze lijst.'
+	'household.error.lastMember': 'Je bent de laatste op deze lijst.',
+	'common.cancel': 'Annuleren',
+	'wish.add': 'Wens toevoegen',
+	'wish.name': 'Wens',
+	'wish.link': 'Link (optioneel)',
+	'wish.linkTitle': 'Titel van de link (optioneel)',
+	'wish.linkTitlePlaceholder': 'Wordt anders automatisch ingevuld',
+	'wish.invalidLink': 'Dat is geen geldige link.',
+	'wish.edit': 'Bewerk',
+	'wish.delete': 'Verwijder',
+	'wish.confirmDelete':
+		'"{name}" verwijderen? Iemand kan deze wens al genomen hebben, of het cadeau zelfs al gekocht hebben!',
+	'wish.deleteFailed': 'Verwijderen is niet gelukt. Probeer opnieuw.'
 } as const;
 
 export type MessageKey = keyof typeof nl;

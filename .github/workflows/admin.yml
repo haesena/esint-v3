@@ -13,6 +13,7 @@ on:
           - remove-superadmin
           - migrate-dry-run
           - migrate-write
+          - backfill-previews
       email:
         description: E-mail of the account (only for set/remove superadmin)
         type: string
@@ -74,3 +75,7 @@ jobs:
       - name: Migration (write)
         if: inputs.task == 'migrate-write'
         run: node scripts/migrate/run.ts --write
+
+      - name: Backfill link previews
+        if: inputs.task == 'backfill-previews'
+        run: node scripts/backfill-previews.ts

@@ -254,5 +254,17 @@ export const fr: Record<MessageKey, string> = {
 	'household.error.gone': 'Cette liste de souhaits n’existe plus.',
 	'household.error.notMember': 'Tu n’es pas membre de ce groupe.',
 	'household.error.notYours': 'Tu ne peux retirer que des personnes de ta propre liste.',
-	'household.error.lastMember': 'Tu es la dernière personne sur cette liste.'
+	'household.error.lastMember': 'Tu es la dernière personne sur cette liste.',
+	'common.cancel': 'Annuler',
+	'wish.add': 'Ajouter un souhait',
+	'wish.name': 'Souhait',
+	'wish.link': 'Lien (facultatif)',
+	'wish.linkTitle': 'Titre du lien (facultatif)',
+	'wish.linkTitlePlaceholder': 'Sinon rempli automatiquement',
+	'wish.invalidLink': 'Ce n’est pas un lien valide.',
+	'wish.edit': 'Modifier',
+	'wish.delete': 'Supprimer',
+	'wish.confirmDelete':
+		'Supprimer « {name} » ? Quelqu’un a peut-être déjà pris ce souhait, voire déjà acheté le cadeau !',
+	'wish.deleteFailed': 'La suppression a échoué. Réessaie.'
 };

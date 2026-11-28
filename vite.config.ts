@@ -23,7 +23,7 @@ export default defineConfig({
 				test: {
 					name: 'unit',
 					environment: 'node',
-					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.spec.ts'],
+					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.spec.ts', 'functions/src/**/*.spec.ts'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},
@@ -32,6 +32,8 @@ export default defineConfig({
 				test: {
 					name: 'functions',
 					environment: 'node',
+					// Test files share one emulator database (and wipe it): run them one at a time.
+					fileParallelism: false,
 					include: ['tests/functions/**/*.test.ts'],
 					testTimeout: 30_000
 				}
