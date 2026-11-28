@@ -226,5 +226,26 @@ export const en: Record<MessageKey, string> = {
 	'signup.name': 'Name (as the family knows you)',
 	'signup.nameRequired': 'Please enter your name.',
 	'signup.password': 'Password (at least 6 characters)',
-	'signup.title': 'Create account'
+	'signup.title': 'Create account',
+	'household.shareTitle': 'Share this list',
+	'household.shareExplain':
+		'Invite your partner to your list. Whoever opens the link then shares this wishlist and your gifts. Their own list is merged into it.',
+	'household.inviteButton': 'Invite someone to this list',
+	'household.shareText': 'Share the wishlist "{list}" with me on eSint:',
+	'household.leave': 'Leave this list',
+	'household.remove': 'Remove',
+	'household.confirmLeave':
+		'Leave this list? The list stays with the others; you start with your own empty list.',
+	'household.confirmRemove': 'Remove {name} from this list? {name} gets their own empty list.',
+	'household.newListName': '{name}’s wishlist',
+	'household.inviteIntro': '{name} invites you to the wishlist "{list}" in {group}.',
+	'household.inviteExplain':
+		'You then share one list and see together which gifts you have already bought. Your own wishes are merged in. Gifts you had already taken for this list are removed, so the surprise stays.',
+	'household.joinButton': 'Share this list',
+	'household.error.inviteExpired':
+		'This invitation has expired or been revoked. Ask for a new link.',
+	'household.error.gone': 'This wishlist no longer exists.',
+	'household.error.notMember': 'You are not a member of this group.',
+	'household.error.notYours': 'You can only remove people from your own list.',
+	'household.error.lastMember': 'You are the last one on this list.'
 };

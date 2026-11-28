@@ -18,6 +18,10 @@ import { db } from './firebase';
 /** Invite links (`invites/{id}`). memberId set = personal claim link for that member. */
 export interface Invite {
 	id: string;
+	/** 'household': join someone's wishlist (created by a Cloud Function). Missing = group invite. */
+	type?: 'group' | 'household';
+	householdId?: string;
+	listName?: string;
 	groupId: string;
 	groupName: string;
 	memberId: string | null;

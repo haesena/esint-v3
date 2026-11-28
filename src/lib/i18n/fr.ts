@@ -233,5 +233,26 @@ export const fr: Record<MessageKey, string> = {
 	'signup.name': 'Nom (comme la famille te connaît)',
 	'signup.nameRequired': 'Indique ton nom.',
 	'signup.password': 'Mot de passe (au moins 6 caractères)',
-	'signup.title': 'Créer un compte'
+	'signup.title': 'Créer un compte',
+	'household.shareTitle': 'Partager cette liste',
+	'household.shareExplain':
+		'Invite ton/ta partenaire sur votre liste. Qui ouvre le lien partage ensuite cette liste de souhaits et vos cadeaux. Sa propre liste y est fusionnée.',
+	'household.inviteButton': 'Inviter quelqu’un sur cette liste',
+	'household.shareText': 'Partage la liste de souhaits « {list} » avec moi sur eSint :',
+	'household.leave': 'Quitter cette liste',
+	'household.remove': 'Retirer',
+	'household.confirmLeave':
+		'Quitter cette liste ? La liste reste aux autres ; tu commences avec ta propre liste vide.',
+	'household.confirmRemove': 'Retirer {name} de cette liste ? {name} reçoit sa propre liste vide.',
+	'household.newListName': 'Liste de souhaits de {name}',
+	'household.inviteIntro': '{name} t’invite sur la liste de souhaits « {list} » dans {group}.',
+	'household.inviteExplain':
+		'Vous partagez alors une seule liste et voyez ensemble les cadeaux déjà achetés. Tes propres souhaits y sont fusionnés. Les cadeaux que tu avais déjà pris pour cette liste sont supprimés, pour garder la surprise.',
+	'household.joinButton': 'Partager cette liste',
+	'household.error.inviteExpired':
+		'Cette invitation a expiré ou a été révoquée. Demande un nouveau lien.',
+	'household.error.gone': 'Cette liste de souhaits n’existe plus.',
+	'household.error.notMember': 'Tu n’es pas membre de ce groupe.',
+	'household.error.notYours': 'Tu ne peux retirer que des personnes de ta propre liste.',
+	'household.error.lastMember': 'Tu es la dernière personne sur cette liste.'
 };

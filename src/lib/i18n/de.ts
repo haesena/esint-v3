@@ -234,5 +234,27 @@ export const de: Record<MessageKey, string> = {
 	'signup.name': 'Name (wie die Familie dich kennt)',
 	'signup.nameRequired': 'Bitte gib deinen Namen ein.',
 	'signup.password': 'Passwort (mindestens 6 Zeichen)',
-	'signup.title': 'Konto erstellen'
+	'signup.title': 'Konto erstellen',
+	'household.shareTitle': 'Diese Liste teilen',
+	'household.shareExplain':
+		'Lade deinen Partner oder deine Partnerin auf eure Liste ein. Wer den Link öffnet, teilt danach diese Wunschliste und eure Geschenke. Eine eigene Liste wird damit zusammengeführt.',
+	'household.inviteButton': 'Jemanden auf diese Liste einladen',
+	'household.shareText': 'Teile die Wunschliste „{list}“ mit mir auf eSint:',
+	'household.leave': 'Liste verlassen',
+	'household.remove': 'Entfernen',
+	'household.confirmLeave':
+		'Diese Liste verlassen? Die Liste bleibt bei den anderen; du beginnst mit einer eigenen, leeren Liste.',
+	'household.confirmRemove':
+		'{name} von dieser Liste entfernen? {name} bekommt eine eigene, leere Liste.',
+	'household.newListName': 'Wunschliste von {name}',
+	'household.inviteIntro': '{name} lädt dich auf die Wunschliste „{list}“ in {group} ein.',
+	'household.inviteExplain':
+		'Ihr teilt dann eine Liste und seht gemeinsam, welche Geschenke ihr schon gekauft habt. Deine eigenen Wünsche werden zusammengeführt. Geschenke, die du schon für diese Liste vergeben hattest, werden gestrichen, damit die Überraschung bleibt.',
+	'household.joinButton': 'Liste teilen',
+	'household.error.inviteExpired':
+		'Diese Einladung ist abgelaufen oder wurde widerrufen. Bitte um einen neuen Link.',
+	'household.error.gone': 'Diese Wunschliste gibt es nicht mehr.',
+	'household.error.notMember': 'Du bist kein Mitglied dieser Gruppe.',
+	'household.error.notYours': 'Du kannst nur Personen von deiner eigenen Liste entfernen.',
+	'household.error.lastMember': 'Du bist die/der Letzte auf dieser Liste.'
 };

@@ -230,7 +230,29 @@ export const nl = {
 	'signup.name': 'Naam (zoals de familie je kent)',
 	'signup.nameRequired': 'Vul je naam in.',
 	'signup.password': 'Wachtwoord (minstens 6 tekens)',
-	'signup.title': 'Account maken'
+	'signup.title': 'Account maken',
+	'household.shareTitle': 'Deze lijst delen',
+	'household.shareExplain':
+		'Nodig je partner uit op jullie lijst. Wie de link opent, deelt daarna deze verlanglijst en jullie cadeaus. Een eigen lijst wordt hiermee samengevoegd.',
+	'household.inviteButton': 'Iemand uitnodigen op deze lijst',
+	'household.shareText': 'Deel de verlanglijst "{list}" met mij op eSint:',
+	'household.leave': 'Verlaat deze lijst',
+	'household.remove': 'Verwijder',
+	'household.confirmLeave':
+		'Deze lijst verlaten? De lijst blijft bij de anderen; jij begint met een eigen, lege lijst.',
+	'household.confirmRemove':
+		'{name} van deze lijst verwijderen? {name} krijgt een eigen, lege lijst.',
+	'household.newListName': 'Verlanglijst van {name}',
+	'household.inviteIntro': '{name} nodigt je uit op de verlanglijst "{list}" in {group}.',
+	'household.inviteExplain':
+		'Jullie delen dan één lijst en zien samen welke cadeaus jullie al gekocht hebben. Je eigen wensen worden samengevoegd. Cadeaus die je al voor deze lijst had genomen, worden geschrapt, zodat de verrassing blijft.',
+	'household.joinButton': 'Deel deze lijst',
+	'household.error.inviteExpired':
+		'Deze uitnodiging is verlopen of ingetrokken. Vraag een nieuwe link.',
+	'household.error.gone': 'Deze verlanglijst bestaat niet meer.',
+	'household.error.notMember': 'Je bent geen lid van deze groep.',
+	'household.error.notYours': 'Je kunt alleen mensen van je eigen lijst verwijderen.',
+	'household.error.lastMember': 'Je bent de laatste op deze lijst.'
 } as const;
 
 export type MessageKey = keyof typeof nl;

@@ -589,6 +589,20 @@ invites/{id}   groupId, groupName, memberId (null = anyone), memberName, created
 - **Personal claim link** (admins, per member without account): `memberId` set. Opening it lets you _become_ that member (`uid`, `inviteId`, `claimed: true`). Single use, because rules require the member's `uid` to still be null.
 - Admins can revoke links and edit the group name and description.
 
+### Households (implemented, Cloud Functions)
+
+As in v2, no admin is needed: you invite someone to **your** wishlist.
+
+| Function (`functions/src/households.ts`, region `europe-west1`) | What it does                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createHouseholdInvite({ groupId })`                            | Creates `invites/{id}` with `type: 'household'`, `householdId`, `listName` (30 days). Caller must be a group member.                                                                                                                                                                                                                                                                                      |
+| `joinHousehold({ inviteId, profile })`                          | Caller joins that household (and the group, if not a member yet). If the caller's old household becomes empty: its wishes and their history move to the new list, its gifts move along (buyer and recipient side) and the old household is deleted. Gifts **between** the two households (either direction) would become gifts to yourself, so they are deleted together with their claims (no spoilers). |
+| `leaveHousehold({ groupId, memberId?, listName })`              | Leave your shared household, or remove someone from your own household. The list stays with whoever remains; the leaver gets a new, empty household. Not allowed for the last member.                                                                                                                                                                                                                     |
+
+All changes run in one Firestore transaction with the Admin SDK. Known limitation: if someone leaves a couple to join another household while their partner stays, gifts the new household had bought for the old couple stay visible to them.
+
+Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also in CI. Live deploys include `functions`. That needs the Blaze plan and the deploy service account roles _Cloud Functions Admin_ and _Artifact Registry Administrator_.
+
 ### Privacy
 
 - The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.

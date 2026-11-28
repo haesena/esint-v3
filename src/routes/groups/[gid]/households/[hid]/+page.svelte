@@ -2,7 +2,12 @@
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import Avatar from '#lib/Avatar.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
+	import ShareLink from '#lib/ShareLink.svelte';
+	import { createHouseholdInvite, householdErrorMessage, leaveHousehold } from '#lib/households.js';
+	import { inviteUrl } from '#lib/membership.js';
 	import {
 		watchClaims,
 		watchHistory,
@@ -112,6 +117,50 @@
 					year: 'numeric'
 				})
 			: '';
+
+	// --- sharing this list (households) ---
+	let shareBusy = $state<string | null>(null);
+	let shareError = $state('');
+	let inviteLink = $state<string | null>(null);
+
+	async function inviteToList() {
+		shareBusy = 'invite';
+		shareError = '';
+		try {
+			inviteLink = inviteUrl(await createHouseholdInvite(gid));
+		} catch (e) {
+			console.error(e);
+			shareError = householdErrorMessage(e);
+		} finally {
+			shareBusy = null;
+		}
+	}
+
+	async function removeFromList(memberId: string) {
+		const leaving = members.find((m) => m.id === memberId);
+		if (!leaving || !me) return;
+		const self = memberId === me.id;
+		const question = self
+			? t('household.confirmLeave')
+			: t('household.confirmRemove', { name: leaving.displayName });
+		if (!confirm(question)) return;
+		shareBusy = memberId;
+		shareError = '';
+		try {
+			const res = await leaveHousehold(
+				gid,
+				t('household.newListName', { name: leaving.displayName }),
+				self ? undefined : memberId
+			);
+			if (self)
+				await goto(resolve('/groups/[gid]/households/[hid]', { gid, hid: res.householdId }));
+		} catch (e) {
+			console.error(e);
+			shareError = householdErrorMessage(e);
+		} finally {
+			shareBusy = null;
+		}
+	}
 </script>
 
 <svelte:head><title>{household?.listName ?? t('list.title')} · eSint</title></svelte:head>
@@ -187,6 +236,46 @@
 	{/if}
 {/if}
 
+{#if ours && household}
+	<h2>{t('household.shareTitle')}</h2>
+	<div class="card stack">
+		<p class="small">{t('household.shareExplain')}</p>
+		<button type="button" disabled={shareBusy !== null} onclick={inviteToList}>
+			{shareBusy === 'invite' ? t('common.busy') : t('household.inviteButton')}
+		</button>
+		{#if inviteLink}
+			<ShareLink
+				url={inviteLink}
+				title="eSint"
+				text={t('household.shareText', { list: household.listName })}
+			/>
+		{/if}
+	</div>
+	{#if listMembers.length > 1}
+		<ul class="list">
+			{#each listMembers as m (m.id)}
+				<li class="card member">
+					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
+					<span class="grow">{m.displayName}</span>
+					<button
+						type="button"
+						class="secondary"
+						disabled={shareBusy !== null}
+						onclick={() => removeFromList(m.id)}
+					>
+						{shareBusy === m.id
+							? t('common.busy')
+							: m.id === me?.id
+								? t('household.leave')
+								: t('household.remove')}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
+{/if}
+
 <style>
 	h1 {
 		color: var(--red);
@@ -240,6 +329,22 @@
 		color: var(--red);
 		text-decoration: underline;
 		align-self: flex-start;
+	}
+	h2 {
+		font-size: 1.1rem;
+		margin-top: 1.5rem;
+	}
+	.member {
+		flex-direction: row !important;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.member .grow {
+		flex: 1;
+	}
+	.member button {
+		padding: 0.5rem 0.8rem;
+		font-size: 0.85rem;
 	}
 	.history {
 		margin: 0;

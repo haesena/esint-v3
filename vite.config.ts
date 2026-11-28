@@ -28,6 +28,15 @@ export default defineConfig({
 				}
 			},
 			{
+				// Cloud Functions integration tests; need auth/firestore/functions emulators (npm run test:functions).
+				test: {
+					name: 'functions',
+					environment: 'node',
+					include: ['tests/functions/**/*.test.ts'],
+					testTimeout: 30_000
+				}
+			},
+			{
 				// Security rules tests; need the Firestore emulator (npm run test:rules).
 				test: {
 					name: 'rules',

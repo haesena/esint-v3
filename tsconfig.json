@@ -10,7 +10,8 @@
 		"scripts",
 		"vite.config.ts",
 		"prettier.config.js",
-		"eslint.config.js"
+		"eslint.config.js",
+		"functions/src"
 	],
 	"exclude": ["node_modules", "src/service-worker"]
 }
