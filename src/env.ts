@@ -26,6 +26,12 @@ export const variables = defineEnvVars({
 		'Firebase Cloud Messaging sender id',
 		'756327887291'
 	),
+	PUBLIC_USE_EMULATORS: {
+		public: true,
+		static: true,
+		description: 'Set to "true" to use the local Auth/Firestore emulators (npm run dev:emulators)',
+		schema: (value: string | undefined) => value === 'true'
+	},
 	PUBLIC_FIREBASE_APP_ID: firebaseVar(
 		'Firebase web app id',
 		'1:756327887291:web:6090008660953c8bf8149e'

@@ -1,16 +1,85 @@
 <script lang="ts">
+	import '../app.css';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Avatar from '#lib/Avatar.svelte';
+	import { isPublicPath, safeRedirect } from '#lib/redirect.js';
+	import { session } from '#lib/session.svelte.js';
+	import type { PathnameWithSearchOrHash } from '$app/types';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	const publicPage = $derived(isPublicPath(page.url.pathname));
+	// Render only when the login state matches the page, so private pages never flash.
+	const canRender = $derived(session.ready && (publicPage ? !session.user : !!session.user));
+
+	$effect(() => {
+		if (!session.ready) return;
+		if (!session.user && !publicPage) {
+			const back = page.url.pathname + page.url.search;
+			const plain = back === '/' || session.signedOutOnPurpose;
+			session.signedOutOnPurpose = false;
+			void goto(
+				plain ? resolve('/login') : resolve(`/login?redirect=${encodeURIComponent(back)}`),
+				{ replaceState: true }
+			);
+		} else if (session.user && publicPage) {
+			const target = safeRedirect(
+				page.url.searchParams.get('redirect')
+			) as PathnameWithSearchOrHash;
+			void goto(resolve(target), { replaceState: true });
+		}
+	});
 </script>
 
-{@render children()}
+{#if session.user}
+	<header>
+		<a class="brand" href={resolve('/')}>eSint</a>
+		<a class="me" href={resolve('/profile')} aria-label="Mijn profiel">
+			<Avatar name={session.name} photoUrl={session.profile?.photoUrl ?? session.user.photoURL} />
+		</a>
+	</header>
+{/if}
+
+<main>
+	{#if canRender}
+		{@render children()}
+	{:else}
+		<p class="loading" aria-live="polite">Laden…</p>
+	{/if}
+</main>
 
 <style>
-	:global(body) {
-		margin: 0;
-		font-family: system-ui, sans-serif;
-		background: #fff;
-		color: #222;
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.5rem 1rem;
+		background: var(--red);
+		color: #fff;
+		position: sticky;
+		top: 0;
+	}
+	.brand {
+		color: #fff;
+		font-weight: 800;
+		font-size: 1.25rem;
+		text-decoration: none;
+	}
+	.me {
+		display: flex;
+		text-decoration: none;
+	}
+	main {
+		max-width: 32rem;
+		margin: 0 auto;
+		padding: 1.5rem 1rem 3rem;
+	}
+	.loading {
+		text-align: center;
+		color: var(--muted);
+		margin-top: 4rem;
 	}
 </style>

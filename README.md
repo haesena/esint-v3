@@ -22,7 +22,10 @@ cp .env.example .env   # optional: only to use another Firebase project
 npm run dev            # dev server
 npm run check          # svelte-check (types)
 npm run lint           # prettier + eslint
-npm test               # vitest
+npm test               # unit tests (vitest)
+npm run test:rules     # Firestore security rules tests (starts the emulator; needs Java)
+npm run emulators      # local Auth + Firestore emulators (project demo-esint)
+npm run dev:emulators  # dev server against those emulators: test sign-up/login without touching real data
 npm run build          # static build into build/
 ```
 
