@@ -174,9 +174,11 @@
 		{#each activeInvites as i (i.id)}
 			<li class="card row">
 				<div class="grow">
-					<strong>{i.memberName
-						? t('manage.linkForMember', { member: i.memberName })
-						: t('manage.linkForAnyone')}</strong>
+					<strong>
+						{i.memberName
+							? t('manage.linkForMember', { member: i.memberName })
+							: t('manage.linkForAnyone')}
+					</strong>
 					<p class="info small">
 						{t('manage.validUntil', { date: date(i.expiresAt), name: i.createdByName })}
 					</p>
@@ -198,7 +200,9 @@
 			{t('group.description')}
 			<input maxlength="500" bind:value={description} oninput={() => (edited = true)} />
 		</label>
-		<button type="submit" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
+		<button type="submit" disabled={saving}>
+			{saving ? t('common.saving') : t('common.save')}
+		</button>
 		{#if saved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
 	</form>
 {/if}

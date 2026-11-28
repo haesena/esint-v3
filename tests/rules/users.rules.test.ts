@@ -81,6 +81,16 @@ describe('users/{uid}', () => {
 		);
 	});
 
+	it('lets a user choose a supported language only', async () => {
+		await seedAnna();
+		await assertSucceeds(
+			updateDoc(doc(anna(), 'users/anna'), { language: 'de', updatedAt: serverTimestamp() })
+		);
+		await assertFails(
+			updateDoc(doc(anna(), 'users/anna'), { language: 'xx', updatedAt: serverTimestamp() })
+		);
+	});
+
 	it('blocks renaming someone else', async () => {
 		await seedAnna();
 		await assertFails(

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
@@ -14,24 +15,24 @@
 			.then((o) => (groups = o.groups))
 			.catch((e: unknown) => {
 				console.error(e);
-				error = 'Groepen konden niet geladen worden.';
+				error = t('admin.groupsLoadFailed');
 			});
 	});
 
 	const isMine = (g: AdminGroup) => g.members.some((m) => m.uid === session.user?.uid);
 </script>
 
-<svelte:head><title>Groepen · Beheer · eSint</title></svelte:head>
+<svelte:head><title>{t('admin.groups')} · {t('home.admin')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/admin')}>‹ Beheer</a></p>
-<h1>Alle groepen</h1>
+<p><a href={resolve('/admin')}>‹ {t('home.admin')}</a></p>
+<h1>{t('admin.allGroups')}</h1>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
 	{#if groups === null}
-		<p class="info">Laden…</p>
+		<p class="info">{t('common.loading')}</p>
 	{:else if groups.length === 0}
-		<p class="card info">Nog geen groepen. Start de migratie of maak een groep aan.</p>
+		<p class="card info">{t('admin.noGroups')}</p>
 	{:else}
 		<ul class="list">
 			{#each groups as g (g.id)}
@@ -41,9 +42,9 @@
 						<div class="grow">
 							<strong>{g.name}</strong>
 							<p class="info small">
-								{g.members.length} leden · {linked} gekoppeld
-								{#if g.legacy}· uit v2{/if}
-								{#if isMine(g)}· jij bent lid{/if}
+								{t('admin.groupStats', { members: g.members.length, linked })}
+								{#if g.legacy}· {t('admin.fromV2')}{/if}
+								{#if isMine(g)}· {t('admin.youAreMember')}{/if}
 							</p>
 						</div>
 						<MemberAvatars members={g.members.slice(0, 6)} />

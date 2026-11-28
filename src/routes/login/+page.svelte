@@ -41,7 +41,8 @@
 
 <div class="card stack">
 	<button class="secondary" type="button" disabled={busy} onclick={() => run(signInWithGoogle)}>
-		<GoogleIcon /> {t('login.google')}
+		<GoogleIcon />
+		{t('login.google')}
 	</button>
 
 	<div class="divider">{t('login.orEmail')}</div>

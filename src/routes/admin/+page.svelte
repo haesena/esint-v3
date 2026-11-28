@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
 	import { loadOverview, type AdminAccount, type AdminGroup } from '#lib/admin.js';
@@ -18,7 +19,7 @@
 			})
 			.catch((e: unknown) => {
 				console.error(e);
-				error = 'Overzicht kon niet geladen worden.';
+				error = t('admin.loadFailed');
 			});
 	});
 
@@ -35,10 +36,10 @@
 	const accountsWithoutGroup = $derived(accounts.filter((a) => a.memberships.length === 0));
 </script>
 
-<svelte:head><title>Beheer · eSint</title></svelte:head>
+<svelte:head><title>{t('home.admin')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ Start</a></p>
-<h1>Beheer</h1>
+<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
+<h1>{t('home.admin')}</h1>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
@@ -46,37 +47,36 @@
 		<li>
 			<a class="card tile" href={resolve('/admin/users')}>
 				<strong>{loaded ? accounts.length : '…'}</strong>
-				<span>Gebruikers</span>
+				<span>{t('admin.users')}</span>
 				{#if loaded && accountsWithoutGroup.length}
-					<small>{accountsWithoutGroup.length} zonder groep</small>
+					<small>{t('admin.withoutGroup', { count: accountsWithoutGroup.length })}</small>
 				{/if}
 			</a>
 		</li>
 		<li>
 			<a class="card tile" href={resolve('/admin/groups')}>
 				<strong>{loaded ? groups.length : '…'}</strong>
-				<span>Groepen</span>
-				{#if loaded}<small>{people.size} personen</small>{/if}
+				<span>{t('admin.groups')}</span>
+				{#if loaded}<small>{t('admin.people', { count: people.size })}</small>{/if}
 			</a>
 		</li>
 		<li>
 			<a class="card tile" href={resolve('/admin/link')}>
 				<strong>{loaded ? unlinked.size : '…'}</strong>
-				<span>Te koppelen</span>
-				<small>v2-leden → account</small>
+				<span>{t('admin.toLink')}</span>
+				<small>{t('admin.toLinkHint')}</small>
 			</a>
 		</li>
 		<li>
 			<a class="card tile" href={resolve('/admin/migration')}>
 				<strong>v2</strong>
-				<span>Migratie</span>
-				<small>rapport met namen</small>
+				<span>{t('admin.migration')}</span>
+				<small>{t('admin.migrationHint')}</small>
 			</a>
 		</li>
 	</ul>
 	<p class="info small">
-		Als superadmin zie je gebruikers, groepen, leden en huishoudens, maar nooit wensen, cadeaus of
-		wat er genomen is.
+		{t('admin.privacy')}
 	</p>
 </AdminGuard>
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/index.svelte.js';
+	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import '../app.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -10,6 +10,11 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Keep <html lang> in sync with the chosen language (screen readers, hyphenation).
+	$effect(() => {
+		document.documentElement.lang = i18n.locale;
+	});
 
 	const publicPage = $derived(isPublicPath(page.url.pathname));
 	// Render only when the login state matches the page, so private pages never flash.

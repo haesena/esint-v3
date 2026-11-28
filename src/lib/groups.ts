@@ -1,3 +1,4 @@
+import { t } from './i18n/index.svelte';
 import {
 	collection,
 	collectionGroup,
@@ -24,19 +25,28 @@ const toMember = (snap: QueryDocumentSnapshot<DocumentData>): Member => ({
 	groupId: snap.ref.parent.parent?.id ?? ''
 });
 
-function report(onError: OnError | undefined, what: string) {
+type LoadKey =
+	| 'load.groups'
+	| 'load.group'
+	| 'load.members'
+	| 'load.households'
+	| 'load.wishes'
+	| 'load.claims'
+	| 'load.gifts';
+
+function report(onError: OnError | undefined, what: LoadKey) {
 	return (err: unknown) => {
-		console.error(`Could not load ${what}`, err);
+		console.error(`Could not load (${what})`, err);
 		const code = (err as { code?: string } | null)?.code ?? '';
 		const reason =
 			code === 'failed-precondition'
-				? ' De database mist nog een index (die wordt mogelijk nog aangemaakt, probeer het over een paar minuten opnieuw).'
+				? t('load.missingIndex')
 				: code === 'permission-denied'
-					? ' Je hebt hier geen toegang toe.'
+					? t('load.noAccess')
 					: code === 'unavailable'
-						? ' Geen verbinding.'
+						? t('load.offline')
 						: '';
-		onError?.(`${what[0].toUpperCase()}${what.slice(1)} kon niet geladen worden.${reason}`);
+		onError?.(`${t(what)}${reason ? ' ' + reason : ''}`);
 	};
 }
 
@@ -59,7 +69,7 @@ export function watchMyMemberships(
 			if (s.metadata.fromCache && navigator.onLine) return;
 			next(s.docs.map(toMember));
 		},
-		report(onError, 'je groepen')
+		report(onError, 'load.groups')
 	);
 }
 
@@ -71,7 +81,7 @@ export function watchGroup(
 	return onSnapshot(
 		doc(db, 'groups', gid),
 		(s) => next(s.exists() ? ({ id: s.id, ...s.data() } as Group) : null),
-		report(onError, 'de groep')
+		report(onError, 'load.group')
 	);
 }
 
@@ -83,7 +93,7 @@ export function watchMembers(
 	return onSnapshot(
 		collection(db, 'groups', gid, 'members'),
 		(s) => next(s.docs.map(toMember)),
-		report(onError, 'de leden')
+		report(onError, 'load.members')
 	);
 }
 
@@ -95,7 +105,7 @@ export function watchHouseholds(
 	return onSnapshot(
 		collection(db, 'groups', gid, 'households'),
 		(s) => next(s.docs.map((d) => withId<Household>(d))),
-		report(onError, 'de huishoudens')
+		report(onError, 'load.households')
 	);
 }
 
@@ -108,7 +118,7 @@ export function watchWishes(
 	return onSnapshot(
 		collection(db, 'groups', gid, 'households', hid, 'wishes'),
 		(s) => next(s.docs.map((d) => withId<Wish>(d)).sort((a, b) => a.name.localeCompare(b.name))),
-		report(onError, 'de wensen')
+		report(onError, 'load.wishes')
 	);
 }
 
@@ -164,7 +174,7 @@ export function watchClaims(
 	return onSnapshot(
 		q,
 		(s) => next(new Set(s.docs.map((d) => String(d.data().wishId)))),
-		report(onError, 'de genomen wensen')
+		report(onError, 'load.claims')
 	);
 }
 
@@ -183,6 +193,6 @@ export function watchOurGifts(
 	return onSnapshot(
 		q,
 		(s) => next(s.docs.map((d) => withId<Gift>(d)).sort((a, b) => a.name.localeCompare(b.name))),
-		report(onError, 'jullie cadeaus')
+		report(onError, 'load.gifts')
 	);
 }

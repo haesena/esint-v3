@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/index.svelte.js';
+	import { LOCALES, LOCALE_NAMES, i18n, isLocale, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import Avatar from '#lib/Avatar.svelte';
-	import { MAX_NAME_LENGTH, updateDisplayName } from '#lib/profile.js';
+	import { MAX_NAME_LENGTH, updateDisplayName, updateLanguage } from '#lib/profile.js';
 	import { session, signOut } from '#lib/session.svelte.js';
 
 	let name = $state(session.name);
@@ -32,6 +32,18 @@
 			error = t('common.saveFailed');
 		} finally {
 			saving = false;
+		}
+	}
+
+	async function changeLanguage(event: Event) {
+		const value = (event.currentTarget as HTMLSelectElement).value;
+		if (!isLocale(value)) return;
+		setLocale(value);
+		if (!session.user) return;
+		try {
+			await updateLanguage(session.user.uid, value);
+		} catch (e) {
+			console.error('Could not save language', e);
 		}
 	}
 </script>
@@ -76,7 +88,18 @@
 			</button>
 		</form>
 
-		<button class="secondary" type="button" onclick={() => signOut()}>{t('profile.signOut')}</button>
+		<label>
+			{t('profile.language')}
+			<select value={i18n.locale} onchange={changeLanguage}>
+				{#each LOCALES as l (l)}
+					<option value={l}>{LOCALE_NAMES[l]}</option>
+				{/each}
+			</select>
+		</label>
+
+		<button class="secondary" type="button" onclick={() => signOut()}>
+			{t('profile.signOut')}
+		</button>
 	</div>
 {/if}
 

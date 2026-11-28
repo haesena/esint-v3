@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import AdminGuard from '#lib/AdminGuard.svelte';
@@ -24,7 +25,7 @@
 			})
 			.catch((e: unknown) => {
 				console.error(e);
-				error = 'Groep kon niet geladen worden.';
+				error = t('load.group');
 			});
 	});
 
@@ -37,25 +38,27 @@
 	const isMine = $derived(group?.members.some((m) => m.uid === session.user?.uid) ?? false);
 </script>
 
-<svelte:head><title>{group?.name ?? 'Groep'} · Beheer · eSint</title></svelte:head>
+<svelte:head>
+	<title>{group?.name ?? t('group.title')} · {t('home.admin')} · eSint</title>
+</svelte:head>
 
-<p><a href={resolve('/admin/groups')}>‹ Alle groepen</a></p>
+<p><a href={resolve('/admin/groups')}>‹ {t('admin.allGroups')}</a></p>
 
 <AdminGuard>
 	{#if error}
 		<p class="error">{error}</p>
 	{:else if group === undefined}
-		<p class="info">Laden…</p>
+		<p class="info">{t('common.loading')}</p>
 	{:else if group === null}
-		<p class="card">Deze groep bestaat niet.</p>
+		<p class="card">{t('group.notFound')}</p>
 	{:else}
 		<h1>{group.name}</h1>
 		{#if group.description}<p class="info">{group.description}</p>{/if}
 		{#if isMine}
-			<p><a href={resolve('/groups/[gid]', { gid })}>Open als lid (verlanglijstjes)</a></p>
+			<p><a href={resolve('/groups/[gid]', { gid })}>{t('admin.openAsMember')}</a></p>
 		{/if}
 
-		<h2>Leden ({group.members.length})</h2>
+		<h2>{t('admin.membersCount', { count: group.members.length })}</h2>
 		<ul class="list">
 			{#each sortedMembers as m (m.id)}
 				{@const acc = account(m.uid)}
@@ -63,12 +66,14 @@
 					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
 					<div class="grow">
 						<strong>{m.displayName}</strong>
-						{#if m.role === 'admin'}<span class="badge">beheerder</span>{/if}
+						{#if m.role === 'admin'}<span class="badge">{t('admin.roleAdmin')}</span>{/if}
 						<p class="small" class:warn={!m.uid}>
 							{#if m.uid}
-								→ {acc ? `${acc.displayName}${acc.email ? ` (${acc.email})` : ''}` : 'account'}
+								→ {acc
+									? `${acc.displayName}${acc.email ? ` (${acc.email})` : ''}`
+									: t('admin.account')}
 							{:else}
-								Niet gekoppeld
+								{t('admin.notLinked')}
 							{/if}
 						</p>
 					</div>
@@ -76,16 +81,19 @@
 			{/each}
 		</ul>
 		{#if group.members.some((m) => !m.uid)}
-			<p><a class="button secondary" href={resolve('/admin/link')}>Leden koppelen</a></p>
+			<p><a class="button secondary" href={resolve('/admin/link')}>{t('admin.linkMembers')}</a></p>
 		{/if}
 
-		<h2>Huishoudens ({households.length})</h2>
+		<h2>{t('admin.householdsCount', { count: households.length })}</h2>
 		<ul class="list">
 			{#each households as h (h.id)}
 				<li class="card">
 					<strong>{h.name}</strong>
 					<p class="info small">
-						Lijst: {h.listName} · {h.memberIds.map(memberName).join(', ')}
+						{t('admin.householdLine', {
+							list: h.listName,
+							members: h.memberIds.map(memberName).join(', ')
+						})}
 					</p>
 				</li>
 			{/each}

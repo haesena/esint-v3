@@ -22,7 +22,12 @@
 </script>
 
 <div class="share">
-	<input readonly value={url} aria-label={t('share.link')} onfocus={(e) => e.currentTarget.select()} />
+	<input
+		readonly
+		value={url}
+		aria-label={t('share.link')}
+		onfocus={(e) => e.currentTarget.select()}
+	/>
 	<div class="buttons">
 		{#if canShare}
 			<button type="button" onclick={share}>{t('share.share')}</button>

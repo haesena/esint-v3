@@ -45,9 +45,7 @@
 			await goto(resolve('/groups/[gid]', { gid: invite.groupId }));
 		} catch (e) {
 			console.error(e);
-			error = invite.memberId
-				? t('invite.claimFailed')
-				: t('invite.joinFailed');
+			error = invite.memberId ? t('invite.claimFailed') : t('invite.joinFailed');
 			busy = false;
 		}
 	}
@@ -64,7 +62,9 @@
 {:else if alreadyMember}
 	<div class="card stack">
 		<p>{t('invite.alreadyMember', { group: invite.groupName })}</p>
-		<a class="button" href={resolve('/groups/[gid]', { gid: invite.groupId })}>{t('invite.toGroup')}</a>
+		<a class="button" href={resolve('/groups/[gid]', { gid: invite.groupId })}>
+			{t('invite.toGroup')}
+		</a>
 	</div>
 {:else if !isUsable(invite)}
 	<p class="card">
@@ -94,7 +94,9 @@
 			<p class="info small">
 				{t('invite.joinExplain', { name: session.name })}
 			</p>
-			<button type="button" disabled={busy} onclick={accept}>{busy ? t('common.busy') : t('invite.join')}</button>
+			<button type="button" disabled={busy} onclick={accept}>
+				{busy ? t('common.busy') : t('invite.join')}
+			</button>
 		{/if}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 	</div>

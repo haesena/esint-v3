@@ -42,7 +42,9 @@
 		<input maxlength="500" bind:value={description} />
 	</label>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
-	<button type="submit" disabled={busy}>{busy ? t('newGroup.creating') : t('newGroup.create')}</button>
+	<button type="submit" disabled={busy}>
+		{busy ? t('newGroup.creating') : t('newGroup.create')}
+	</button>
 	<p class="info small">
 		{t('newGroup.explain')}
 	</p>

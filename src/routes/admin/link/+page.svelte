@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/Avatar.svelte';
 	import {
@@ -27,7 +28,7 @@
 			({ people, accounts } = await loadLinkData());
 		} catch (e) {
 			console.error(e);
-			error = 'Gegevens konden niet geladen worden. Ben je superadmin? Meld je af en weer aan.';
+			error = t('admin.linkLoadFailed');
 		} finally {
 			loading = false;
 		}
@@ -42,7 +43,7 @@
 	const linked = $derived(people.filter((p) => p.linkedUid));
 	const freeAccounts = $derived(accounts.filter((a) => !linkedUids.has(a.uid)));
 	const accountLabel = (a: AccountRow | undefined) =>
-		a ? `${a.displayName}${a.email ? ` (${a.email})` : ''}` : 'onbekend account';
+		a ? `${a.displayName}${a.email ? ` (${a.email})` : ''}` : t('admin.unknownAccount');
 
 	async function run(key: string, action: () => Promise<void>) {
 		busy = key;
@@ -52,7 +53,7 @@
 			await load();
 		} catch (e) {
 			console.error(e);
-			error = e instanceof Error ? e.message : 'Er ging iets mis.';
+			error = e instanceof Error ? e.message : t('authError.generic');
 		} finally {
 			busy = null;
 		}
@@ -61,34 +62,33 @@
 	const link = (p: LegacyPerson) =>
 		run(p.legacyUid, async () => {
 			const uid = choice[p.legacyUid];
-			if (!uid) throw new Error('Kies eerst een account.');
+			if (!uid) throw new Error(t('admin.chooseAccountFirst'));
 			await linkPerson(p, uid, await loadGroupAccounts());
 		});
 </script>
 
-<svelte:head><title>Leden koppelen · eSint</title></svelte:head>
+<svelte:head><title>{t('admin.linkMembers')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/admin')}>‹ Beheer</a></p>
-<h1>Leden koppelen</h1>
+<p><a href={resolve('/admin')}>‹ {t('home.admin')}</a></p>
+<h1>{t('admin.linkMembers')}</h1>
 
 {#if !session.isSuper}
 	<p class="card">
-		Deze pagina is alleen voor de superadmin. Kreeg je net die rol? Meld je dan af en weer aan.
+		{t('admin.superOnly')}
 	</p>
 {:else}
 	<p class="info">
-		Koppel elke persoon uit eSint v2 aan het nieuwe account waarmee die persoon zich aanmeldt. Hun
-		groepen, verlanglijst en cadeaus gaan dan mee. Je ziet hier geen wensen of cadeaus.
+		{t('admin.linkExplain')}
 	</p>
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 	{#if loading}
-		<p class="info">Laden…</p>
+		<p class="info">{t('common.loading')}</p>
 	{:else}
-		<h2>Nog te koppelen ({unlinked.length})</h2>
+		<h2>{t('admin.stillToLink', { count: unlinked.length })}</h2>
 		{#if unlinked.length === 0}
-			<p class="info">Iedereen is gekoppeld.</p>
+			<p class="info">{t('admin.allLinked')}</p>
 		{/if}
 		<ul class="list">
 			{#each unlinked as p (p.legacyUid)}
@@ -101,27 +101,27 @@
 						</div>
 					</div>
 					<label>
-						Account
+						{t('admin.accountLabel')}
 						<select bind:value={choice[p.legacyUid]}>
-							<option value="">Kies een account…</option>
+							<option value="">{t('admin.chooseAccount')}</option>
 							{#each freeAccounts as a (a.uid)}
 								<option value={a.uid}>{accountLabel(a)}</option>
 							{/each}
 						</select>
 					</label>
 					<button type="button" disabled={busy !== null} onclick={() => link(p)}>
-						{busy === p.legacyUid ? 'Koppelen…' : 'Koppelen'}
+						{busy === p.legacyUid ? t('admin.linking') : t('admin.link')}
 					</button>
 				</li>
 			{/each}
 		</ul>
 		{#if freeAccounts.length === 0 && unlinked.length > 0}
 			<p class="info small">
-				Geen vrije accounts. Laat de persoon zich eerst één keer aanmelden in eSint.
+				{t('admin.noFreeAccounts')}
 			</p>
 		{/if}
 
-		<h2>Gekoppeld ({linked.length})</h2>
+		<h2>{t('admin.linkedCount', { count: linked.length })}</h2>
 		<ul class="list">
 			{#each linked as p (p.legacyUid)}
 				<li class="card person">
@@ -136,7 +136,7 @@
 						disabled={busy !== null}
 						onclick={() => run(p.legacyUid, () => unlinkPerson(p))}
 					>
-						Ontkoppel
+						{t('admin.unlink')}
 					</button>
 				</li>
 			{/each}

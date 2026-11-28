@@ -73,7 +73,9 @@
 					<MemberAvatars members={membersOf(h)} />
 					<span class="grow">
 						<strong>{h.listName}</strong>
-						<span class="info small">{h.id === me?.householdId ? t('group.yourList') : h.name}</span>
+						<span class="info small">
+							{h.id === me?.householdId ? t('group.yourList') : h.name}
+						</span>
 					</span>
 					<span aria-hidden="true">›</span>
 				</a>
