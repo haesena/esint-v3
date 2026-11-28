@@ -219,16 +219,87 @@ service cloud.firestore {
       }
 
       match /events/{eid} {
+        function eventPath() {
+          return /databases/$(database)/documents/groups/$(gid)/events/$(eid);
+        }
+
+        function activeEvent() {
+          return get(eventPath()).data.status == 'active';
+        }
+
+        function wishPath(hid, wid) {
+          return /databases/$(database)/documents/groups/$(gid)/households/$(hid)/wishes/$(wid);
+        }
+
+        function giftPath(id) {
+          return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/gifts/$(id);
+        }
+
+        function claimPath(id) {
+          return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/claims/$(id);
+        }
+
+        // Created by the ensureCurrentEvent Cloud Function.
         allow read: if isMember(gid);
 
         // Gifts are private to the buying household (both partners see them).
+        // A gift for a wish has the wish id as document id and goes together with a claim.
         match /gifts/{giftId} {
-          allow read: if isMember(gid) && resource.data.buyerHouseholdId == myHousehold(gid);
+          function ours() {
+            return isMember(gid) && resource.data.buyerHouseholdId == myHousehold(gid);
+          }
+
+          function validGift(g) {
+            return g.keys().hasOnly(['buyerHouseholdId', 'recipientHouseholdId', 'wishId', 'name', 'manual', 'deletedByOwner', 'createdBy', 'createdAt'])
+              && g.buyerHouseholdId == myHousehold(gid)
+              && g.recipientHouseholdId is string && g.recipientHouseholdId != myHousehold(gid)
+              && exists(/databases/$(database)/documents/groups/$(gid)/households/$(g.recipientHouseholdId))
+              && g.name is string && g.name.trim().size() > 0 && g.name.size() <= 200
+              && g.deletedByOwner == false
+              && g.createdBy == groupData(gid).accounts[request.auth.uid];
+          }
+
+          allow read: if ours();
+
+          allow create: if isMember(gid) && activeEvent() && validGift(request.resource.data)
+            && request.resource.data.createdAt == request.time
+            && (
+              // taking a wish: claim created in the same batch
+              (request.resource.data.manual == false && request.resource.data.wishId == giftId
+                && exists(wishPath(request.resource.data.recipientHouseholdId, giftId))
+                && getAfter(claimPath(giftId)).data.recipientHouseholdId == request.resource.data.recipientHouseholdId)
+              // a gift added by hand
+              || (request.resource.data.manual == true && request.resource.data.wishId == null)
+            );
+
+          // Only gifts added by hand can be edited (name, recipient).
+          allow update: if ours() && resource.data.manual == true
+            && onlyChanges(['name', 'recipientHouseholdId'])
+            && request.resource.data.name is string && request.resource.data.name.trim().size() > 0
+            && request.resource.data.name.size() <= 200
+            && request.resource.data.recipientHouseholdId != myHousehold(gid)
+            && exists(/databases/$(database)/documents/groups/$(gid)/households/$(request.resource.data.recipientHouseholdId));
+
+          // Untaking a wish also removes its claim (same batch); other gifts can just be deleted.
+          allow delete: if ours()
+            && (resource.data.wishId == null || !existsAfter(claimPath(resource.data.wishId)));
         }
 
         // "Taken" markers: visible to everyone except the household whose wish it is.
+        // Document id = wish id, so a wish can only be taken once.
         match /claims/{claimId} {
           allow read: if isMember(gid) && resource.data.recipientHouseholdId != myHousehold(gid);
+
+          allow create: if isMember(gid) && activeEvent()
+            && request.resource.data.keys().hasOnly(['recipientHouseholdId', 'wishId'])
+            && request.resource.data.wishId == claimId
+            && request.resource.data.recipientHouseholdId != myHousehold(gid)
+            && exists(wishPath(request.resource.data.recipientHouseholdId, claimId))
+            && getAfter(giftPath(claimId)).data.buyerHouseholdId == myHousehold(gid);
+
+          allow delete: if isMember(gid)
+            && get(giftPath(claimId)).data.buyerHouseholdId == myHousehold(gid)
+            && !existsAfter(giftPath(claimId));
         }
       }
     }

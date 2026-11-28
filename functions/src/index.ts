@@ -3,8 +3,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import * as events from './events.js';
 import * as households from './households.js';
-import { onWishWritten } from './wishes.js';
+import { onWishWritten, syncGiftsWithWish } from './wishes.js';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
@@ -33,9 +34,14 @@ export const wishWritten = onDocumentWritten(
 	async (event) => {
 		const change = event.data;
 		if (!change) return;
+		await syncGiftsWithWish(db, event.params, change.before.data(), change.after.data());
 		await onWishWritten(change.after.ref, change.before.data(), change.after.data(), {
 			// The emulator tests serve pages from localhost.
 			allowPrivate: process.env.FUNCTIONS_EMULATOR === 'true'
 		});
 	}
+);
+
+export const ensureCurrentEvent = onCall<Record<string, unknown>>((request) =>
+	events.ensureCurrentEvent(db, uidOf(request), request.data ?? {})
 );

@@ -1,0 +1,176 @@
+import { readFileSync } from 'node:fs';
+import {
+	assertFails,
+	assertSucceeds,
+	initializeTestEnvironment,
+	type RulesTestEnvironment
+} from '@firebase/rules-unit-testing';
+import {
+	deleteDoc,
+	doc,
+	getDoc,
+	serverTimestamp,
+	setDoc,
+	updateDoc,
+	writeBatch
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+	env = await initializeTestEnvironment({
+		projectId: 'demo-esint-gifts',
+		firestore: { rules: readFileSync('firestore.rules', 'utf8') }
+	});
+});
+afterAll(() => env.cleanup());
+
+// Anna (hA), Lies (hL), Tom (hT). Event e1 is active, e0 is the archived v2 event.
+beforeEach(async () => {
+	await env.clearFirestore();
+	await env.withSecurityRulesDisabled(async (ctx) => {
+		const db = ctx.firestore();
+		const set = (path: string, data: object) => setDoc(doc(db, path), data);
+		await set('groups/g1', {
+			name: 'F',
+			description: '',
+			accounts: { uAnna: 'anna', uLies: 'lies', uTom: 'tom' }
+		});
+		for (const [id, hid] of [
+			['anna', 'hA'],
+			['lies', 'hL'],
+			['tom', 'hT']
+		]) {
+			await set(`groups/g1/members/${id}`, {
+				displayName: id,
+				photoUrl: null,
+				role: 'member',
+				householdId: hid,
+				uid: `u${id[0].toUpperCase()}${id.slice(1)}`
+			});
+			await set(`groups/g1/households/${hid}`, { name: id, listName: 'L', memberIds: [id] });
+		}
+		await set('groups/g1/households/hL/wishes/w1', {
+			name: 'Plant',
+			url: null,
+			urlTitle: null,
+			createdBy: 'lies'
+		});
+		await set('groups/g1/households/hA/wishes/a1', {
+			name: 'Boek',
+			url: null,
+			urlTitle: null,
+			createdBy: 'anna'
+		});
+		await set('groups/g1/events/e1', { title: 'Sint 2026', status: 'active' });
+		await set('groups/g1/events/e0', { title: 'Archief', status: 'archived' });
+	});
+});
+
+const as = (uid: string) => env.authenticatedContext(uid).firestore();
+type Db = ReturnType<typeof as>;
+const E = 'groups/g1/events/e1';
+
+const gift = (over: object = {}) => ({
+	buyerHouseholdId: 'hA',
+	recipientHouseholdId: 'hL',
+	wishId: 'w1',
+	name: 'Plant',
+	manual: false,
+	deletedByOwner: false,
+	createdBy: 'anna',
+	createdAt: serverTimestamp(),
+	...over
+});
+
+function take(db: Db, wid = 'w1', recipient = 'hL', event = E, over: object = {}) {
+	const b = writeBatch(db);
+	b.set(doc(db, `${event}/claims/${wid}`), { recipientHouseholdId: recipient, wishId: wid });
+	b.set(
+		doc(db, `${event}/gifts/${wid}`),
+		gift({ wishId: wid, recipientHouseholdId: recipient, ...over })
+	);
+	return b.commit();
+}
+
+function untake(db: Db, wid = 'w1') {
+	const b = writeBatch(db);
+	b.delete(doc(db, `${E}/claims/${wid}`));
+	b.delete(doc(db, `${E}/gifts/${wid}`));
+	return b.commit();
+}
+
+describe('taking a wish', () => {
+	it("lets you take someone else's wish; others see it taken, the recipient doesn't", async () => {
+		await assertSucceeds(take(as('uAnna')));
+		await assertSucceeds(getDoc(doc(as('uTom'), `${E}/claims/w1`)));
+		await assertFails(getDoc(doc(as('uLies'), `${E}/claims/w1`)));
+		await assertSucceeds(getDoc(doc(as('uAnna'), `${E}/gifts/w1`)));
+		await assertFails(getDoc(doc(as('uTom'), `${E}/gifts/w1`)));
+	});
+
+	it('allows a wish to be taken only once', async () => {
+		await assertSucceeds(take(as('uAnna')));
+		await assertFails(
+			take(as('uTom'), 'w1', 'hL', E, { buyerHouseholdId: 'hT', createdBy: 'tom' })
+		);
+	});
+
+	it('refuses taking your own wish, a missing wish, or in an archived event', async () => {
+		await assertFails(take(as('uAnna'), 'a1', 'hA'));
+		await assertFails(take(as('uAnna'), 'nope', 'hL'));
+		await assertFails(take(as('uAnna'), 'w1', 'hL', 'groups/g1/events/e0'));
+	});
+
+	it('requires claim and gift together, bought by your own household', async () => {
+		await assertFails(
+			setDoc(doc(as('uAnna'), `${E}/claims/w1`), { recipientHouseholdId: 'hL', wishId: 'w1' })
+		);
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/gifts/w1`), gift()));
+		await assertFails(take(as('uAnna'), 'w1', 'hL', E, { buyerHouseholdId: 'hT' }));
+	});
+});
+
+describe('untaking', () => {
+	beforeEach(() => take(as('uAnna')));
+
+	it('removes gift and claim together', async () => {
+		await assertFails(deleteDoc(doc(as('uAnna'), `${E}/claims/w1`)));
+		await assertFails(deleteDoc(doc(as('uAnna'), `${E}/gifts/w1`)));
+		await assertSucceeds(untake(as('uAnna')));
+	});
+
+	it("refuses untaking someone else's gift", async () => {
+		await assertFails(untake(as('uTom')));
+	});
+});
+
+describe('gifts added by hand', () => {
+	const manual = (over: object = {}) =>
+		gift({ wishId: null, manual: true, name: 'Bloemen', ...over });
+
+	it('can be added for another household, edited and deleted', async () => {
+		await assertSucceeds(setDoc(doc(as('uAnna'), `${E}/gifts/m1`), manual()));
+		await assertSucceeds(
+			updateDoc(doc(as('uAnna'), `${E}/gifts/m1`), { name: 'Tulpen', recipientHouseholdId: 'hT' })
+		);
+		await assertFails(updateDoc(doc(as('uTom'), `${E}/gifts/m1`), { name: 'Hack' }));
+		await assertSucceeds(deleteDoc(doc(as('uAnna'), `${E}/gifts/m1`)));
+	});
+
+	it('cannot be for your own household or pretend to be from another one', async () => {
+		await assertFails(
+			setDoc(doc(as('uAnna'), `${E}/gifts/m1`), manual({ recipientHouseholdId: 'hA' }))
+		);
+		await assertFails(
+			setDoc(doc(as('uAnna'), `${E}/gifts/m1`), manual({ buyerHouseholdId: 'hT' }))
+		);
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/gifts/m1`), manual({ name: ' ' })));
+	});
+
+	it('taken gifts cannot be edited', async () => {
+		await take(as('uAnna'));
+		await assertFails(updateDoc(doc(as('uAnna'), `${E}/gifts/w1`), { name: 'Iets anders' }));
+	});
+});

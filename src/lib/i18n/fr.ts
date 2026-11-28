@@ -82,7 +82,7 @@ export const fr: Record<MessageKey, string> = {
 	'gifts.for': 'Pour {name}',
 	'gifts.manual': 'ajouté soi-même',
 	'gifts.title': 'Nos cadeaux',
-	'group.archiveGifts': 'Nos cadeaux (archive eSint v2)',
+	'group.archiveGifts': 'Nos cadeaux',
 	'group.description': 'Description',
 	'group.manageLink': 'Gérer le groupe et inviter',
 	'group.name': 'Nom',
@@ -266,5 +266,24 @@ export const fr: Record<MessageKey, string> = {
 	'wish.delete': 'Supprimer',
 	'wish.confirmDelete':
 		'Supprimer « {name} » ? Quelqu’un a peut-être déjà pris ce souhait, voire déjà acheté le cadeau !',
-	'wish.deleteFailed': 'La suppression a échoué. Réessaie.'
+	'wish.deleteFailed': 'La suppression a échoué. Réessaie.',
+	'gift.take': 'Je l’achète',
+	'gift.untake': 'Je ne l’achète plus',
+	'gift.youBuy': 'vous l’achetez',
+	'gift.takeFailed': 'Ça n’a pas marché. Quelqu’un d’autre vient peut-être de prendre ce souhait.',
+	'gift.addManual': 'Ajouter un cadeau soi-même',
+	'gift.editManual': 'Modifier le cadeau',
+	'gift.name': 'Cadeau',
+	'gift.for': 'Pour',
+	'gift.chooseRecipient': 'Pour qui…',
+	'gift.add': 'Ajouter',
+	'gift.none':
+		'Pas encore de cadeaux cette année. Choisis quelque chose sur les listes des autres, ou ajoute toi-même un cadeau.',
+	'gift.wishDeleted':
+		'{name} a supprimé ce souhait. J’espère que tu n’avais pas encore acheté le cadeau…',
+	'gift.confirmUntake':
+		'Ne plus acheter « {name} » ? Le souhait redevient disponible pour les autres.',
+	'gift.confirmDelete': 'Supprimer « {name} » ?',
+	'gifts.privateHint': 'Seul votre foyer voit cette liste.',
+	'gifts.archiveTitle': 'Archive eSint v2 ({count})'
 };

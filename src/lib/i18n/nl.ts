@@ -81,7 +81,7 @@ export const nl = {
 	'gifts.for': 'Voor {name}',
 	'gifts.manual': 'zelf toegevoegd',
 	'gifts.title': 'Onze cadeaus',
-	'group.archiveGifts': 'Onze cadeaus (archief eSint v2)',
+	'group.archiveGifts': 'Onze cadeaus',
 	'group.description': 'Beschrijving',
 	'group.manageLink': 'Groep beheren en uitnodigen',
 	'group.name': 'Naam',
@@ -264,7 +264,25 @@ export const nl = {
 	'wish.delete': 'Verwijder',
 	'wish.confirmDelete':
 		'"{name}" verwijderen? Iemand kan deze wens al genomen hebben, of het cadeau zelfs al gekocht hebben!',
-	'wish.deleteFailed': 'Verwijderen is niet gelukt. Probeer opnieuw.'
+	'wish.deleteFailed': 'Verwijderen is niet gelukt. Probeer opnieuw.',
+	'gift.take': 'Ik koop dit',
+	'gift.untake': 'Ik koop dit niet meer',
+	'gift.youBuy': 'jullie kopen dit',
+	'gift.takeFailed': 'Dat lukte niet. Misschien heeft iemand anders deze wens net genomen.',
+	'gift.addManual': 'Zelf een cadeau toevoegen',
+	'gift.editManual': 'Cadeau bewerken',
+	'gift.name': 'Cadeau',
+	'gift.for': 'Voor',
+	'gift.chooseRecipient': 'Kies voor wie…',
+	'gift.add': 'Toevoegen',
+	'gift.none':
+		'Nog geen cadeaus dit jaar. Kies iets op de verlanglijstjes van de anderen, of voeg zelf een cadeau toe.',
+	'gift.wishDeleted':
+		'{name} heeft deze wens verwijderd. Hopelijk had je het cadeau nog niet gekocht…',
+	'gift.confirmUntake': '"{name}" niet meer kopen? De wens wordt weer vrij voor de anderen.',
+	'gift.confirmDelete': '"{name}" verwijderen?',
+	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.',
+	'gifts.archiveTitle': 'Archief eSint v2 ({count})'
 } as const;
 
 export type MessageKey = keyof typeof nl;
