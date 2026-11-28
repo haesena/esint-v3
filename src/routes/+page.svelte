@@ -165,6 +165,10 @@
 						: t('home.giftsMany', { count: giftCount })}
 			</span>
 		</a>
+		<a class="card tile wide" href={resolve('/groups/[gid]/poems', { gid: active.groupId })}>
+			<Icon name="feather" size={28} />
+			<strong>{t('poems.title')}</strong>
+		</a>
 	</div>
 	<p>
 		<a class="with-icon" href={resolve('/groups/[gid]', { gid: active.groupId })}>
@@ -237,6 +241,15 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 0.75rem;
+	}
+	.tile.wide {
+		grid-column: span 2;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.tile.wide :global(.icon) {
+		margin-bottom: 0;
 	}
 	.tile {
 		display: flex;

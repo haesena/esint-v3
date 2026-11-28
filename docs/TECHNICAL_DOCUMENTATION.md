@@ -629,6 +629,14 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 
 - Optional free text `forWhom` (max. 60) on wishes and manual gifts: for a child without an account, or one of a couple. Shown as a small label with a person icon. Taking a wish copies it to the gift; the `wishWritten` function keeps it in sync and counts a change as an edit (history, buyer notification).
 
+### Poems (implemented, first version)
+
+- `events/{eid}/poems/{pid}`: `authorHouseholdId, recipientHouseholdId, forWhom, title, text, status (draft|ready), revealAuthor, createdAt, updatedAt, updatedBy`. Rules: read/write only by members of the writing household; not for your own household.
+- Editor (`/groups/{gid}/poems/{pid}`, `new` to start): autosave 1.2 s after typing, both partners edit the same poem (last write wins; remote changes are applied while you're not typing), "laatst aangepast door …".
+- **Reading mode** (`PoemReader`): full screen, one stanza at a time (stanzas = blocks separated by empty lines), next/previous, keeps the screen on (Wake Lock).
+- **Publishing:** from the date of pakjesavond, callable `publishPoems` (called when someone opens the poems page) copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Poems no longer ready are removed again.
+- Later: photo of the surprise, archive across years/groups, rhyme helper.
+
 ### Notifications (implemented)
 
 - Web Push via Firebase Cloud Messaging, per device: _Profiel → Meldingen op dit toestel_. Turning it on asks the browser for permission, subscribes through the app's own service worker (VAPID key `PUBLIC_FIREBASE_VAPID_KEY`, public) and stores `users/{uid}/devices/{sha256(token)} { token, updatedAt }` (rules: only the user). The token is refreshed on app start; signing out removes the device.

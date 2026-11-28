@@ -6,6 +6,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as events from './events.js';
 import * as households from './households.js';
 import * as groups from './groups.js';
+import * as poems from './poems.js';
 import { changed, onWishWritten, syncGiftsWithWish } from './wishes.js';
 import { notifyBuyers, notifyNewWish, type Sender } from './notifications.js';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -77,6 +78,10 @@ export const wishWritten = onDocumentWritten(
 
 export const leaveGroup = onCall<Record<string, unknown>>((request) =>
 	groups.leaveGroup(db, uidOf(request), request.data ?? {})
+);
+
+export const publishPoems = onCall<Record<string, unknown>>((request) =>
+	poems.publishPoems(db, uidOf(request), request.data ?? {})
 );
 
 export const ensureCurrentEvent = onCall<Record<string, unknown>>((request) =>

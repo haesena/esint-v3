@@ -1,0 +1,284 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Icon from '#lib/Icon.svelte';
+	import IconButton from '#lib/IconButton.svelte';
+	import PoemReader from '#lib/PoemReader.svelte';
+	import { formatDate, t } from '#lib/i18n/index.svelte.js';
+	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
+	import type { Group, Household, Member, Poem } from '#lib/model.js';
+	import { createPoem, deletePoem, savePoem, watchPoem, type PoemFields } from '#lib/poems.js';
+	import { session } from '#lib/session.svelte.js';
+
+	const gid = $derived(page.params.gid ?? '');
+	let pid = $state(page.params.pid ?? 'new');
+	let group = $state<Group | null>(null);
+	let members = $state<Member[]>([]);
+	let households = $state<Household[]>([]);
+
+	$effect(() => watchGroup(gid, (g) => (group = g)));
+	$effect(() => watchMembers(gid, (m) => (members = m)));
+	$effect(() => watchHouseholds(gid, (h) => (households = h)));
+
+	const me = $derived(members.find((m) => m.uid === session.user?.uid));
+	const eventId = $derived(group?.currentEventId ?? null);
+	const others = $derived(
+		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
+	);
+
+	// --- the poem, edited by both partners: last write wins, remote changes apply when idle ---
+	let fields = $state<PoemFields>({
+		recipientHouseholdId: '',
+		forWhom: '',
+		title: '',
+		text: '',
+		status: 'draft',
+		revealAuthor: false
+	});
+	let remote = $state<Poem | null>(null);
+	let notFound = $state(false);
+	let dirty = false;
+	let saving = $state(false);
+	let saved = $state(false);
+	let error = $state('');
+
+	$effect(() => {
+		if (!eventId || pid === 'new') return;
+		return watchPoem(
+			gid,
+			eventId,
+			pid,
+			(p) => {
+				if (!p) {
+					notFound = true;
+					return;
+				}
+				remote = p;
+				if (!dirty && !saving) {
+					fields = {
+						recipientHouseholdId: p.recipientHouseholdId,
+						forWhom: p.forWhom ?? '',
+						title: p.title,
+						text: p.text,
+						status: p.status,
+						revealAuthor: p.revealAuthor
+					};
+				}
+			},
+			() => (notFound = true)
+		);
+	});
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	function changed() {
+		dirty = true;
+		saved = false;
+		clearTimeout(timer);
+		timer = setTimeout(saveSoon, 1200);
+	}
+	onDestroy(() => {
+		clearTimeout(timer);
+		if (dirty) void save();
+	});
+	const saveSoon = () => void save();
+
+	async function save() {
+		if (!me || !eventId || !fields.recipientHouseholdId || saving) return;
+		saving = true;
+		error = '';
+		dirty = false;
+		try {
+			if (pid === 'new') {
+				pid = await createPoem(gid, eventId, me.householdId, me.id, $state.snapshot(fields));
+				// Only the URL changes; the editor keeps its state and focus.
+				await goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid }), {
+					shallow: true,
+					replace: true
+				});
+			} else {
+				await savePoem(gid, eventId, pid, me.id, $state.snapshot(fields));
+			}
+			saved = true;
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
+			dirty = true;
+		} finally {
+			saving = false;
+		}
+		if (dirty) changed();
+	}
+
+	async function remove() {
+		if (!eventId || !confirm(t('poems.confirmDelete'))) return;
+		clearTimeout(timer);
+		dirty = false;
+		if (pid !== 'new') await deletePoem(gid, eventId, pid);
+		await goto(resolve('/groups/[gid]/poems', { gid }));
+	}
+
+	const memberName = (mid: string) => members.find((m) => m.id === mid)?.displayName ?? '';
+	const recipientName = $derived(
+		fields.forWhom.trim() ||
+			households.find((h) => h.id === fields.recipientHouseholdId)?.name ||
+			''
+	);
+	const lastEdit = $derived(
+		remote?.updatedAt
+			? t('poems.lastEdited', {
+					name: memberName(remote.updatedBy),
+					date: formatDate(remote.updatedAt, { hour: '2-digit', minute: '2-digit' })
+				})
+			: ''
+	);
+	let reading = $state(false);
+</script>
+
+<svelte:head><title>{fields.title || t('poems.title')} · eSint</title></svelte:head>
+
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/groups/[gid]/poems', { gid })}
+		aria-label={t('poems.title')}
+		title={t('poems.title')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
+
+{#if notFound}
+	<p class="card">{t('poems.notFound')}</p>
+{:else}
+	<div class="title-row">
+		<h1>{pid === 'new' ? t('poems.new') : t('poems.edit')}</h1>
+		<span class="tools">
+			<IconButton
+				icon="book"
+				label={t('poems.read')}
+				disabled={!fields.text.trim()}
+				onclick={() => (reading = true)}
+			/>
+			<IconButton icon="trash" label={t('poems.delete')} onclick={remove} />
+		</span>
+	</div>
+
+	<form class="card stack" onsubmit={(e) => e.preventDefault()}>
+		<label>
+			{t('gift.for')}
+			<select required bind:value={fields.recipientHouseholdId} onchange={changed}>
+				<option value="" disabled>{t('gift.chooseRecipient')}</option>
+				{#each others as h (h.id)}
+					<option value={h.id}>{h.name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			{t('gift.forWhom')}
+			<input
+				maxlength="60"
+				placeholder={t('wish.forWhomPlaceholder')}
+				bind:value={fields.forWhom}
+				oninput={changed}
+			/>
+		</label>
+		<label>
+			{t('poems.titleLabel')}
+			<input maxlength="100" bind:value={fields.title} oninput={changed} />
+		</label>
+		<label>
+			{t('poems.text')}
+			<textarea
+				rows="16"
+				maxlength="20000"
+				placeholder={t('poems.textPlaceholder')}
+				bind:value={fields.text}
+				oninput={changed}></textarea>
+		</label>
+		<label class="check">
+			<input
+				type="checkbox"
+				checked={fields.status === 'ready'}
+				onchange={(e) => {
+					fields.status = e.currentTarget.checked ? 'ready' : 'draft';
+					changed();
+				}}
+			/>
+			{t('poems.markReady')}
+		</label>
+		<label class="check">
+			<input type="checkbox" bind:checked={fields.revealAuthor} onchange={changed} />
+			{t('poems.revealAuthor')}
+		</label>
+		<p class="info small" role="status">
+			{#if !fields.recipientHouseholdId}
+				{t('poems.chooseFirst')}
+			{:else if saving}
+				{t('common.saving')}
+			{:else if error}
+				<span class="error">{error}</span>
+			{:else if saved}
+				{t('common.saved')}
+			{:else}
+				{lastEdit}
+			{/if}
+		</p>
+	</form>
+{/if}
+
+{#if reading}
+	<PoemReader
+		title={fields.title}
+		text={fields.text}
+		heading={recipientName ? t('gifts.for', { name: recipientName }) : ''}
+		signature={t('poems.sint')}
+		onclose={() => (reading = false)}
+	/>
+{/if}
+
+<style>
+	h1 {
+		color: var(--red);
+		margin: 0.25rem 0;
+	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.75rem;
+	}
+	.tools {
+		display: flex;
+		gap: 0.25rem;
+	}
+	textarea {
+		font: inherit;
+		font-family: Georgia, 'Times New Roman', serif;
+		font-size: 1.05rem;
+		line-height: 1.5;
+		padding: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		resize: vertical;
+		background: var(--bg);
+		color: var(--text);
+	}
+	.check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.check input {
+		width: 1.2rem;
+		height: 1.2rem;
+		accent-color: var(--red);
+	}
+	.small {
+		font-size: 0.85rem;
+		margin: 0;
+	}
+</style>
