@@ -33,10 +33,10 @@ export const variables = defineEnvVars({
 		schema: (value: string | undefined) => value === 'true'
 	},
 	// Public half of the Web Push key pair (Firebase console → Cloud Messaging → Web Push
-	// certificates). Empty = notifications are not offered.
+	// certificates). Not secret: the browser needs it to subscribe. Empty = no notifications.
 	PUBLIC_FIREBASE_VAPID_KEY: firebaseVar(
 		'Firebase Cloud Messaging Web Push (VAPID) public key',
-		''
+		'BJAkRCTLAPRJH7wVHpRbKD429Wdd0836YO45htO-8KFEUvnrRNIy7Y8R7rnsQZ8HA0tmMcnPdey-nIg9QnTkR8A'
 	),
 	PUBLIC_FIREBASE_APP_ID: firebaseVar(
 		'Firebase web app id',
