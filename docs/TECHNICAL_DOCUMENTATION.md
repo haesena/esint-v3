@@ -571,7 +571,7 @@ Data problems are reported as warnings with ids only (hidden wishes on joined li
 All from GitHub → **Actions → Admin tasks → Run workflow** (works on a phone):
 
 1. `set-superadmin` with your e-mail (log in to v3 once first; log out and in again afterwards).
-2. `migrate-dry-run`: reads v2 and shows counts + warnings in the run summary. Writes nothing.
+2. `migrate-dry-run`: reads v2 and shows counts + warnings (ids only) in the run summary. Migrates nothing; it only writes the private report `admin/migration-report` with names, shown in the app under **Beheer → Migratie** (superadmin only, because the repository and its Actions logs are public).
 3. `migrate-write`: writes all documents that don't exist yet. Re-running is safe: existing documents are skipped (`--overwrite` only via the script).
 4. In the app: **Beheer: v2-leden koppelen** — link each v2 person to an account. One person in several groups is linked everywhere at once. Linking can be undone.
 

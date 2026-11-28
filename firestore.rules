@@ -111,6 +111,11 @@ service cloud.firestore {
       }
     }
 
+    // Migration report with names (written by scripts/migrate/run.ts via the Admin SDK).
+    match /admin/{docId} {
+      allow read: if isSuper();
+    }
+
     // "Which groups am I in?" (collection-group query on members where uid == me),
     // and the superadmin's list of members to link.
     match /{path=**}/members/{mid} {

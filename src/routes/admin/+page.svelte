@@ -66,6 +66,13 @@
 				<small>v2-leden → account</small>
 			</a>
 		</li>
+		<li>
+			<a class="card tile" href={resolve('/admin/migration')}>
+				<strong>v2</strong>
+				<span>Migratie</span>
+				<small>rapport met namen</small>
+			</a>
+		</li>
 	</ul>
 	<p class="info small">
 		Als superadmin zie je gebruikers, groepen, leden en huishoudens, maar nooit wensen, cadeaus of
