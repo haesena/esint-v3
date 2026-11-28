@@ -95,7 +95,7 @@ export async function syncGiftsWithWish(
 			batch.update(giftRef, {
 				deletedByOwner: true,
 				wishId: null,
-				name: before?.name ?? gift.data()?.name
+				name: before?.name ?? String(gift.data()?.name ?? '')
 			});
 			batch.delete(event.ref.collection('claims').doc(path.wid));
 			await batch.commit();
