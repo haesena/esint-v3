@@ -2,7 +2,10 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		"types": ["$app/types", "node"]
+		"types": [
+			"$app/types",
+			"node"
+		]
 	},
 	"include": [
 		"src",
@@ -10,7 +13,11 @@
 		"scripts",
 		"vite.config.ts",
 		"prettier.config.js",
-		"eslint.config.js"
+		"eslint.config.js",
+		"functions/src"
 	],
-	"exclude": ["node_modules", "src/service-worker"]
+	"exclude": [
+		"node_modules",
+		"src/service-worker"
+	]
 }

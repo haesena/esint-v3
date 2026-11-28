@@ -98,7 +98,10 @@
 
 	// Personal links whose member has been claimed can't be used any more: don't list them.
 	const activeInvites = $derived(
-		invites.filter((i) => !i.memberId || !members.find((m) => m.id === i.memberId)?.uid)
+		invites.filter(
+			(i) =>
+				i.type !== 'household' && (!i.memberId || !members.find((m) => m.id === i.memberId)?.uid)
+		)
 	);
 	const unlinked = $derived(
 		members.filter((m) => !m.uid).sort((a, b) => a.displayName.localeCompare(b.displayName))

@@ -11,6 +11,7 @@
 		joinWithInvite,
 		type Invite
 	} from '#lib/membership.js';
+	import { householdErrorMessage, joinHousehold } from '#lib/households.js';
 	import { me, session } from '#lib/session.svelte.js';
 
 	const id = $derived(page.params.id ?? '');
@@ -26,7 +27,8 @@
 		getInvite(id)
 			.then(async (i) => {
 				invite = i;
-				if (i) alreadyMember = await isMemberOf(i.groupId, uid);
+				// Household invites are also for people already in the group.
+				if (i && i.type !== 'household') alreadyMember = await isMemberOf(i.groupId, uid);
 			})
 			.catch((e: unknown) => {
 				console.error(e);
@@ -40,12 +42,24 @@
 		busy = true;
 		error = '';
 		try {
+			if (invite.type === 'household') {
+				const res = await joinHousehold(invite.id, who);
+				await goto(
+					resolve('/groups/[gid]/households/[hid]', { gid: res.groupId, hid: res.householdId })
+				);
+				return;
+			}
 			if (invite.memberId) await claimWithInvite(invite, who.uid);
 			else await joinWithInvite(invite, who);
 			await goto(resolve('/groups/[gid]', { gid: invite.groupId }));
 		} catch (e) {
 			console.error(e);
-			error = invite.memberId ? t('invite.claimFailed') : t('invite.joinFailed');
+			error =
+				invite.type === 'household'
+					? householdErrorMessage(e)
+					: invite.memberId
+						? t('invite.claimFailed')
+						: t('invite.joinFailed');
 			busy = false;
 		}
 	}
@@ -75,7 +89,19 @@
 	</p>
 {:else}
 	<div class="card stack">
-		{#if invite.memberId}
+		{#if invite.type === 'household'}
+			<p>
+				{t('household.inviteIntro', {
+					name: invite.createdByName,
+					list: invite.listName ?? '',
+					group: invite.groupName
+				})}
+			</p>
+			<p class="info small">{t('household.inviteExplain')}</p>
+			<button type="button" disabled={busy} onclick={accept}>
+				{busy ? t('common.busy') : t('household.joinButton')}
+			</button>
+		{:else if invite.memberId}
 			<p>
 				{t('invite.claimIntro', {
 					name: invite.createdByName,
