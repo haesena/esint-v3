@@ -1,6 +1,6 @@
 # eSint v2 – Technical Documentation
 
-> Reference for the **Flutter rewrite**. Describes the existing Angular + Firebase application (last commit Oct 2017) as it actually behaves in the code, including quirks and bugs, so the rewrite can keep what works and fix what doesn't.
+> Reference for the **rewrite (eSint v3, SvelteKit PWA)**. Describes the existing Angular + Firebase application (last commit Oct 2017) as it actually behaves in the code, including quirks and bugs, so the rewrite can keep what works and fix what doesn't.
 
 ---
 
@@ -8,40 +8,40 @@
 
 eSint is a **Sinterklaas / gift wishlist manager** for families and friend groups.
 
-* Users join one or more **groups** (e.g. "Family Haesen 2017").
-* Inside a group, every member has a **wishlist** with **wishes** (name + optional link).
-* Members browse each other's wishlists and **"take"** a wish – meaning "I'll buy this". Taken wishes are greyed out for everyone **except the wishlist owner**, so the surprise stays intact.
-* Everything a user has taken appears in **My gifts**. Users can also add gifts manually (e.g. something not on any list).
-* Wishlists can be **shared** (co-owned): e.g. a couple or a parent + young child maintain one list together.
-* Users can **subscribe** to a wishlist and get **notifications** (in-app + web push) when wishes are added or changed.
-* When a wish someone already took is **deleted** by its owner, the taker is notified ("Hopefully you did not already buy the gift…") and the gift is kept in their list.
-* Edits to wishes keep an **edit history**, so gift-buyers can see what changed.
+- Users join one or more **groups** (e.g. "Family Haesen 2017").
+- Inside a group, every member has a **wishlist** with **wishes** (name + optional link).
+- Members browse each other's wishlists and **"take"** a wish – meaning "I'll buy this". Taken wishes are greyed out for everyone **except the wishlist owner**, so the surprise stays intact.
+- Everything a user has taken appears in **My gifts**. Users can also add gifts manually (e.g. something not on any list).
+- Wishlists can be **shared** (co-owned): e.g. a couple or a parent + young child maintain one list together.
+- Users can **subscribe** to a wishlist and get **notifications** (in-app + web push) when wishes are added or changed.
+- When a wish someone already took is **deleted** by its owner, the taker is notified ("Hopefully you did not already buy the gift…") and the gift is kept in their list.
+- Edits to wishes keep an **edit history**, so gift-buyers can see what changed.
 
 ### Glossary
 
-| Term | Meaning |
-|---|---|
-| Group | A set of users that exchange gifts. Each user has exactly one *active group* at a time. |
-| Wishlist | Per (group, user). Identified by the owner's user id. |
-| Wish | Entry on a wishlist. |
-| Taken flag | Marker that someone committed to buying a wish. Hidden from the list owner(s). |
-| Gift | A buyer-side record: "I'm buying X for user Y". Either linked to a wish or added manually. |
+| Term                             | Meaning                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Group                            | A set of users that exchange gifts. Each user has exactly one _active group_ at a time.                                        |
+| Wishlist                         | Per (group, user). Identified by the owner's user id.                                                                          |
+| Wish                             | Entry on a wishlist.                                                                                                           |
+| Taken flag                       | Marker that someone committed to buying a wish. Hidden from the list owner(s).                                                 |
+| Gift                             | A buyer-side record: "I'm buying X for user Y". Either linked to a wish or added manually.                                     |
 | Shared wishlist / reference list | A user who joins another user's list gets a `referenceId` pointing to that list; the target list records them in `sharedWith`. |
-| Invite | A shareable link (`/invite/<id>`) to join a group or a shared wishlist. |
-| Subscription | Opt-in to notifications for a specific wishlist. |
+| Invite                           | A shareable link (`/invite/<id>`) to join a group or a shared wishlist.                                                        |
+| Subscription                     | Opt-in to notifications for a specific wishlist.                                                                               |
 
 ---
 
 ## 2. Technology stack (current)
 
-| Layer | Technology |
-|---|---|
-| Frontend | Angular 4.4, Angular Material 2 beta 12, Angular Flex Layout, RxJS 5, Font Awesome 4 (gift icon) |
-| Firebase SDK | `firebase` 4.1.3, `angularfire2` 4.0.0-rc.1, `angularfire2-offline` 4.3.1 (offline cache for reads) |
-| Backend | Firebase **Realtime Database** (RTDB), Firebase **Auth**, Firebase **Cloud Functions** (Node 6, `firebase-functions` 0.7), Firebase **Cloud Messaging** (FCM web push), Firebase **Hosting** |
-| PWA | `sw-precache` generated service worker, web manifest (standalone, portrait, theme `#f44336`), `firebase-messaging-sw.js` |
-| CI/CD | Travis CI: on `master` → `ng build --prod --aot` → precache → `firebase deploy` (token in `$FIREBASE_TOKEN`) |
-| Firebase project | `esint-v2` (`https://esint-v2.firebaseio.com`, hosting `esint-v2.firebaseapp.com`) |
+| Layer            | Technology                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend         | Angular 4.4, Angular Material 2 beta 12, Angular Flex Layout, RxJS 5, Font Awesome 4 (gift icon)                                                                                             |
+| Firebase SDK     | `firebase` 4.1.3, `angularfire2` 4.0.0-rc.1, `angularfire2-offline` 4.3.1 (offline cache for reads)                                                                                          |
+| Backend          | Firebase **Realtime Database** (RTDB), Firebase **Auth**, Firebase **Cloud Functions** (Node 6, `firebase-functions` 0.7), Firebase **Cloud Messaging** (FCM web push), Firebase **Hosting** |
+| PWA              | `sw-precache` generated service worker, web manifest (standalone, portrait, theme `#f44336`), `firebase-messaging-sw.js`                                                                     |
+| CI/CD            | Travis CI: on `master` → `ng build --prod --aot` → precache → `firebase deploy` (token in `$FIREBASE_TOKEN`)                                                                                 |
+| Firebase project | `esint-v2` (`https://esint-v2.firebaseio.com`, hosting `esint-v2.firebaseapp.com`)                                                                                                           |
 
 There is **no custom backend**: the client writes straight to RTDB; security rules enforce access, Cloud Functions handle side effects (notifications, history, cleanup).
 
@@ -169,28 +169,28 @@ All ids are Firebase push ids (`-Kv…`) except user ids (Firebase Auth `uid`).
 
 ### Important modelling notes
 
-* **Group-scoped everything.** Wishlists, taken flags and gifts are all partitioned by group id. The same user has a separate wishlist per group.
-* **Wishlist id = owner uid.** Resolving "my list" requires reading `wishlists/<gid>/<uid>/referenceId`; if set, the effective list is `wishlists/<gid>/<referenceId>` (see `WishlistsService.getWishlistId`). Lists that have a `referenceId` are hidden from the sidebar.
-* **Two-sided denormalisation.** Membership is stored in both `users/<uid>/groups` and `groups/<gid>/users`; shared lists in both `referenceId` and `sharedWith`; takes in both `takenFlag` and `gifts`. The client writes both sides with separate, non-atomic writes.
-* `Wish.taken`, `Wish.history`, `Gift.userObj`, `Group.users[]` are **client-side joins** attached at read time, not stored.
-* `Wish.deleted` is styled in the UI but never written anywhere.
+- **Group-scoped everything.** Wishlists, taken flags and gifts are all partitioned by group id. The same user has a separate wishlist per group.
+- **Wishlist id = owner uid.** Resolving "my list" requires reading `wishlists/<gid>/<uid>/referenceId`; if set, the effective list is `wishlists/<gid>/<referenceId>` (see `WishlistsService.getWishlistId`). Lists that have a `referenceId` are hidden from the sidebar.
+- **Two-sided denormalisation.** Membership is stored in both `users/<uid>/groups` and `groups/<gid>/users`; shared lists in both `referenceId` and `sharedWith`; takes in both `takenFlag` and `gifts`. The client writes both sides with separate, non-atomic writes.
+- `Wish.taken`, `Wish.history`, `Gift.userObj`, `Group.users[]` are **client-side joins** attached at read time, not stored.
+- `Wish.deleted` is styled in the UI but never written anywhere.
 
 ---
 
 ## 4. Security rules (`database.rules.json`) – summary
 
-| Path | Read | Write |
-|---|---|---|
-| `groups/$gid` | members, or users having `$gid` in their `users/<uid>/groups` | new group; deleting an empty group; **creator** anything; a member removing themself; a non-member adding themself with role `'invite'` |
-| `users/$uid` | any authenticated user | only self |
-| `invites` | **public** (`true`) | any authenticated user (the stricter child rule is ineffective, see §9) |
-| `wishlists/$gid` | group members | per child: `name`, `wishes` → owner or co-owner (whose `referenceId` == `$userId`); `referenceId` → owner, or the list it points to (to kick); `subscriptions/$s` → `$s` only; `sharedWith/$u` → `$u` or list owner. `wishHistory` → server only |
-| `takenFlag/$gid/$uid` | group members, **except** the list owner and their co-owners | same |
-| `gifts/$gid/$uid` | only `$uid` (and must be group member) | same |
-| `notifications/$uid` | self | self |
-| `fcmTokens/$uid` | self | self |
+| Path                  | Read                                                          | Write                                                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `groups/$gid`         | members, or users having `$gid` in their `users/<uid>/groups` | new group; deleting an empty group; **creator** anything; a member removing themself; a non-member adding themself with role `'invite'`                                                                                                          |
+| `users/$uid`          | any authenticated user                                        | only self                                                                                                                                                                                                                                        |
+| `invites`             | **public** (`true`)                                           | any authenticated user (the stricter child rule is ineffective, see §9)                                                                                                                                                                          |
+| `wishlists/$gid`      | group members                                                 | per child: `name`, `wishes` → owner or co-owner (whose `referenceId` == `$userId`); `referenceId` → owner, or the list it points to (to kick); `subscriptions/$s` → `$s` only; `sharedWith/$u` → `$u` or list owner. `wishHistory` → server only |
+| `takenFlag/$gid/$uid` | group members, **except** the list owner and their co-owners  | same                                                                                                                                                                                                                                             |
+| `gifts/$gid/$uid`     | only `$uid` (and must be group member)                        | same                                                                                                                                                                                                                                             |
+| `notifications/$uid`  | self                                                          | self                                                                                                                                                                                                                                             |
+| `fcmTokens/$uid`      | self                                                          | self                                                                                                                                                                                                                                             |
 
-The **key privacy invariant** the rewrite must preserve: *a list owner (and anyone sharing that list) must never be able to see which of their wishes are taken or who bought what.*
+The **key privacy invariant** the rewrite must preserve: _a list owner (and anyone sharing that list) must never be able to see which of their wishes are taken or who bought what._
 
 ---
 
@@ -198,16 +198,17 @@ The **key privacy invariant** the rewrite must preserve: *a list owner (and anyo
 
 All are RTDB triggers (old `event` API, pre firebase-functions 1.0).
 
-| Function | Trigger | Behaviour |
-|---|---|---|
-| `wishInserted` | `onCreate wishlists/{gid}/{uid}/wishes/{wid}` | `notifyWishEvent(..., 'insert')` |
-| `wishChanged` | `onUpdate` same path | Pushes the **previous** wish (with `timestamp = now`) to `wishlists/{gid}/{uid}/wishHistory/{wid}`, then `notifyWishEvent(..., 'update')` |
-| `wishDeleted` | `onDelete` same path | If a `takenFlag` exists: find buyer by scanning `gifts/{gid}/*/*` for `wish == wid`; replace that gift with `{user, name, deletedByUser: true}`; remove taken flag; notify buyer "… deleted the wish "X". Hopefully you did not already buy the gift..." |
-| `userJoinedGroup` | `onCreate groups/{gid}/users/{uid}` | Notifies all other group members "X joined the group Y!" (a second, dead code block after `return` is unreachable and references an undefined `wish`) |
-| `userLeftGroup` | `onDelete groups/{gid}/users/{uid}` | Removes all the user's gifts in that group (and the corresponding taken flags), removes their `sharedWith` entry on a referenced list, and deletes `wishlists/{gid}/{uid}` (which in turn fires `wishDeleted` for each wish) |
-| `fcmSend` | `onCreate notifications/{uid}/{nid}` | Increments `users/{uid}/notificationCount`, sends FCM push to every token in `fcmTokens/{uid}` with title/body, badge = count, icon = actor's photo, `click_action` = `https://esint-v2.firebaseapp.com/notifications/`; stores `messageId` |
+| Function          | Trigger                                       | Behaviour                                                                                                                                                                                                                                                |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wishInserted`    | `onCreate wishlists/{gid}/{uid}/wishes/{wid}` | `notifyWishEvent(..., 'insert')`                                                                                                                                                                                                                         |
+| `wishChanged`     | `onUpdate` same path                          | Pushes the **previous** wish (with `timestamp = now`) to `wishlists/{gid}/{uid}/wishHistory/{wid}`, then `notifyWishEvent(..., 'update')`                                                                                                                |
+| `wishDeleted`     | `onDelete` same path                          | If a `takenFlag` exists: find buyer by scanning `gifts/{gid}/*/*` for `wish == wid`; replace that gift with `{user, name, deletedByUser: true}`; remove taken flag; notify buyer "… deleted the wish "X". Hopefully you did not already buy the gift..." |
+| `userJoinedGroup` | `onCreate groups/{gid}/users/{uid}`           | Notifies all other group members "X joined the group Y!" (a second, dead code block after `return` is unreachable and references an undefined `wish`)                                                                                                    |
+| `userLeftGroup`   | `onDelete groups/{gid}/users/{uid}`           | Removes all the user's gifts in that group (and the corresponding taken flags), removes their `sharedWith` entry on a referenced list, and deletes `wishlists/{gid}/{uid}` (which in turn fires `wishDeleted` for each wish)                             |
+| `fcmSend`         | `onCreate notifications/{uid}/{nid}`          | Increments `users/{uid}/notificationCount`, sends FCM push to every token in `fcmTokens/{uid}` with title/body, badge = count, icon = actor's photo, `click_action` = `https://esint-v2.firebaseapp.com/notifications/`; stores `messageId`              |
 
 `notifyWishEvent(gid, listId, actorUid, action, wishName)` writes a notification to:
+
 1. every uid in `subscriptions` with value `true` – "Bob added a new wish: X!" / "Bob updated a wish: X!"
 2. every co-owner in `sharedWith` except the actor – "… to your shared wishlist …"
 3. the list owner, if the actor is not the owner (co-owner edited).
@@ -218,15 +219,15 @@ Notification title format: `"<group name> - New wish" | "Wish updated" | "Wish d
 
 ## 6. Authentication & session
 
-* Providers: **Google** (popup), **Facebook** (popup), **Email/password** (login + signup). No password reset, no email verification.
-* On login (`AuthService.setLoggedIn` → `UserService.setUser`):
-  * Builds a user record: `uid`, `photoUrl` (provider photo or default), `displayName` (provider name or email).
-  * Subscribes to `users/<uid>`; DB `displayName` wins over provider name (so the user-edited name persists); writes the merged record back on **every** emission.
-  * Loads `activeGroup` into the global `Configuration`.
-* **Pending invite**: if the user opened `/invite/<id>` while logged out, the invite is kept in `Configuration.invite` and after login they are redirected back to `/invite/<id>` instead of `/start`.
-* When running as installed PWA (`display-mode: standalone`) the page reloads after login (workaround).
-* Logout: `signOut()` → `/login`.
-* README notes: the Identity Toolkit API must be enabled in GCP for token refresh; the service worker must not intercept `/__/auth/**` for OAuth popups.
+- Providers: **Google** (popup), **Facebook** (popup), **Email/password** (login + signup). No password reset, no email verification.
+- On login (`AuthService.setLoggedIn` → `UserService.setUser`):
+  - Builds a user record: `uid`, `photoUrl` (provider photo or default), `displayName` (provider name or email).
+  - Subscribes to `users/<uid>`; DB `displayName` wins over provider name (so the user-edited name persists); writes the merged record back on **every** emission.
+  - Loads `activeGroup` into the global `Configuration`.
+- **Pending invite**: if the user opened `/invite/<id>` while logged out, the invite is kept in `Configuration.invite` and after login they are redirected back to `/invite/<id>` instead of `/start`.
+- When running as installed PWA (`display-mode: standalone`) the page reloads after login (workaround).
+- Logout: `signOut()` → `/login`.
+- README notes: the Identity Toolkit API must be enabled in GCP for token refresh; the service worker must not intercept `/__/auth/**` for OAuth popups.
 
 ---
 
@@ -234,40 +235,42 @@ Notification title format: `"<group name> - New wish" | "Wish updated" | "Wish d
 
 Guards: **Auth** = must be logged in (else `/login`); **Group** = must have an active group; **Invite** = resolves invite into config (always passes).
 
-| Route | Guard | Screen | Main actions |
-|---|---|---|---|
-| `/login` | – | Logo, intro text, buttons *Login with Facebook*, *Login with Google*, *Email*. Shows auth error card. | Social login |
-| `/login-email` | – | Email + password form, link to signup | Email login |
-| `/signup` | – | Email + password form | Create account |
-| `/invite/:inviteId` | Invite | Shows "X invited you to join the group Y" or "…to join his wishlist L for the group G"; *JOIN!* or *LOG IN!*; or "already part of…" / "Invalid invite" | Join group / join list |
-| `/start` (default, `**` fallback) | Auth | Welcome "Hello <name>", active group name, or "You're in no groups yet – create a new group" | – |
-| `/manage-groups` | Auth | Card per group: name, description, member list (avatar + name); buttons *LEAVE*, and for creator *EDIT*, *INVITE* | Leave (confirm), invite (dialog with link) |
-| `/edit-group/:gid` (`new` = create) | Auth | Name + description form | Create / save |
-| `/settings` | Auth | Editable display name, toggle *Activate push notifications*, *LOG OUT* | |
-| `/notifications` | Auth | Toolbar with *DELETE* → *DELETE ALL* / *DONE*; cards sorted newest first (avatar, NEW badge, title, `dd.MM.y HH:mm`, message, *MARK AS READ*, *DELETE*). Opening resets badge counter. | |
-| `/my-list` | Auth+Group | Toolbar with list name (tap to edit) and menu: *Edit Name*, *Invite* (owner only), *Leave* (co-owner only), *Remove users* (owner, submenu of co-owners). If shared: "This is a shared wishlist" + members. Wishes with menu *Edit* / *Delete* (confirm: "Another user may already have marked this wish as taken…"), "wish edited" link → history dialog. *ADD* button. | |
-| `/edit-wish/:wid` (`new`) | Auth+Group | Fields: Wish, Link, Link Title; SAVE / CANCEL | |
-| `/wishlist/:lid` | Auth+Group | Another member's list. Taken wishes styled as taken; gift icon to take; trash icon to untake (only on wishes *I* took); "wish edited" history link; toggle *SUBSCRIBE TO THIS WISHLIST* (snackbar confirmation) | Take / untake / subscribe |
-| `/my-gifts` | Auth+Group | List of gifts: name, "For <user>", tags "(added manually)" / "(wish deleted by X)"; menu *Edit* (manual or deleted only) / *Delete*. *ADD* button. | |
-| `/edit-gift/:gid` (`new`) | Auth+Group | Gift name + "For user" dropdown of group members (with avatars) | |
+| Route                               | Guard      | Screen                                                                                                                                                                                                                                                                                                                                                                   | Main actions                               |
+| ----------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `/login`                            | –          | Logo, intro text, buttons _Login with Facebook_, _Login with Google_, _Email_. Shows auth error card.                                                                                                                                                                                                                                                                    | Social login                               |
+| `/login-email`                      | –          | Email + password form, link to signup                                                                                                                                                                                                                                                                                                                                    | Email login                                |
+| `/signup`                           | –          | Email + password form                                                                                                                                                                                                                                                                                                                                                    | Create account                             |
+| `/invite/:inviteId`                 | Invite     | Shows "X invited you to join the group Y" or "…to join his wishlist L for the group G"; _JOIN!_ or _LOG IN!_; or "already part of…" / "Invalid invite"                                                                                                                                                                                                                   | Join group / join list                     |
+| `/start` (default, `**` fallback)   | Auth       | Welcome "Hello <name>", active group name, or "You're in no groups yet – create a new group"                                                                                                                                                                                                                                                                             | –                                          |
+| `/manage-groups`                    | Auth       | Card per group: name, description, member list (avatar + name); buttons _LEAVE_, and for creator _EDIT_, _INVITE_                                                                                                                                                                                                                                                        | Leave (confirm), invite (dialog with link) |
+| `/edit-group/:gid` (`new` = create) | Auth       | Name + description form                                                                                                                                                                                                                                                                                                                                                  | Create / save                              |
+| `/settings`                         | Auth       | Editable display name, toggle _Activate push notifications_, _LOG OUT_                                                                                                                                                                                                                                                                                                   |                                            |
+| `/notifications`                    | Auth       | Toolbar with _DELETE_ → _DELETE ALL_ / _DONE_; cards sorted newest first (avatar, NEW badge, title, `dd.MM.y HH:mm`, message, _MARK AS READ_, _DELETE_). Opening resets badge counter.                                                                                                                                                                                   |                                            |
+| `/my-list`                          | Auth+Group | Toolbar with list name (tap to edit) and menu: _Edit Name_, _Invite_ (owner only), _Leave_ (co-owner only), _Remove users_ (owner, submenu of co-owners). If shared: "This is a shared wishlist" + members. Wishes with menu _Edit_ / _Delete_ (confirm: "Another user may already have marked this wish as taken…"), "wish edited" link → history dialog. _ADD_ button. |                                            |
+| `/edit-wish/:wid` (`new`)           | Auth+Group | Fields: Wish, Link, Link Title; SAVE / CANCEL                                                                                                                                                                                                                                                                                                                            |                                            |
+| `/wishlist/:lid`                    | Auth+Group | Another member's list. Taken wishes styled as taken; gift icon to take; trash icon to untake (only on wishes _I_ took); "wish edited" history link; toggle _SUBSCRIBE TO THIS WISHLIST_ (snackbar confirmation)                                                                                                                                                          | Take / untake / subscribe                  |
+| `/my-gifts`                         | Auth+Group | List of gifts: name, "For <user>", tags "(added manually)" / "(wish deleted by X)"; menu _Edit_ (manual or deleted only) / _Delete_. _ADD_ button.                                                                                                                                                                                                                       |                                            |
+| `/edit-gift/:gid` (`new`)           | Auth+Group | Gift name + "For user" dropdown of group members (with avatars)                                                                                                                                                                                                                                                                                                          |                                            |
 
 ### App shell
-* **Sidenav** (permanent `side` mode on width > 768px, overlay `over` mode otherwise):
-  * Header "eSint" (→ `/start`)
-  * **Group selector**: current group name with expand arrow → other groups (switch = set active group + go to `/start`), *New group*, *Manage groups*. With no groups: only *New group*.
-  * **List selector** (if active group): *my list* (with co-owner avatars), *My gifts*, then every other member's wishlist (avatar + collaborator avatars + list name). Lists that are pointers (`referenceId`) are hidden.
-  * *Notifications* with unread badge.
-* **Toolbar**: menu button (mobile), page title, notification badge button, avatar → `/settings`.
-* Indeterminate progress bar while user record loads.
-* First login: confirm dialog "Do you want to turn on push notifications for eSint?" (asked once, remembered in localStorage).
-* Broken avatar images fall back to `assets/images/user-default.png`.
-* Theme: Material **red** primary/accent, light theme. Font: Roboto + Material Icons.
+
+- **Sidenav** (permanent `side` mode on width > 768px, overlay `over` mode otherwise):
+  - Header "eSint" (→ `/start`)
+  - **Group selector**: current group name with expand arrow → other groups (switch = set active group + go to `/start`), _New group_, _Manage groups_. With no groups: only _New group_.
+  - **List selector** (if active group): _my list_ (with co-owner avatars), _My gifts_, then every other member's wishlist (avatar + collaborator avatars + list name). Lists that are pointers (`referenceId`) are hidden.
+  - _Notifications_ with unread badge.
+- **Toolbar**: menu button (mobile), page title, notification badge button, avatar → `/settings`.
+- Indeterminate progress bar while user record loads.
+- First login: confirm dialog "Do you want to turn on push notifications for eSint?" (asked once, remembered in localStorage).
+- Broken avatar images fall back to `assets/images/user-default.png`.
+- Theme: Material **red** primary/accent, light theme. Font: Roboto + Material Icons.
 
 ---
 
 ## 8. Core flows (exact write sequences)
 
 ### Create group (`EditGroupComponent.saveGroup`, new)
+
 1. `push groups/` `{name, description, users: {<me>: 'creator'}}` → `gid`
 2. `users/<me>/groups/<gid> = 'creator'`
 3. set active group: `users/<me>` update `{activeGroup: gid, …}`
@@ -275,93 +278,96 @@ Guards: **Auth** = must be logged in (else `/login`); **Group** = must have an a
 5. navigate `/start`
 
 ### Invite to group (creator only)
-* Find existing invite with `type=='group' && group==gid` (client downloads **all** invites and filters), else push new one.
-* Dialog shows `<origin>/invite/<inviteId>`.
+
+- Find existing invite with `type=='group' && group==gid` (client downloads **all** invites and filters), else push new one.
+- Dialog shows `<origin>/invite/<inviteId>`.
 
 ### Accept group invite
+
 1. `users/<me>/groups/<gid> = 'invite'`
 2. `groups/<gid>/users/<me> = 'invite'` (allowed by rule for non-members) → triggers `userJoinedGroup`
 3. set active group, create own wishlist `"<name>'s wishlist"`
 4. navigate `/start`
-If already a member: "You're already part of the group…".
+   If already a member: "You're already part of the group…".
 
 ### Invite to / join shared wishlist
-* Owner (not co-owner) creates a `type:'list'` invite from *My list → Invite*.
-* Accepting:
+
+- Owner (not co-owner) creates a `type:'list'` invite from _My list → Invite_.
+- Accepting:
   1. If not in group → join group as above; else set active group.
   2. If the user already has wishes in their own list → confirm "merge these wishes into the wishlist you are joining?"
   3. `wishlists/<gid>/<me>/referenceId = <listOwner>`; `wishlists/<gid>/<listOwner>/sharedWith/<me> = true`; remove own subscription on that list.
   4. Delete gifts the user had **taken** from that list (non-manual) + their taken flags – so the new co-owner doesn't spoil anything.
   5. If merging: copy each own wish into the target list, then delete own `wishes` node.
   6. navigate `/my-list`.
-* Already joined → "The wishlist L is already your wishlist."
-* **Leave shared list** (co-owner) / **remove user** (owner): remove `sharedWith/<uid>` and `wishlists/<gid>/<uid>/referenceId`. The user falls back to their own (possibly empty) list.
+- Already joined → "The wishlist L is already your wishlist."
+- **Leave shared list** (co-owner) / **remove user** (owner): remove `sharedWith/<uid>` and `wishlists/<gid>/<uid>/referenceId`. The user falls back to their own (possibly empty) list.
 
 ### Add / edit / delete wish
-* Saves to the *effective* list (owner's list if I'm a co-owner); sets `userId = me`.
-* Insert → `wishInserted`; update → `wishChanged` (history + notifications); delete → `wishDeleted`.
+
+- Saves to the _effective_ list (owner's list if I'm a co-owner); sets `userId = me`.
+- Insert → `wishInserted`; update → `wishChanged` (history + notifications); delete → `wishDeleted`.
 
 ### Take / untake wish
-* Take: `takenFlag/<gid>/<listOwner>/<wid> = true` + `push gifts/<gid>/<me>` `{wish, user: listOwner}`.
-* Untake (only shown for wishes in my gifts): remove taken flag + remove my gift(s) with `wish == wid`.
+
+- Take: `takenFlag/<gid>/<listOwner>/<wid> = true` + `push gifts/<gid>/<me>` `{wish, user: listOwner}`.
+- Untake (only shown for wishes in my gifts): remove taken flag + remove my gift(s) with `wish == wid`.
 
 ### Gifts
-* Manual add/edit: `{name, user, manualAdd: true}`; requires a recipient.
-* Delete gift: if linked to a wish, also remove the taken flag (wish becomes available again).
-* My gifts view resolves name from the wish (linked gifts) and recipient from `users/<user>`.
+
+- Manual add/edit: `{name, user, manualAdd: true}`; requires a recipient.
+- Delete gift: if linked to a wish, also remove the taken flag (wish becomes available again).
+- My gifts view resolves name from the wish (linked gifts) and recipient from `users/<user>`.
 
 ### Leave group
-* Confirm → remove `groups/<gid>/users/<me>` (or the whole group if I'm the last member) → triggers `userLeftGroup` cleanup.
-* Remove `users/<me>/groups/<gid>`; active group becomes the first remaining group or none.
+
+- Confirm → remove `groups/<gid>/users/<me>` (or the whole group if I'm the last member) → triggers `userLeftGroup` cleanup.
+- Remove `users/<me>/groups/<gid>`; active group becomes the first remaining group or none.
 
 ### Push notifications
-* Settings toggle / first-login prompt → `messaging.requestPermission()` → `getToken()` → stored at `fcmTokens/<me>/<deviceKey>` (deviceKey persisted in localStorage). Token refresh updates the same key.
-* Turning the toggle **off does nothing** (token is not removed).
+
+- Settings toggle / first-login prompt → `messaging.requestPermission()` → `getToken()` → stored at `fcmTokens/<me>/<deviceKey>` (deviceKey persisted in localStorage). Token refresh updates the same key.
+- Turning the toggle **off does nothing** (token is not removed).
 
 ---
 
 ## 9. Known bugs, quirks & tech debt (fix in rewrite)
 
 **Security**
+
 1. `invites` is world-readable and writable by any authenticated user (child rule `!data.exists() && data.child('user')…` can never be true, and the parent `.write: auth !== null` grants it anyway). Anyone can overwrite invites.
 2. Anyone who knows a group id can add themselves to a group with role `invite` – and the same rule lets them rewrite the group's name/description in that write.
 3. All `users/*` profiles are readable by any logged-in user.
 4. Firebase config (API key) is committed – normal for Firebase web, but restrict the key in GCP.
 
-**Correctness**
-5. Multi-path operations (create group, join, take wish, leave) are separate writes – partial failures leave inconsistent data. Use multi-path `update()` or batched writes / transactions.
-6. `getInviteForGroup/List` passes an invalid query, so it downloads **every invite** and filters client-side.
-7. `removeUserFromGroup` / `removeGroupFromUser` subscribe to live lists without `take(1)` → can re-run removals on later changes.
-8. Many nested `subscribe()` calls inside `map()` (client joins) – never unsubscribed, leaking listeners.
-9. `incrementUserNotificationCount` is read-then-write (not a transaction) → race conditions.
-10. `fcmSend` hard-codes the production URL; badge counts only increase until the Notifications page is opened.
-11. `wishDeleted` scans the entire `gifts/<gid>` tree to find the buyer.
-12. `userJoinedGroup` contains unreachable code.
-13. `deleteFlag` path and `Wish.deleted` are unused.
-14. Texts are English-only, hard-coded, and assume male pronoun ("join his wishlist", "He may even already have bought the gift").
-15. Disabling push in Settings has no effect.
-16. No validation (empty group/wish names allowed), no password reset, no account deletion.
-17. Stack is EOL (Angular 4, Node 6 functions, firebase-functions 0.7 `event` API).
+**Correctness** 5. Multi-path operations (create group, join, take wish, leave) are separate writes – partial failures leave inconsistent data. Use multi-path `update()` or batched writes / transactions. 6. `getInviteForGroup/List` passes an invalid query, so it downloads **every invite** and filters client-side. 7. `removeUserFromGroup` / `removeGroupFromUser` subscribe to live lists without `take(1)` → can re-run removals on later changes. 8. Many nested `subscribe()` calls inside `map()` (client joins) – never unsubscribed, leaking listeners. 9. `incrementUserNotificationCount` is read-then-write (not a transaction) → race conditions. 10. `fcmSend` hard-codes the production URL; badge counts only increase until the Notifications page is opened. 11. `wishDeleted` scans the entire `gifts/<gid>` tree to find the buyer. 12. `userJoinedGroup` contains unreachable code. 13. `deleteFlag` path and `Wish.deleted` are unused. 14. Texts are English-only, hard-coded, and assume male pronoun ("join his wishlist", "He may even already have bought the gift"). 15. Disabling push in Settings has no effect. 16. No validation (empty group/wish names allowed), no password reset, no account deletion. 17. Stack is EOL (Angular 4, Node 6 functions, firebase-functions 0.7 `event` API).
 
 ---
 
-## 10. Recommendations for the Flutter rewrite
+## 10. Recommendations for the rewrite
 
-### Suggested stack
-| Concern | Package / service |
-|---|---|
-| Firebase core | `firebase_core`, configured with `flutterfire configure` |
-| Auth | `firebase_auth`, `google_sign_in`, `sign_in_with_apple` (required on iOS if Google/Facebook offered), optionally `flutter_facebook_auth` |
-| Data | **Cloud Firestore** (`cloud_firestore`) recommended for new build; RTDB (`firebase_database`) if data must be reused 1:1 |
-| Push | `firebase_messaging` (+ `flutter_local_notifications` for foreground) |
-| Backend logic | Cloud Functions v2 (TypeScript, Node 20+) |
-| State mgmt | Riverpod (or Bloc) with streams from Firestore |
-| Routing | `go_router` (supports deep link `/invite/:id`) |
-| Invites / deep links | Firebase Hosting + Android App Links / iOS Universal Links (Firebase Dynamic Links is shut down) |
-| i18n | `flutter_localizations` + ARB (Dutch + English at least) |
-| Models | `freezed` + `json_serializable` |
+**Decision (Nov 2026): SvelteKit, built as an installable PWA, hosted on Firebase.** Targets are the web and Android (installed from Chrome via "Install app"); no iOS, no Play Store. Flutter was considered; a PWA wins here because it is one artifact for web and Android, needs no store review, and invite links are plain URLs. If a Play Store listing is ever wanted, the same PWA can be wrapped as a Trusted Web Activity.
+
+### Stack
+
+| Concern         | Choice                                                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework       | SvelteKit 3 + Svelte 5 (runes), TypeScript                                                                                                                                             |
+| Rendering       | `@sveltejs/adapter-static` with `fallback: '200.html'`, `ssr = false` – a pure client-side SPA; Firebase Hosting rewrites `**` → `/200.html`                                           |
+| Hosting         | Firebase Hosting (same model as v2: upload the `build/` folder)                                                                                                                        |
+| Auth            | Firebase Auth (`firebase/auth`): Google + email/password (+ password reset). Facebook optional                                                                                         |
+| Data            | Cloud Firestore with persistent local cache (offline reads)                                                                                                                            |
+| Backend logic   | Cloud Functions v2 (TypeScript, Node 24, region `europe-west1`): draw, reveal, notification fan-out, push, cleanup. Requires the Blaze plan (≈ €0 at family scale; set a budget alert) |
+| Push            | Firebase Cloud Messaging web push (`firebase/messaging` + `firebase-messaging-sw.js`); works on Android Chrome for installed and non-installed PWAs                                    |
+| PWA             | `static/manifest.webmanifest` + SvelteKit service worker (`src/service-worker/`). The service worker must ignore `/__/*` (Firebase auth handler) – see v2 README                       |
+| State           | Svelte 5 runes + small stores wrapping Firestore `onSnapshot` listeners (unsubscribe on destroy – fixes v2 listener leaks)                                                             |
+| Routing         | SvelteKit file-based routes; invite links `/invite/[id]` are normal URLs                                                                                                               |
+| i18n            | Dutch first (UI language of the family); keep strings in one module so English can follow                                                                                              |
+| Tests / quality | Vitest (unit), Firebase Emulator Suite for rules + functions tests, Prettier + ESLint, `svelte-check`                                                                                  |
+| CI/CD           | GitHub Actions: lint + check + test on PR; deploy to Firebase Hosting (preview channel per PR, live on `main`) using a service-account secret                                          |
 
 ### Proposed Firestore model
+
 ```
 users/{uid}                       displayName, photoUrl, activeGroupId, unreadCount, fcmTokens[]
 groups/{gid}                      name, description, ownerId, memberIds[], roles{uid: 'admin'|'member'}, createdAt
@@ -374,16 +380,19 @@ users/{uid}/gifts/{giftId}        groupId, recipientId, wishRef?, name, manual, 
 users/{uid}/notifications/{nid}   type, title, body, actorId, groupId, seen, createdAt
 invites/{inviteId}                type, groupId, wishlistId?, createdBy, createdAt, expiresAt?
 ```
+
 Key changes vs. today:
-* **`ownerIds[]` on a wishlist** replaces the `referenceId` / `sharedWith` pointer pair – far simpler join/leave/merge.
-* Keep **claims separate from wishes** so security rules can hide them from owners (Firestore rules can't hide individual fields). Rule: readable if member of group **and** `request.auth.uid not in wishlist.ownerIds`.
-* Do take/untake as a **transaction** (create claim only if none exists → prevents two people buying the same wish).
-* Store notification **type + params** rather than English text; render localised in the app and in the push payload.
-* Invite acceptance via a callable Cloud Function (validates invite, adds member atomically) instead of permissive rules.
-* Keep Cloud Functions for: wish history, notification fan-out, push sending, wish-deleted handling, member-left cleanup. Use `unreadCount` via `FieldValue.increment`.
+
+- **`ownerIds[]` on a wishlist** replaces the `referenceId` / `sharedWith` pointer pair – far simpler join/leave/merge.
+- Keep **claims separate from wishes** so security rules can hide them from owners (Firestore rules can't hide individual fields). Rule: readable if member of group **and** `request.auth.uid not in wishlist.ownerIds`.
+- Do take/untake as a **transaction** (create claim only if none exists → prevents two people buying the same wish).
+- Store notification **type + params** rather than English text; render localised in the app and in the push payload.
+- Invite acceptance via a callable Cloud Function (validates invite, adds member atomically) instead of permissive rules.
+- Keep Cloud Functions for: wish history, notification fan-out, push sending, wish-deleted handling, member-left cleanup. Use `unreadCount` via `FieldValue.increment`.
 
 ### Feature checklist (parity)
-- [ ] Login: Google, Facebook (optional), email/password (+ password reset, + Apple on iOS)
+
+- [ ] Login: Google, Facebook (optional), email/password (+ password reset)
 - [ ] Editable display name, avatar from provider, default avatar
 - [ ] Groups: create, edit (admin), invite link (admin), join via link, leave (delete group when last member), switch active group
 - [ ] Auto-create own wishlist named "<name>'s wishlist" on joining a group; rename list
@@ -398,6 +407,7 @@ Key changes vs. today:
 - [ ] Responsive layout: drawer on phone, permanent side nav on tablet/web
 
 ### Data migration (if keeping existing users)
+
 A one-off Node/Admin-SDK script can export the RTDB JSON and map:
 `groups/*` → `groups`, `wishlists/<gid>/<uid>` (non-pointer) → `groups/<gid>/wishlists/<uid>` with `ownerIds = [uid, ...sharedWith]`, `takenFlag` + `gifts` → `claims` + `users/*/gifts`, `wishHistory` → `history`, `notifications` → `users/*/notifications`. Auth users stay in Firebase Auth if the same project is reused.
 
@@ -408,72 +418,81 @@ A one-off Node/Admin-SDK script can export the RTDB JSON and map:
 Context: 4 siblings (30s, some with partners) + parents. We **draw names**, but the hard part has always been finding a moment when everyone is together to do it. The rewrite should make the draw remote and the rest of the season self-service.
 
 ### 11.1 Gift rules: "everyone + drawn extra"
+
 Each year's event combines two layers:
+
 1. **Everyone gives to everyone** – a (small) gift for every other participant.
 2. **Drawn recipient gets extra** – for the person or couple you drew, either **two gifts** or **one bigger gift** (chosen per year).
 
 Event settings:
-| Setting | Example |
-|---|---|
-| `title` | Sinterklaas 2026 |
-| `celebrationAt` | the actual evening we get together (not necessarily 5 Dec) |
-| `drawUnit` | `household` (default; a couple is one unit for giving **and** receiving – see 11.2a). `person` kept as option for other groups. |
-| `everyoneGift` | on/off + budget (e.g. €15) |
-| `drawnExtra` | `twoGifts` or `biggerGift` + budget (e.g. €50) |
-| `exclusions` | can't draw own household; optional: not the same as last year (or last N years) |
-| `revealMode` | see 11.4 |
+
+| Setting         | Example                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `title`         | Sinterklaas 2026                                                                                                                |
+| `celebrationAt` | the actual evening we get together (not necessarily 5 Dec)                                                                      |
+| `drawUnit`      | `household` (default; a couple is one unit for giving **and** receiving – see 11.2a). `person` kept as option for other groups. |
+| `everyoneGift`  | on/off + budget (e.g. €15)                                                                                                      |
+| `drawnExtra`    | `twoGifts` or `biggerGift` + budget (e.g. €50)                                                                                  |
+| `exclusions`    | can't draw own household; optional: not the same as last year (or last N years)                                                 |
+| `revealMode`    | see 11.4                                                                                                                        |
 
 Because everyone buys for everyone, the existing **"taken" mechanism stays essential** (avoid duplicate gifts across 5+ buyers). New: when a wish is claimed by the drawer it can be marked as the "drawn gift", so the history/reveal shows which gift was the extra one.
 
 ### 11.2a Households: a couple is one gift-giving entity
+
 **Decision:** each couple acts as **one entity** for giving and receiving. Single participants are a household of one.
 
-The main pain point of the old app: gifts were stored per *buyer user* (`gifts/<gid>/<uid>`), so partners could not see what the other had taken, leading to double purchases and coordination via chat. In the rewrite, **everything buyer-side belongs to the household, not to the user**:
+The main pain point of the old app: gifts were stored per _buyer user_ (`gifts/<gid>/<uid>`), so partners could not see what the other had taken, leading to double purchases and coordination via chat. In the rewrite, **everything buyer-side belongs to the household, not to the user**:
 
-| Concern | Rule |
-|---|---|
-| Claims / taken gifts | Stored with `buyerHouseholdId` (+ `claimedBy` uid for info). Both partners see all claims of their household and can untake / edit them. |
-| My gifts overview | Becomes **"Our gifts"**: per recipient household, what we already have, budget spent vs. budget, drawn extra gift(s) marked. |
-| Draw assignment | Readable by **both** members of the giving household. |
-| Poems | **Co-authored** by the household: one shared poem document both partners can edit (see 11.5). |
-| Anonymous questions | Asked on behalf of the household; answers visible to all other households. |
-| Wishlist (receiving) | One wishlist per household (`ownerIds` = both partners). Each wish has an optional `forMemberId` ("for Anna", "for Tom", or "for both"). Both partners can edit the list. |
-| Privacy | A household can never read claims, questions-askers, or poems aimed at itself until reveal. |
-| Checklist / countdown | Shared progress per household ("gifts bought 5/6, surprise ✓, poem ✏️"). |
+| Concern               | Rule                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claims / taken gifts  | Stored with `buyerHouseholdId` (+ `claimedBy` uid for info). Both partners see all claims of their household and can untake / edit them.                                  |
+| My gifts overview     | Becomes **"Our gifts"**: per recipient household, what we already have, budget spent vs. budget, drawn extra gift(s) marked.                                              |
+| Draw assignment       | Readable by **both** members of the giving household.                                                                                                                     |
+| Poems                 | **Co-authored** by the household: one shared poem document both partners can edit (see 11.5).                                                                             |
+| Anonymous questions   | Asked on behalf of the household; answers visible to all other households.                                                                                                |
+| Wishlist (receiving)  | One wishlist per household (`ownerIds` = both partners). Each wish has an optional `forMemberId` ("for Anna", "for Tom", or "for both"). Both partners can edit the list. |
+| Privacy               | A household can never read claims, questions-askers, or poems aimed at itself until reveal.                                                                               |
+| Checklist / countdown | Shared progress per household ("gifts bought 5/6, surprise ✓, poem ✏️").                                                                                                  |
 
 Household membership changes (new partner, separation) are managed by the group admin; history keeps the household as it was in that year's event.
 
 ### 11.2 Remote name draw
-* Admin adds households/people and exclusions, presses **Draw**.
-* The draw runs in a **Cloud Function** (random, retried until all constraints are satisfied); results are stored where only the drawer can read their own assignment. Nobody – including the admin – can see the full result in the app or database rules.
-* Each participant gets a push notification: "You've drawn someone! Open eSint to see who." The app shows a small **reveal animation** of the name.
-* Re-draw only allowed before anyone has viewed their result (or with consent of all).
-* Previous years' assignments are kept (hidden until revealed) to support "not the same as last year".
+
+- Admin adds households/people and exclusions, presses **Draw**.
+- The draw runs in a **Cloud Function** (random, retried until all constraints are satisfied); results are stored where only the drawer can read their own assignment. Nobody – including the admin – can see the full result in the app or database rules.
+- Each participant gets a push notification: "You've drawn someone! Open eSint to see who." The app shows a small **reveal animation** of the name.
+- Re-draw only allowed before anyone has viewed their result (or with consent of all).
+- Previous years' assignments are kept (hidden until revealed) to support "not the same as last year".
 
 ### 11.3 Anonymous questions
-* On any wish or wishlist, a participant can ask a question ("Which size?", "Which colour?").
-* The recipient sees the question **without the asker's name** and answers it.
-* The answer is visible to **all other participants** (not just the asker), since everyone buys for everyone.
-* The asker's identity is stored server-side only (separate collection not readable by clients; written via callable function) and may be shown at reveal time depending on `revealMode`.
+
+- On any wish or wishlist, a participant can ask a question ("Which size?", "Which colour?").
+- The recipient sees the question **without the asker's name** and answers it.
+- The answer is visible to **all other participants** (not just the asker), since everyone buys for everyone.
+- The asker's identity is stored server-side only (separate collection not readable by clients; written via callable function) and may be shown at reveal time depending on `revealMode`.
 
 ### 11.4 Countdown & the evening
-* Home screen shows a **countdown** to `celebrationAt`, plus a checklist for me: gifts bought per recipient, drawn gift(s) bought, surprise made, poem written.
-* Optional **date poll** to pick the evening (the hardest part of the year), with the winning date becoming `celebrationAt`.
-* **Reveal modes** (chosen per event):
-  * `none` – stay secret forever.
-  * `drawOnly` – reveal who drew whom.
-  * `everything` – reveal who drew whom, who bought which gift, and who asked which question.
-  * `stepByStep` – during the evening an "evening mode" lets each recipient tap a gift/poem to reveal its giver, one by one, as gifts are opened.
-* Reveal is triggered by the admin ("Start pakjesavond") or automatically at `celebrationAt`, never earlier. The reveal is executed by a Cloud Function copying the hidden data into readable documents.
+
+- Home screen shows a **countdown** to `celebrationAt`, plus a checklist for me: gifts bought per recipient, drawn gift(s) bought, surprise made, poem written.
+- Optional **date poll** to pick the evening (the hardest part of the year), with the winning date becoming `celebrationAt`.
+- **Reveal modes** (chosen per event):
+  - `none` – stay secret forever.
+  - `drawOnly` – reveal who drew whom.
+  - `everything` – reveal who drew whom, who bought which gift, and who asked which question.
+  - `stepByStep` – during the evening an "evening mode" lets each recipient tap a gift/poem to reveal its giver, one by one, as gifts are opened.
+- Reveal is triggered by the admin ("Start pakjesavond") or automatically at `celebrationAt`, never earlier. The reveal is executed by a Cloud Function copying the hidden data into readable documents.
 
 ### 11.5 Poems (gedichten)
-* Write the poem in the app, attached to the drawn recipient (or to any gift). Drafts are private to the **giving household**: both partners edit the same poem together (live, last-write-wins per stanza is sufficient; show who is editing).
-* Signed as **"Sint"** until revealed; the real author is shown according to `revealMode`.
-* **Reading mode** on the evening: large text, one stanza at a time, to read aloud.
-* After the evening the poems go into a **poem archive**: browse per year and per person ("all poems ever written to Mama"). Optional photo of the surprise attached to the poem.
-* Optional later: rhyme helper / AI suggestions.
+
+- Write the poem in the app, attached to the drawn recipient (or to any gift). Drafts are private to the **giving household**: both partners edit the same poem together (live, last-write-wins per stanza is sufficient; show who is editing).
+- Signed as **"Sint"** until revealed; the real author is shown according to `revealMode`.
+- **Reading mode** on the evening: large text, one stanza at a time, to read aloud.
+- After the evening the poems go into a **poem archive**: browse per year and per person ("all poems ever written to Mama"). Optional photo of the surprise attached to the poem.
+- Optional later: rhyme helper / AI suggestions.
 
 ### 11.6 Firestore additions (on top of §10)
+
 ```
 groups/{gid}/households/{hid}             name, memberIds[]   // single person = household of one
 groups/{gid}/events/{eid}                 title, celebrationAt, drawUnit, everyoneGift{}, drawnExtra{},
@@ -487,17 +506,21 @@ groups/{gid}/events/{eid}/poems/{pid}     authorId (hidden field → stored in _
                                           recipientUnitId, text, photoUrl?, status (draft|final)
 groups/{gid}/events/{eid}/reveal/{doc}    populated by the reveal function
 ```
+
 Claims (`claims/{wid}`) gain `eventId`, `isDrawnGift: bool`, `buyerHouseholdId` and `claimedBy`. The per-user `users/{uid}/gifts` collection from §10 is replaced by household-owned gifts:
+
 ```
 groups/{gid}/events/{eid}/gifts/{giftId}  buyerHouseholdId, recipientHouseholdId, wishRef?, name, manual,
                                           isDrawnGift, price?, status (idea|bought|wrapped), claimedBy
                                           // read/write: members of buyerHouseholdId only
 ```
+
 Poems: `authorHouseholdId` (hidden until reveal), `lastEditedBy`.
 Security rules check membership with `request.auth.uid in get(/households/$(hid)).data.memberIds`; consider mirroring `householdId` into a custom claim or `users/{uid}` to keep rules cheap.
 
 ### 11.7 Open points
-* Is the "everyone" gift tied to a wishlist, or usually a free choice (then manual gifts matter more)?
-* ~~Couple draws/receives as one unit?~~ **Decided: yes, household is the unit (11.2a).**
-* Should the per-wish `forMemberId` be mandatory, or is one mixed household list fine?
-* Budget per household or per person in a household (e.g. €15 per person ⇒ €30 for a couple)?
+
+- Is the "everyone" gift tied to a wishlist, or usually a free choice (then manual gifts matter more)?
+- ~~Couple draws/receives as one unit?~~ **Decided: yes, household is the unit (11.2a).**
+- Should the per-wish `forMemberId` be mandatory, or is one mixed household list fine?
+- Budget per household or per person in a household (e.g. €15 per person ⇒ €30 for a couple)?
