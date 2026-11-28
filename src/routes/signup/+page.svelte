@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { signUpWithEmail } from '#lib/auth.js';
@@ -15,7 +16,7 @@
 		event.preventDefault();
 		const trimmed = name.trim();
 		if (!trimmed) {
-			error = 'Vul je naam in.';
+			error = t('signup.nameRequired');
 			return;
 		}
 		busy = true;
@@ -29,21 +30,21 @@
 	}
 </script>
 
-<svelte:head><title>Account maken · eSint</title></svelte:head>
+<svelte:head><title>{t('signup.title')} · eSint</title></svelte:head>
 
-<h1>Account maken</h1>
+<h1>{t('signup.title')}</h1>
 
 <form class="card stack" onsubmit={submit}>
 	<label>
-		Naam (zoals de familie je kent)
+		{t('signup.name')}
 		<input autocomplete="given-name" maxlength={MAX_NAME_LENGTH} required bind:value={name} />
 	</label>
 	<label>
-		E-mailadres
+		{t('auth.email')}
 		<input type="email" autocomplete="email" required bind:value={email} />
 	</label>
 	<label>
-		Wachtwoord (minstens 6 tekens)
+		{t('signup.password')}
 		<input
 			type="password"
 			autocomplete="new-password"
@@ -53,11 +54,10 @@
 		/>
 	</label>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
-	<button type="submit" disabled={busy}>{busy ? 'Bezig…' : 'Account maken'}</button>
+	<button type="submit" disabled={busy}>{busy ? t('common.busy') : t('signup.title')}</button>
 	<p class="info">
-		Heb je al een account? <a href={resolve(`/login?${page.url.searchParams.toString()}`)}>
-			Aanmelden
-		</a>
+		{t('signup.haveAccount')}
+		<a href={resolve(`/login?${page.url.searchParams.toString()}`)}>{t('login.submit')}</a>
 	</p>
 </form>
 

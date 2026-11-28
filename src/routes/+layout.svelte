@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import '../app.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -35,7 +36,7 @@
 {#if session.user}
 	<header>
 		<a class="brand" href={resolve('/')}>eSint</a>
-		<a class="me" href={resolve('/profile')} aria-label="Mijn profiel">
+		<a class="me" href={resolve('/profile')} aria-label={t('nav.profile')}>
 			<Avatar name={session.name} photoUrl={session.profile?.photoUrl ?? session.user.photoURL} />
 		</a>
 	</header>
@@ -45,7 +46,7 @@
 	{#if canRender}
 		{@render children()}
 	{:else}
-		<p class="loading" aria-live="polite">Laden…</p>
+		<p class="loading" aria-live="polite">{t('common.loading')}</p>
 	{/if}
 </main>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Avatar from '#lib/Avatar.svelte';
@@ -70,7 +71,7 @@
 			saved = true;
 		} catch (e) {
 			console.error(e);
-			error = 'Opslaan is niet gelukt.';
+			error = t('common.saveFailed');
 		} finally {
 			saving = false;
 		}
@@ -89,7 +90,7 @@
 			fresh = { url: inviteUrl(id), forName: member?.displayName ?? null };
 		} catch (e) {
 			console.error(e);
-			error = 'De link kon niet gemaakt worden.';
+			error = t('manage.linkFailed');
 		} finally {
 			busy = null;
 		}
@@ -102,50 +103,50 @@
 	const unlinked = $derived(
 		members.filter((m) => !m.uid).sort((a, b) => a.displayName.localeCompare(b.displayName))
 	);
-	const date = (d: Date) => d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
+	const date = (d: Date) => formatDate(d, { day: 'numeric', month: 'long' });
 	const shareText = $derived(
 		fresh?.forName
-			? `Hier is je persoonlijke link voor eSint (${group?.name ?? ''}), als ${fresh.forName}:`
-			: `Doe mee met ${group?.name ?? 'onze groep'} op eSint:`
+			? t('manage.shareClaim', { group: group?.name ?? '', member: fresh.forName })
+			: t('manage.shareJoin', { group: group?.name ?? '' })
 	);
 </script>
 
-<svelte:head><title>Groep beheren · eSint</title></svelte:head>
+<svelte:head><title>{t('manage.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/groups/[gid]', { gid })}>‹ Groep</a></p>
-<h1>Groep beheren</h1>
+<p><a href={resolve('/groups/[gid]', { gid })}>‹ {t('group.title')}</a></p>
+<h1>{t('manage.title')}</h1>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if group === undefined || (group && !myMember)}
-	<p class="info">Laden…</p>
+	<p class="info">{t('common.loading')}</p>
 {:else if group === null}
-	<p class="card">Deze groep bestaat niet (meer).</p>
+	<p class="card">{t('group.notFound')}</p>
 {:else if !isAdmin}
-	<p class="card">Alleen beheerders van de groep kunnen dit.</p>
+	<p class="card">{t('manage.adminsOnly')}</p>
 {:else}
-	<h2>Uitnodigen</h2>
+	<h2>{t('manage.invite')}</h2>
 	<div class="card stack">
 		<p>
-			Maak een link en deel die, bijvoorbeeld via WhatsApp. Wie hem opent, meldt zich aan en komt in
-			de groep met een eigen verlanglijst. De link werkt {INVITE_DAYS} dagen.
+			{t('manage.inviteExplain', { days: INVITE_DAYS })}
 		</p>
 		<button type="button" disabled={busy !== null} onclick={() => makeInvite(null)}>
-			{busy === 'group' ? 'Bezig…' : 'Nieuwe uitnodigingslink'}
+			{busy === 'group' ? t('common.busy') : t('manage.newLink')}
 		</button>
 		{#if fresh}
 			<p class="small">
-				{fresh.forName ? `Persoonlijke link voor ${fresh.forName}:` : 'Uitnodigingslink:'}
+				{fresh.forName
+					? t('manage.personalLinkFor', { member: fresh.forName })
+					: t('manage.inviteLink')}
 			</p>
 			<ShareLink url={fresh.url} title="eSint" text={shareText} />
 		{/if}
 	</div>
 
 	{#if unlinked.length > 0}
-		<h2>Leden zonder account ({unlinked.length})</h2>
+		<h2>{t('manage.unlinked', { count: unlinked.length })}</h2>
 		<p class="info small">
-			Stuur iemand een persoonlijke link: wie die opent, wordt dat lid, met de verlanglijst en
-			geschiedenis. Werkt één keer.
+			{t('manage.unlinkedExplain')}
 		</p>
 		<ul class="list">
 			{#each unlinked as m (m.id)}
@@ -158,43 +159,47 @@
 						disabled={busy !== null}
 						onclick={() => makeInvite(m)}
 					>
-						{busy === m.id ? 'Bezig…' : 'Persoonlijke link'}
+						{busy === m.id ? t('common.busy') : t('manage.personalLink')}
 					</button>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
-	<h2>Actieve links ({activeInvites.length})</h2>
+	<h2>{t('manage.activeLinks', { count: activeInvites.length })}</h2>
 	{#if activeInvites.length === 0}
-		<p class="info">Geen.</p>
+		<p class="info">{t('common.none')}</p>
 	{/if}
 	<ul class="list">
 		{#each activeInvites as i (i.id)}
 			<li class="card row">
 				<div class="grow">
-					<strong>{i.memberName ? `Voor ${i.memberName}` : 'Uitnodiging voor iedereen'}</strong>
-					<p class="info small">Geldig tot {date(i.expiresAt)} · door {i.createdByName}</p>
+					<strong>{i.memberName
+						? t('manage.linkForMember', { member: i.memberName })
+						: t('manage.linkForAnyone')}</strong>
+					<p class="info small">
+						{t('manage.validUntil', { date: date(i.expiresAt), name: i.createdByName })}
+					</p>
 				</div>
 				<button type="button" class="secondary" onclick={() => revokeInvite(i.id)}>
-					Intrekken
+					{t('manage.revoke')}
 				</button>
 			</li>
 		{/each}
 	</ul>
 
-	<h2>Groep</h2>
+	<h2>{t('group.title')}</h2>
 	<form class="card stack" onsubmit={save}>
 		<label>
-			Naam
+			{t('group.name')}
 			<input required maxlength="60" bind:value={name} oninput={() => (edited = true)} />
 		</label>
 		<label>
-			Beschrijving
+			{t('group.description')}
 			<input maxlength="500" bind:value={description} oninput={() => (edited = true)} />
 		</label>
-		<button type="submit" disabled={saving}>{saving ? 'Opslaan…' : 'Opslaan'}</button>
-		{#if saved}<p class="info small" role="status">Opgeslagen.</p>{/if}
+		<button type="submit" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
+		{#if saved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
 	</form>
 {/if}
 

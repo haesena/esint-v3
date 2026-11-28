@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	let { url, title, text }: { url: string; title: string; text: string } = $props();
 	let copied = $state(false);
 	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
@@ -21,13 +22,13 @@
 </script>
 
 <div class="share">
-	<input readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
+	<input readonly value={url} aria-label={t('share.link')} onfocus={(e) => e.currentTarget.select()} />
 	<div class="buttons">
 		{#if canShare}
-			<button type="button" onclick={share}>Delen…</button>
+			<button type="button" onclick={share}>{t('share.share')}</button>
 		{/if}
 		<button type="button" class="secondary" onclick={copy}>
-			{copied ? 'Gekopieerd!' : 'Kopieer'}
+			{copied ? t('share.copied') : t('share.copy')}
 		</button>
 	</div>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import Avatar from '#lib/Avatar.svelte';
 	import { MAX_NAME_LENGTH, updateDisplayName } from '#lib/profile.js';
 	import { session, signOut } from '#lib/session.svelte.js';
@@ -24,20 +25,20 @@
 		message = '';
 		try {
 			await updateDisplayName(session.user.uid, trimmed.slice(0, MAX_NAME_LENGTH));
-			message = 'Opgeslagen.';
+			message = t('common.saved');
 			touched = false;
 		} catch (e) {
 			console.error(e);
-			error = 'Opslaan is niet gelukt. Probeer opnieuw.';
+			error = t('common.saveFailed');
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Mijn profiel · eSint</title></svelte:head>
+<svelte:head><title>{t('nav.profile')} · eSint</title></svelte:head>
 
-<h1>Mijn profiel</h1>
+<h1>{t('nav.profile')}</h1>
 
 {#if session.user}
 	<div class="card stack">
@@ -57,7 +58,7 @@
 
 		<form class="stack" onsubmit={save}>
 			<label>
-				Naam die de familie ziet
+				{t('profile.name')}
 				<input
 					maxlength={MAX_NAME_LENGTH}
 					required
@@ -71,11 +72,11 @@
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			{#if message}<p class="info" role="status">{message}</p>{/if}
 			<button type="submit" disabled={saving || !session.profile}>
-				{saving ? 'Opslaan…' : 'Opslaan'}
+				{saving ? t('common.saving') : t('common.save')}
 			</button>
 		</form>
 
-		<button class="secondary" type="button" onclick={() => signOut()}>Afmelden</button>
+		<button class="secondary" type="button" onclick={() => signOut()}>{t('profile.signOut')}</button>
 	</div>
 {/if}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
@@ -47,24 +48,24 @@
 	);
 </script>
 
-<svelte:head><title>{group?.name ?? 'Groep'} · eSint</title></svelte:head>
+<svelte:head><title>{group?.name ?? t('group.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ Start</a></p>
+<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
 
 {#if error}
 	<p class="error">{error}</p>
 {:else if group === undefined}
-	<p class="info">Laden…</p>
+	<p class="info">{t('common.loading')}</p>
 {:else if group === null}
-	<p class="card">Deze groep bestaat niet (meer).</p>
+	<p class="card">{t('group.notFound')}</p>
 {:else}
 	<h1>{group.name}</h1>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
 	{#if me?.role === 'admin'}
-		<p><a href={resolve('/groups/[gid]/manage', { gid })}>Groep beheren en uitnodigen ›</a></p>
+		<p><a href={resolve('/groups/[gid]/manage', { gid })}>{t('group.manageLink')} ›</a></p>
 	{/if}
 
-	<h2>Verlanglijstjes</h2>
+	<h2>{t('group.wishlists')}</h2>
 	<ul class="list">
 		{#each sorted as h (h.id)}
 			<li>
@@ -72,7 +73,7 @@
 					<MemberAvatars members={membersOf(h)} />
 					<span class="grow">
 						<strong>{h.listName}</strong>
-						<span class="info small">{h.id === me?.householdId ? 'Jullie lijst' : h.name}</span>
+						<span class="info small">{h.id === me?.householdId ? t('group.yourList') : h.name}</span>
 					</span>
 					<span aria-hidden="true">›</span>
 				</a>
@@ -83,7 +84,7 @@
 	{#if me}
 		<p>
 			<a class="button secondary" href={resolve('/groups/[gid]/gifts', { gid })}>
-				Onze cadeaus (archief eSint v2)
+				{t('group.archiveGifts')}
 			</a>
 		</p>
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Snippet } from 'svelte';
 	import { session } from './session.svelte';
 
@@ -9,6 +10,6 @@
 	{@render children()}
 {:else}
 	<p class="card">
-		Deze pagina is alleen voor de superadmin. Kreeg je net die rol? Meld je dan af en weer aan.
+		{t('admin.superOnly')}
 	</p>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import GoogleIcon from '#lib/GoogleIcon.svelte';
@@ -30,39 +31,39 @@
 	}
 </script>
 
-<svelte:head><title>Aanmelden · eSint</title></svelte:head>
+<svelte:head><title>{t('login.title')} · eSint</title></svelte:head>
 
 <section class="intro">
 	<img src="/icons/android-chrome-192x192.png" alt="" width="88" height="88" />
 	<h1>eSint</h1>
-	<p class="info">Lootjes, verlanglijstjes, surprises en gedichten met de familie.</p>
+	<p class="info">{t('login.tagline')}</p>
 </section>
 
 <div class="card stack">
 	<button class="secondary" type="button" disabled={busy} onclick={() => run(signInWithGoogle)}>
-		<GoogleIcon /> Aanmelden met Google
+		<GoogleIcon /> {t('login.google')}
 	</button>
 
-	<div class="divider">of met e-mail</div>
+	<div class="divider">{t('login.orEmail')}</div>
 
 	<form class="stack" onsubmit={submit}>
 		<label>
-			E-mailadres
+			{t('auth.email')}
 			<input type="email" autocomplete="email" required bind:value={email} />
 		</label>
 		<label>
-			Wachtwoord
+			{t('auth.password')}
 			<input type="password" autocomplete="current-password" required bind:value={password} />
 		</label>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		<button type="submit" disabled={busy}>{busy ? 'Bezig…' : 'Aanmelden'}</button>
+		<button type="submit" disabled={busy}>{busy ? t('common.busy') : t('login.submit')}</button>
 	</form>
 
 	<p class="links">
 		<a href={resolve(`/reset-password?${page.url.searchParams.toString()}`)}>
-			Wachtwoord vergeten?
+			{t('login.forgot')}
 		</a>
-		<a href={resolve(`/signup?${page.url.searchParams.toString()}`)}>Nieuw account maken</a>
+		<a href={resolve(`/signup?${page.url.searchParams.toString()}`)}>{t('login.newAccount')}</a>
 	</p>
 </div>
 
