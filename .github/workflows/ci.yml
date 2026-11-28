@@ -82,7 +82,7 @@ jobs:
         env:
           SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: printf '%s' "$SA_KEY" > "$RUNNER_TEMP/sa.json"
-      - name: Deploy hosting + Firestore rules
+      - name: Deploy hosting + Firestore rules and indexes
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project "$FIREBASE_PROJECT" --non-interactive --message "${{ github.sha }}"
+        run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT" --non-interactive --message "${{ github.sha }}"

@@ -36,11 +36,11 @@ Firebase project: `esint-4cc67` (linked in `.firebaserc`, web config defaults in
 Deploys run in GitHub Actions (`.github/workflows/ci.yml`):
 
 - **Pull request** → checks, tests and build, then a temporary preview channel (link posted on the PR, expires after 7 days). Previews use the same Firebase project and data as the live site.
-- **Push to `main`** → live deploy of Hosting + Firestore rules to https://esint-4cc67.web.app.
+- **Push to `main`** → live deploy of Hosting + Firestore rules and indexes to https://esint-4cc67.web.app.
 
-Requires the repository secret `FIREBASE_SERVICE_ACCOUNT` (JSON key of a service account with Firebase Hosting Admin, Firebase Rules Admin and Service Account User).
+Requires the repository secret `FIREBASE_SERVICE_ACCOUNT` (JSON key of a service account with Firebase Hosting Admin, Firebase Rules Admin, Cloud Datastore Index Admin, Service Usage Consumer and Service Account User).
 
-Manual deploy (needs `firebase login`): `npm run build && npx firebase-tools deploy --only hosting,firestore:rules`
+Manual deploy (needs `firebase login`): `npm run build && npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes`
 
 ## Admin tasks & v2 migration
 
