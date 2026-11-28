@@ -5,8 +5,9 @@
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
 	import { countdown, nextPakjesavond } from '#lib/countdown.js';
-	import { watchMyMemberships } from '#lib/groups.js';
-	import type { Member } from '#lib/model.js';
+	import { countOurGifts, countWishes, watchGroup, watchMyMemberships } from '#lib/groups.js';
+	import { ensureCurrentEvent } from '#lib/gifts.js';
+	import type { Group, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
 	// Placeholder: the date will come from the active group's event (docs §11.4).
@@ -25,6 +26,44 @@
 			(m) => (memberships = m),
 			(e) => (error = e)
 		);
+	});
+
+	// Active group: the one opened last (stored in the profile), else the first one.
+	const active = $derived(
+		memberships?.find((m) => m.groupId === session.profile?.activeGroupId) ?? memberships?.[0]
+	);
+	const others = $derived(memberships?.filter((m) => m.groupId !== active?.groupId) ?? []);
+
+	let activeGroup = $state<Group | null>(null);
+	let wishCount = $state<number | null>(null);
+	let giftCount = $state<number | null>(null);
+
+	$effect(() => {
+		const gid = active?.groupId;
+		activeGroup = null;
+		if (!gid) return;
+		return watchGroup(gid, (g) => (activeGroup = g));
+	});
+	$effect(() => {
+		const a = active;
+		wishCount = null;
+		if (!a) return;
+		countWishes(a.groupId, a.householdId)
+			.then((n) => (wishCount = n))
+			.catch((e: unknown) => console.error('Could not count wishes', e));
+	});
+	$effect(() => {
+		const a = active;
+		const eventId = activeGroup?.id === a?.groupId ? activeGroup?.currentEventId : undefined;
+		giftCount = null;
+		if (!a || !activeGroup) return;
+		if (!eventId) {
+			ensureCurrentEvent(a.groupId).catch((e: unknown) => console.error('No current event', e));
+			return;
+		}
+		countOurGifts(a.groupId, eventId, a.householdId)
+			.then((n) => (giftCount = n))
+			.catch((e: unknown) => console.error('Could not count gifts', e));
 	});
 
 	onMount(() => {
@@ -50,8 +89,56 @@
 	{/if}
 </div>
 
+{#if error}
+	<p class="error">{error}</p>
+{:else if memberships === null}
+	<p class="info">{t('common.loading')}</p>
+{:else if active}
+	<h2>
+		<a class="group-link" href={resolve('/groups/[gid]', { gid: active.groupId })}>
+			<GroupName gid={active.groupId} />
+		</a>
+	</h2>
+	<div class="tiles">
+		<a
+			class="card tile"
+			href={resolve('/groups/[gid]/households/[hid]', {
+				gid: active.groupId,
+				hid: active.householdId
+			})}
+		>
+			<Icon name="list-check" size={28} />
+			<strong>{t('home.myWishlist')}</strong>
+			<span class="info small">
+				{wishCount === null
+					? '…'
+					: wishCount === 1
+						? t('home.wishesOne')
+						: t('home.wishesMany', { count: wishCount })}
+			</span>
+		</a>
+		<a class="card tile" href={resolve('/groups/[gid]/gifts', { gid: active.groupId })}>
+			<Icon name="gift" size={28} />
+			<strong>{t('group.archiveGifts')}</strong>
+			<span class="info small">
+				{giftCount === null
+					? '…'
+					: giftCount === 1
+						? t('home.giftsOne')
+						: t('home.giftsMany', { count: giftCount })}
+			</span>
+		</a>
+	</div>
+	<p>
+		<a class="with-icon" href={resolve('/groups/[gid]', { gid: active.groupId })}>
+			<Icon name="users" />
+			{t('home.allWishlists')}
+		</a>
+	</p>
+{/if}
+
 <div class="title-row">
-	<h2>{t('home.myGroups')}</h2>
+	<h2>{active ? t('home.otherGroups') : t('home.myGroups')}</h2>
 	<span class="tools">
 		{#if session.isSuper}
 			<a
@@ -73,21 +160,15 @@
 		</a>
 	</span>
 </div>
-{#if error}
-	<p class="error">{error}</p>
-{:else if memberships === null}
-	<p class="info">{t('common.loading')}</p>
-{:else if memberships.length === 0}
-	<p class="card info">
-		{t('home.noGroups')}
-	</p>
-{:else}
+{#if memberships?.length === 0}
+	<p class="card info">{t('home.noGroups')}</p>
+{:else if others.length > 0}
 	<ul class="list">
-		{#each memberships as m (m.groupId)}
+		{#each others as m (m.groupId)}
 			<li>
 				<a class="card row" href={resolve('/groups/[gid]', { gid: m.groupId })}>
 					<span><GroupName gid={m.groupId} /></span>
-					<span aria-hidden="true">›</span>
+					<Icon name="chevron-right" />
 				</a>
 			</li>
 		{/each}
@@ -107,6 +188,32 @@
 		align-items: center;
 		justify-content: space-between;
 		margin: 1.5rem 0 0.5rem;
+	}
+	h2 .group-link {
+		color: var(--text);
+		text-decoration: none;
+	}
+	h2:has(.group-link) {
+		margin: 1.5rem 0 0.75rem;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem;
+	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		text-decoration: none;
+		color: var(--text);
+	}
+	.tile :global(.icon) {
+		color: var(--red);
+		margin-bottom: 0.25rem;
+	}
+	.small {
+		font-size: 0.85rem;
 	}
 	.tools {
 		display: flex;
@@ -141,6 +248,7 @@
 	.row {
 		display: flex;
 		justify-content: space-between;
+		align-items: center;
 		text-decoration: none;
 		color: var(--text);
 		font-weight: 600;

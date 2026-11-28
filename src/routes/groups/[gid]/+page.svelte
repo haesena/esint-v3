@@ -7,6 +7,7 @@
 	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
 	import type { Group, Household, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
+	import { setActiveGroup } from '#lib/profile.js';
 
 	const gid = $derived(page.params.gid ?? '');
 	let group = $state<Group | null | undefined>(undefined);
@@ -37,6 +38,13 @@
 	);
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
+
+	// Opening a group makes it the active one on the start page.
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!uid || !me || !session.profile || session.profile.activeGroupId === gid) return;
+		setActiveGroup(uid, gid).catch((e: unknown) => console.error('Could not set active group', e));
+	});
 	const membersOf = (h: Household) =>
 		h.memberIds.map((id) => members.find((m) => m.id === id)).filter((m) => m !== undefined);
 	// Own household first, then alphabetical.

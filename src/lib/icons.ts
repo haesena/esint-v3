@@ -77,7 +77,22 @@ export const ICONS = {
 		'M3 21h18',
 		'M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5',
 		'M14 7h7m-3 -3l3 3l-3 3'
-	]
+	],
+	'list-check': [
+		'M3.5 5.5l1.5 1.5l2.5 -2.5',
+		'M3.5 11.5l1.5 1.5l2.5 -2.5',
+		'M3.5 17.5l1.5 1.5l2.5 -2.5',
+		'M11 6l9 0',
+		'M11 12l9 0',
+		'M11 18l9 0'
+	],
+	users: [
+		'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0',
+		'M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2',
+		'M16 3.13a4 4 0 0 1 0 7.75',
+		'M21 21v-2a4 4 0 0 0 -3 -3.85'
+	],
+	'chevron-right': ['M9 6l6 6l-6 6']
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICONS;

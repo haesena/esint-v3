@@ -91,6 +91,16 @@ describe('users/{uid}', () => {
 		);
 	});
 
+	it('lets a user remember their active group', async () => {
+		await seedAnna();
+		await assertSucceeds(
+			updateDoc(doc(anna(), 'users/anna'), { activeGroupId: 'g1', updatedAt: serverTimestamp() })
+		);
+		await assertFails(
+			updateDoc(doc(anna(), 'users/anna'), { activeGroupId: 42, updatedAt: serverTimestamp() })
+		);
+	});
+
 	it('blocks renaming someone else', async () => {
 		await seedAnna();
 		await assertFails(
