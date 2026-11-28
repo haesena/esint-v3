@@ -151,10 +151,14 @@
 	</ul>
 
 	{#if me}
-		<p>
+		<p class="buttons-row">
 			<a class="button secondary with-icon" href={resolve('/groups/[gid]/gifts', { gid })}>
 				<Icon name="gift" />
 				{t('group.archiveGifts')}
+			</a>
+			<a class="button secondary with-icon" href={resolve('/groups/[gid]/poems', { gid })}>
+				<Icon name="feather" />
+				{t('poems.title')}
 			</a>
 		</p>
 
@@ -172,6 +176,11 @@
 	h1 {
 		color: var(--red);
 		margin: 0.25rem 0;
+	}
+	.buttons-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
 	.leave {
 		margin-top: 2rem;

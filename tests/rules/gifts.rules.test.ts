@@ -245,3 +245,59 @@ describe('for whom (optional note)', () => {
 		await assertFails(updateDoc(doc(as('uAnna'), `${E}/gifts/m2`), { forWhom: 'x'.repeat(61) }));
 	});
 });
+
+describe('poems', () => {
+	const P = `${E}/poems/p1`;
+	const poem = (over: object = {}) => ({
+		authorHouseholdId: 'hA',
+		recipientHouseholdId: 'hL',
+		forWhom: null,
+		title: 'Voor Lies',
+		text: 'Sinterklaas zat te denken',
+		status: 'draft',
+		revealAuthor: false,
+		updatedBy: 'anna',
+		createdAt: serverTimestamp(),
+		updatedAt: serverTimestamp(),
+		...over
+	});
+
+	it('are written and read only by the writing household', async () => {
+		await assertSucceeds(setDoc(doc(as('uAnna'), P), poem()));
+		await assertSucceeds(getDoc(doc(as('uAnna'), P)));
+		// The recipient and others can't read the draft.
+		await assertFails(getDoc(doc(as('uLies'), P)));
+		await assertFails(getDoc(doc(as('uTom'), P)));
+		await assertSucceeds(
+			updateDoc(doc(as('uAnna'), P), {
+				text: 'Sinterklaas zat te denken\n\nwat hij Lies zou schenken',
+				status: 'ready',
+				updatedBy: 'anna',
+				updatedAt: serverTimestamp()
+			})
+		);
+		await assertFails(
+			updateDoc(doc(as('uTom'), P), {
+				text: 'hack',
+				updatedBy: 'tom',
+				updatedAt: serverTimestamp()
+			})
+		);
+		await assertSucceeds(deleteDoc(doc(as('uAnna'), P)));
+	});
+
+	it('cannot be for your own household, from another household or in another name', async () => {
+		await assertFails(setDoc(doc(as('uAnna'), P), poem({ recipientHouseholdId: 'hA' })));
+		await assertFails(setDoc(doc(as('uAnna'), P), poem({ authorHouseholdId: 'hT' })));
+		await assertFails(setDoc(doc(as('uAnna'), P), poem({ updatedBy: 'tom' })));
+		await assertFails(setDoc(doc(as('uAnna'), P), poem({ status: 'published' })));
+	});
+
+	it('published poems are readable by the group, written by the function only', async () => {
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), `${E}/publishedPoems/p1`), { title: 'x', text: 'y' })
+		);
+		await assertSucceeds(getDoc(doc(as('uLies'), `${E}/publishedPoems/p1`)));
+		await assertFails(setDoc(doc(as('uLies'), `${E}/publishedPoems/p2`), { title: 'x' }));
+	});
+});

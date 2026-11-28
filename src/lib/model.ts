@@ -76,6 +76,32 @@ export interface Gift {
 	deletedByOwner: boolean;
 }
 
+/** A poem being written by your household (private until pakjesavond). */
+export interface Poem {
+	id: string;
+	authorHouseholdId: string;
+	recipientHouseholdId: string;
+	forWhom: string | null;
+	title: string;
+	text: string;
+	status: 'draft' | 'ready';
+	/** Show the writers' names once published (otherwise signed "Sint"). */
+	revealAuthor: boolean;
+	updatedBy: string;
+	updatedAt: Date | null;
+}
+
+/** A finished poem, readable by the whole group from pakjesavond on. */
+export interface PublishedPoem {
+	id: string;
+	recipientHouseholdId: string;
+	forWhom: string | null;
+	title: string;
+	text: string;
+	/** null = signed "Sint". */
+	authorHouseholdId: string | null;
+}
+
 export interface Account {
 	uid: string;
 	displayName: string;
