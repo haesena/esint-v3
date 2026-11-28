@@ -103,3 +103,28 @@ describe('users/{uid}', () => {
 		await assertFails(getDoc(doc(anna(), 'secrets/x')));
 	});
 });
+
+describe('users/{uid}/private/account', () => {
+	const path = 'users/anna/private/account';
+	const annaWithEmail = () =>
+		env.authenticatedContext('anna', { email: 'anna@example.com' }).firestore();
+
+	it('lets a user store their own login e-mail', async () => {
+		await assertSucceeds(setDoc(doc(annaWithEmail(), path), { email: 'anna@example.com' }));
+	});
+
+	it('rejects a different e-mail than the login e-mail', async () => {
+		await assertFails(setDoc(doc(annaWithEmail(), path), { email: 'other@example.com' }));
+	});
+
+	it('is readable by the user and the superadmin only', async () => {
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), path), { email: 'anna@example.com' })
+		);
+		await assertSucceeds(getDoc(doc(anna(), path)));
+		await assertSucceeds(
+			getDoc(doc(env.authenticatedContext('boss', { superadmin: true }).firestore(), path))
+		);
+		await assertFails(getDoc(doc(tom(), path)));
+	});
+});

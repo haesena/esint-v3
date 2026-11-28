@@ -1,0 +1,121 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import MemberAvatars from '#lib/MemberAvatars.svelte';
+	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
+	import type { Group, Household, Member } from '#lib/model.js';
+	import { session } from '#lib/session.svelte.js';
+
+	const gid = $derived(page.params.gid ?? '');
+	let group = $state<Group | null | undefined>(undefined);
+	let members = $state<Member[]>([]);
+	let households = $state<Household[]>([]);
+	let error = $state('');
+
+	$effect(() =>
+		watchGroup(
+			gid,
+			(g) => (group = g),
+			(e) => (error = e)
+		)
+	);
+	$effect(() =>
+		watchMembers(
+			gid,
+			(m) => (members = m),
+			(e) => (error = e)
+		)
+	);
+	$effect(() =>
+		watchHouseholds(
+			gid,
+			(h) => (households = h),
+			(e) => (error = e)
+		)
+	);
+
+	const me = $derived(members.find((m) => m.uid === session.user?.uid));
+	const membersOf = (h: Household) =>
+		h.memberIds.map((id) => members.find((m) => m.id === id)).filter((m) => m !== undefined);
+	// Own household first, then alphabetical.
+	const sorted = $derived(
+		[...households].sort(
+			(a, b) =>
+				Number(b.id === me?.householdId) - Number(a.id === me?.householdId) ||
+				a.name.localeCompare(b.name)
+		)
+	);
+</script>
+
+<svelte:head><title>{group?.name ?? 'Groep'} · eSint</title></svelte:head>
+
+<p><a href={resolve('/')}>‹ Start</a></p>
+
+{#if error}
+	<p class="error">{error}</p>
+{:else if group === undefined}
+	<p class="info">Laden…</p>
+{:else if group === null}
+	<p class="card">Deze groep bestaat niet (meer).</p>
+{:else}
+	<h1>{group.name}</h1>
+	{#if group.description}<p class="info">{group.description}</p>{/if}
+
+	<h2>Verlanglijstjes</h2>
+	<ul class="list">
+		{#each sorted as h (h.id)}
+			<li>
+				<a class="card row" href={resolve('/groups/[gid]/households/[hid]', { gid, hid: h.id })}>
+					<MemberAvatars members={membersOf(h)} />
+					<span class="grow">
+						<strong>{h.listName}</strong>
+						<span class="info small">{h.id === me?.householdId ? 'Jullie lijst' : h.name}</span>
+					</span>
+					<span aria-hidden="true">›</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+
+	{#if me}
+		<p>
+			<a class="button secondary" href={resolve('/groups/[gid]/gifts', { gid })}>
+				Onze cadeaus (archief eSint v2)
+			</a>
+		</p>
+	{/if}
+{/if}
+
+<style>
+	h1 {
+		color: var(--red);
+		margin-bottom: 0.25rem;
+	}
+	h2 {
+		font-size: 1.1rem;
+		margin-top: 1.5rem;
+	}
+	.list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		text-decoration: none;
+		color: var(--text);
+	}
+	.grow {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+	.small {
+		font-size: 0.85rem;
+	}
+</style>

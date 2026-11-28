@@ -1,12 +1,29 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import GroupName from '#lib/GroupName.svelte';
 	import { countdown, nextPakjesavond } from '#lib/countdown.js';
+	import { watchMyMemberships } from '#lib/groups.js';
+	import type { Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
 	// Placeholder: the date will come from the active group's event (docs §11.4).
 	const target = nextPakjesavond();
 	let now = $state(new Date());
 	const left = $derived(countdown(target, now));
+
+	let memberships = $state<Member[] | null>(null);
+	let error = $state('');
+
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!uid) return;
+		return watchMyMemberships(
+			uid,
+			(m) => (memberships = m),
+			(e) => (error = e)
+		);
+	});
 
 	onMount(() => {
 		const timer = setInterval(() => (now = new Date()), 30_000);
@@ -31,11 +48,39 @@
 	{/if}
 </div>
 
-<p class="info next">Groepen, lootjes en verlanglijstjes volgen binnenkort.</p>
+<h2>Mijn groepen</h2>
+{#if error}
+	<p class="error">{error}</p>
+{:else if memberships === null}
+	<p class="info">Laden…</p>
+{:else if memberships.length === 0}
+	<p class="card info">
+		Je bent nog niet aan een groep gekoppeld. Vraag de beheerder om je account te koppelen.
+	</p>
+{:else}
+	<ul class="list">
+		{#each memberships as m (m.groupId)}
+			<li>
+				<a class="card row" href={resolve('/groups/[gid]', { gid: m.groupId })}>
+					<span><GroupName gid={m.groupId} /></span>
+					<span aria-hidden="true">›</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+{#if session.isSuper}
+	<p><a class="button secondary" href={resolve('/admin')}>Beheer: v2-leden koppelen</a></p>
+{/if}
 
 <style>
 	h1 {
 		color: var(--red);
+	}
+	h2 {
+		font-size: 1.1rem;
+		margin-top: 2rem;
 	}
 	.countdown {
 		text-align: center;
@@ -52,8 +97,19 @@
 		font-size: 2rem;
 		color: var(--red);
 	}
-	.next {
-		text-align: center;
-		margin-top: 1.5rem;
+	.list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.row {
+		display: flex;
+		justify-content: space-between;
+		text-decoration: none;
+		color: var(--text);
+		font-weight: 600;
 	}
 </style>

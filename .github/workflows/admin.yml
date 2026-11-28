@@ -1,0 +1,75 @@
+name: Admin tasks
+
+# Started by hand (GitHub → Actions → Admin tasks → Run workflow), also from the phone.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        required: true
+        options:
+          - set-superadmin
+          - remove-superadmin
+          - migrate-dry-run
+          - migrate-write
+      email:
+        description: E-mail of the account (only for set/remove superadmin)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-tasks
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: ${{ inputs.task }}
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_PROJECT: esint-4cc67
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Write credentials
+        env:
+          ADMIN_KEY: ${{ secrets.FIREBASE_ADMIN_SERVICE_ACCOUNT }}
+          V2_KEY: ${{ secrets.V2_SERVICE_ACCOUNT }}
+          TASK: ${{ inputs.task }}
+        run: |
+          if [ -z "$ADMIN_KEY" ]; then echo "::error::Secret FIREBASE_ADMIN_SERVICE_ACCOUNT is missing"; exit 1; fi
+          printf '%s' "$ADMIN_KEY" > "$RUNNER_TEMP/admin.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/admin.json" >> "$GITHUB_ENV"
+          case "$TASK" in migrate-*)
+            if [ -z "$V2_KEY" ]; then echo "::error::Secret V2_SERVICE_ACCOUNT is missing"; exit 1; fi
+            printf '%s' "$V2_KEY" > "$RUNNER_TEMP/v2.json"
+            echo "V2_CREDENTIALS=$RUNNER_TEMP/v2.json" >> "$GITHUB_ENV"
+          esac
+
+      - name: Set superadmin
+        if: inputs.task == 'set-superadmin'
+        env:
+          EMAIL: ${{ inputs.email }}
+        run: node scripts/set-superadmin.ts "$EMAIL"
+
+      - name: Remove superadmin
+        if: inputs.task == 'remove-superadmin'
+        env:
+          EMAIL: ${{ inputs.email }}
+        run: node scripts/set-superadmin.ts "$EMAIL" --remove
+
+      - name: Migration (dry run, writes nothing)
+        if: inputs.task == 'migrate-dry-run'
+        run: node scripts/migrate/run.ts
+
+      - name: Migration (write)
+        if: inputs.task == 'migrate-write'
+        run: node scripts/migrate/run.ts --write

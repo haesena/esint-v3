@@ -1,0 +1,225 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import MemberAvatars from '#lib/MemberAvatars.svelte';
+	import {
+		watchClaims,
+		watchHistory,
+		watchHouseholds,
+		watchMembers,
+		watchWishes
+	} from '#lib/groups.js';
+	import {
+		ARCHIVE_EVENT_ID,
+		type Household,
+		type Member,
+		type Wish,
+		type WishVersion
+	} from '#lib/model.js';
+	import { session } from '#lib/session.svelte.js';
+
+	const gid = $derived(page.params.gid ?? '');
+	const hid = $derived(page.params.hid ?? '');
+
+	let members = $state<Member[]>([]);
+	let households = $state<Household[]>([]);
+	let wishes = $state<Wish[] | null>(null);
+	let taken = $state(new Set<string>());
+	let error = $state('');
+	let openHistory = $state<string | null>(null);
+	let history = $state<WishVersion[]>([]);
+
+	$effect(() =>
+		watchMembers(
+			gid,
+			(m) => (members = m),
+			(e) => (error = e)
+		)
+	);
+	$effect(() =>
+		watchHouseholds(
+			gid,
+			(h) => (households = h),
+			(e) => (error = e)
+		)
+	);
+	// SvelteKit reuses this page when navigating between lists: reset per-list state.
+	$effect(() => {
+		wishes = null;
+		openHistory = null;
+		return watchWishes(
+			gid,
+			hid,
+			(w) => (wishes = w),
+			(e) => (error = e)
+		);
+	});
+
+	const me = $derived(members.find((m) => m.uid === session.user?.uid));
+	const household = $derived(households.find((h) => h.id === hid));
+	const ours = $derived(me?.householdId === hid);
+	const listMembers = $derived(
+		(household?.memberIds ?? [])
+			.map((id) => members.find((m) => m.id === id))
+			.filter((m) => m !== undefined)
+	);
+
+	// "Taken" markers are only loaded for other households (never for your own list).
+	$effect(() => {
+		taken = new Set();
+		if (!me || ours) return;
+		return watchClaims(
+			gid,
+			ARCHIVE_EVENT_ID,
+			hid,
+			(t) => (taken = t),
+			(e) => (error = e)
+		);
+	});
+
+	$effect(() => {
+		if (!openHistory) return;
+		return watchHistory(gid, hid, openHistory, (v) => (history = v));
+	});
+
+	const nameOf = (mid: string) => members.find((m) => m.id === mid)?.displayName ?? '';
+	const date = (iso: string | null) =>
+		iso
+			? new Date(iso).toLocaleDateString('nl-BE', {
+					day: 'numeric',
+					month: 'short',
+					year: 'numeric'
+				})
+			: '';
+</script>
+
+<svelte:head><title>{household?.listName ?? 'Verlanglijst'} · eSint</title></svelte:head>
+
+<p><a href={resolve('/groups/[gid]', { gid })}>‹ Groep</a></p>
+
+{#if household}
+	<h1>{household.listName}</h1>
+	<p class="who">
+		<MemberAvatars members={listMembers} /> <span class="info">{household.name}</span>
+	</p>
+{/if}
+
+{#if error}
+	<p class="error">{error}</p>
+{:else if wishes === null}
+	<p class="info">Laden…</p>
+{:else if wishes.length === 0}
+	<p class="card info">Deze lijst is nog leeg.</p>
+{:else}
+	<ul class="list">
+		{#each wishes as w (w.id)}
+			<li class="card" class:taken={taken.has(w.id)}>
+				<div class="wish">
+					<strong>{w.name}</strong>
+					{#if taken.has(w.id)}<span class="badge">genomen</span>{/if}
+				</div>
+				{#if w.url}
+					<!-- External shop link, not an app route. -->
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<a href={w.url} target="_blank" rel="noopener noreferrer">{w.urlTitle || w.url}</a>
+				{/if}
+				{#if listMembers.length > 1 && nameOf(w.createdBy)}
+					<p class="info small">toegevoegd door {nameOf(w.createdBy)}</p>
+				{/if}
+				<button
+					type="button"
+					class="link small"
+					onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
+				>
+					{openHistory === w.id ? 'Verberg eerdere versies' : 'Eerdere versies'}
+				</button>
+				{#if openHistory === w.id}
+					{#if history.length === 0}
+						<p class="info small">Niet gewijzigd.</p>
+					{:else}
+						<ul class="history">
+							{#each history as v (v.id)}
+								<li class="small">
+									<span class="info">tot {date(v.changedAt)}:</span>
+									{v.name}
+									{#if v.url}
+										·
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+										<a href={v.url} target="_blank" rel="noopener noreferrer">
+											{v.urlTitle || 'link'}
+										</a>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				{/if}
+			</li>
+		{/each}
+	</ul>
+	{#if ours}
+		<p class="info small">
+			Op je eigen lijst zie je niet wat al genomen is. Dat blijft een verrassing!
+		</p>
+	{/if}
+{/if}
+
+<style>
+	h1 {
+		color: var(--red);
+		margin-bottom: 0.25rem;
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.list {
+		list-style: none;
+		padding: 0;
+		margin: 1rem 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.list > li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		word-break: break-word;
+	}
+	.wish {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.taken strong {
+		text-decoration: line-through;
+		color: var(--muted);
+	}
+	.badge {
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: #fff;
+		background: var(--muted);
+		border-radius: 999px;
+		padding: 0.1rem 0.5rem;
+		white-space: nowrap;
+		align-self: flex-start;
+	}
+	.small {
+		font-size: 0.85rem;
+		margin: 0;
+	}
+	button.link {
+		all: unset;
+		cursor: pointer;
+		color: var(--red);
+		text-decoration: underline;
+		align-self: flex-start;
+	}
+	.history {
+		margin: 0;
+		padding-left: 1rem;
+	}
+</style>

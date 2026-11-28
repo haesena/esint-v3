@@ -4,6 +4,13 @@
 		"strict": true,
 		"types": ["$app/types", "node"]
 	},
-	"include": ["src", "tests", "vite.config.ts", "prettier.config.js", "eslint.config.js"],
+	"include": [
+		"src",
+		"tests",
+		"scripts",
+		"vite.config.ts",
+		"prettier.config.js",
+		"eslint.config.js"
+	],
 	"exclude": ["node_modules", "src/service-worker"]
 }

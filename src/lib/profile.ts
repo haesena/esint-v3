@@ -44,6 +44,15 @@ export async function ensureProfile(user: User): Promise<void> {
 	});
 }
 
+/**
+ * E-mail in `users/{uid}/private/account`: readable only by the user and the superadmin
+ * (to recognise accounts when linking v2 members). Not visible to other family members.
+ */
+export async function savePrivateEmail(user: User): Promise<void> {
+	if (!user.email) return;
+	await setDoc(doc(db, 'users', user.uid, 'private', 'account'), { email: user.email });
+}
+
 /** Set the name chosen during e-mail sign-up (overrides the fallback name). */
 export function setInitialName(uid: string, displayName: string) {
 	return setDoc(
