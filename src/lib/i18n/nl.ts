@@ -229,7 +229,7 @@ export const nl = {
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',
 	'poems.privateHint':
-		'Jullie gedichten ziet alleen jullie huishouden. Vanaf pakjesavond kan de hele groep de gedichten lezen die klaar zijn, ondertekend door de Sint.',
+		'Jullie gedichten ziet alleen jullie huishouden. Na pakjesavond kan een beheerder de gedichten die klaar zijn delen met de hele groep, ondertekend door de Sint.',
 	'poems.ours': 'Onze gedichten',
 	'poems.none': 'Nog geen gedichten. Begin er een met de +.',
 	'poems.untitled': 'Zonder titel',
@@ -237,7 +237,8 @@ export const nl = {
 	'poems.ready': 'klaar',
 	'poems.draft': 'concept',
 	'poems.fromSint': 'Gedichten van de Sint',
-	'poems.fromSintLater': 'Vanaf pakjesavond verschijnen hier alle gedichten die klaar zijn.',
+	'poems.fromSintLater':
+		'Na pakjesavond kan een beheerder hier alle gedichten die klaar zijn delen (Groep beheren → Gedichten).',
 	'poems.noneFromSint': 'Nog geen gedichten die klaar zijn.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'De gedichten konden niet geladen worden.',
@@ -255,6 +256,9 @@ export const nl = {
 	'poems.markReady': 'Klaar om voor te lezen',
 	'poems.revealAuthor': 'Toon dat het gedicht van ons is (anders: “Sint”)',
 	'poems.chooseFirst': 'Kies eerst voor wie het gedicht is, daarna wordt het automatisch bewaard.',
+	'poems.share': 'Gedichten delen met iedereen',
+	'poems.shareExplain':
+		'Na pakjesavond: iedereen in de groep kan dan alle gedichten lezen die klaar zijn, ondertekend door de Sint (tenzij de schrijvers zich bekendmaken). Uitzetten verbergt ze weer.',
 	'profile.language': 'Taal',
 	'profile.loadFailed': 'Je profiel kon niet geladen worden. Probeer later opnieuw.',
 	'profile.name': 'Naam die de familie ziet',

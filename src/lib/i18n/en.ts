@@ -224,7 +224,7 @@ export const en: Record<MessageKey, string> = {
 	'poems.new': 'New poem',
 	'poems.edit': 'Poem',
 	'poems.privateHint':
-		'Only your household sees your poems. From St Nicholas’ Eve on, the whole group can read the finished poems, signed by Sint.',
+		'Only your household sees your poems. After St Nicholas’ Eve an admin can share the finished poems with the whole group, signed by Sint.',
 	'poems.ours': 'Our poems',
 	'poems.none': 'No poems yet. Start one with the +.',
 	'poems.untitled': 'Untitled',
@@ -232,7 +232,8 @@ export const en: Record<MessageKey, string> = {
 	'poems.ready': 'ready',
 	'poems.draft': 'draft',
 	'poems.fromSint': 'Poems from Sint',
-	'poems.fromSintLater': 'From St Nicholas’ Eve on, all finished poems appear here.',
+	'poems.fromSintLater':
+		'After St Nicholas’ Eve an admin can share all finished poems here (Manage group → Poems).',
 	'poems.noneFromSint': 'No finished poems yet.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'The poems could not be loaded.',
@@ -250,6 +251,9 @@ export const en: Record<MessageKey, string> = {
 	'poems.markReady': 'Ready to read aloud',
 	'poems.revealAuthor': 'Show that the poem is from us (otherwise: “Sint”)',
 	'poems.chooseFirst': 'First choose who the poem is for; after that it is saved automatically.',
+	'poems.share': 'Share poems with everyone',
+	'poems.shareExplain':
+		'After St Nicholas’ Eve: everyone in the group can then read all finished poems, signed by Sint (unless the writers reveal themselves). Turning it off hides them again.',
 	'profile.language': 'Language',
 	'profile.loadFailed': 'Your profile could not be loaded. Please try again later.',
 	'profile.name': 'Name the family sees',

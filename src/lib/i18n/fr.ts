@@ -232,7 +232,7 @@ export const fr: Record<MessageKey, string> = {
 	'poems.new': 'Nouveau poème',
 	'poems.edit': 'Poème',
 	'poems.privateHint':
-		'Seul votre foyer voit vos poèmes. À partir de la soirée de la Saint-Nicolas, tout le groupe peut lire les poèmes terminés, signés par saint Nicolas.',
+		'Seul votre foyer voit vos poèmes. Après la soirée de la Saint-Nicolas, un admin peut partager les poèmes terminés avec tout le groupe, signés par saint Nicolas.',
 	'poems.ours': 'Nos poèmes',
 	'poems.none': 'Pas encore de poèmes. Commence-en un avec le +.',
 	'poems.untitled': 'Sans titre',
@@ -241,7 +241,7 @@ export const fr: Record<MessageKey, string> = {
 	'poems.draft': 'brouillon',
 	'poems.fromSint': 'Poèmes de saint Nicolas',
 	'poems.fromSintLater':
-		'À partir de la soirée de la Saint-Nicolas, tous les poèmes terminés apparaissent ici.',
+		'Après la soirée de la Saint-Nicolas, un admin peut partager ici tous les poèmes terminés (Gérer le groupe → Poèmes).',
 	'poems.noneFromSint': 'Pas encore de poèmes terminés.',
 	'poems.sint': 'Saint Nicolas',
 	'poems.loadFailed': 'Les poèmes n’ont pas pu être chargés.',
@@ -260,6 +260,9 @@ export const fr: Record<MessageKey, string> = {
 	'poems.revealAuthor': 'Montrer que le poème vient de nous (sinon : « Saint Nicolas »)',
 	'poems.chooseFirst':
 		'Choisis d’abord pour qui est le poème, ensuite il est enregistré automatiquement.',
+	'poems.share': 'Partager les poèmes avec tout le monde',
+	'poems.shareExplain':
+		'Après la soirée de la Saint-Nicolas : tout le groupe peut alors lire les poèmes terminés, signés par saint Nicolas (sauf si les auteurs se dévoilent). Désactiver les masque à nouveau.',
 	'profile.language': 'Langue',
 	'profile.loadFailed': 'Ton profil n’a pas pu être chargé. Réessaie plus tard.',
 	'profile.name': 'Nom que voit la famille',
