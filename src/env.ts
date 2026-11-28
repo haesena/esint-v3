@@ -32,6 +32,12 @@ export const variables = defineEnvVars({
 		description: 'Set to "true" to use the local Auth/Firestore emulators (npm run dev:emulators)',
 		schema: (value: string | undefined) => value === 'true'
 	},
+	// Public half of the Web Push key pair (Firebase console → Cloud Messaging → Web Push
+	// certificates). Empty = notifications are not offered.
+	PUBLIC_FIREBASE_VAPID_KEY: firebaseVar(
+		'Firebase Cloud Messaging Web Push (VAPID) public key',
+		''
+	),
 	PUBLIC_FIREBASE_APP_ID: firebaseVar(
 		'Firebase web app id',
 		'1:756327887291:web:6090008660953c8bf8149e'

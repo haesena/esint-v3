@@ -7,6 +7,7 @@
 	import Avatar from '#lib/Avatar.svelte';
 	import { isPublicPath, safeRedirect } from '#lib/redirect.js';
 	import { session } from '#lib/session.svelte.js';
+	import { refreshNotificationToken } from '#lib/notifications.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -14,6 +15,13 @@
 	// Keep <html lang> in sync with the chosen language (screen readers, hyphenation).
 	$effect(() => {
 		document.documentElement.lang = i18n.locale;
+	});
+
+	// Push tokens can change: keep this device's token up to date (only if notifications are on).
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!uid || typeof Notification === 'undefined') return;
+		refreshNotificationToken(uid).catch((e: unknown) => console.warn('Push token refresh', e));
 	});
 
 	const publicPage = $derived(isPublicPath(page.url.pathname));

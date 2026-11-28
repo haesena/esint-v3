@@ -221,6 +221,15 @@ export const nl = {
 	'profile.language': 'Taal',
 	'profile.loadFailed': 'Je profiel kon niet geladen worden. Probeer later opnieuw.',
 	'profile.name': 'Naam die de familie ziet',
+	'profile.notifications': 'Meldingen',
+	'profile.notificationsExplain':
+		'Krijg een melding op dit toestel als iemand in je groepen een nieuwe wens toevoegt.',
+	'profile.notificationsOn': 'Meldingen op dit toestel',
+	'profile.notificationsDenied':
+		'Meldingen zijn geblokkeerd. Sta ze toe in de instellingen van je browser voor deze site.',
+	'profile.notificationsUnsupported':
+		'Dit toestel of deze browser ondersteunt geen meldingen. Op Android: open eSint in Chrome of installeer de app.',
+	'profile.notificationsFailed': 'Meldingen konden niet aangepast worden.',
 	'profile.signOut': 'Afmelden',
 	'reset.back': 'Terug naar aanmelden',
 	'reset.sent':

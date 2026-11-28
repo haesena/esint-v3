@@ -4,6 +4,15 @@
 	import Avatar from '#lib/Avatar.svelte';
 	import { MAX_NAME_LENGTH, updateDisplayName, updateLanguage } from '#lib/profile.js';
 	import { session, signOut } from '#lib/session.svelte.js';
+	import {
+		disableNotifications,
+		enableNotifications,
+		notificationsConfigured,
+		notificationsEnabled,
+		notificationsSupported,
+		permissionDenied
+	} from '#lib/notifications.js';
+	import { onMount } from 'svelte';
 
 	let name = $state(session.name);
 	let saving = $state(false);
@@ -34,6 +43,50 @@
 		} finally {
 			saving = false;
 		}
+	}
+
+	// --- notifications (per device) ---
+	let pushSupported = $state<boolean | null>(null);
+	let pushOn = $state(false);
+	let pushBusy = $state(false);
+	let pushError = $state('');
+	let pushDenied = $state(false);
+
+	onMount(async () => {
+		pushSupported = await notificationsSupported().catch(() => false);
+		pushDenied = pushSupported ? permissionDenied() : false;
+		const uid = session.user?.uid;
+		if (pushSupported && uid) pushOn = await notificationsEnabled(uid).catch(() => false);
+	});
+
+	async function togglePush(event: Event) {
+		const want = (event.currentTarget as HTMLInputElement).checked;
+		const uid = session.user?.uid;
+		if (!uid) return;
+		pushBusy = true;
+		pushError = '';
+		try {
+			if (want) {
+				pushOn = await enableNotifications(uid);
+				pushDenied = permissionDenied();
+			} else {
+				await disableNotifications(uid);
+				pushOn = false;
+			}
+		} catch (e) {
+			console.error(e);
+			pushError = t('profile.notificationsFailed');
+			pushOn = !want;
+		} finally {
+			pushBusy = false;
+		}
+	}
+
+	async function logOut() {
+		// This device should not get notifications for this account any more.
+		const uid = session.user?.uid;
+		if (uid && pushOn) await disableNotifications(uid).catch(() => undefined);
+		await signOut();
 	}
 
 	async function changeLanguage(event: Event) {
@@ -98,7 +151,32 @@
 			</select>
 		</label>
 
-		<button class="secondary with-icon" type="button" onclick={() => signOut()}>
+		{#if notificationsConfigured}
+			<fieldset class="stack">
+				<legend>{t('profile.notifications')}</legend>
+				{#if pushSupported === false}
+					<p class="info small">{t('profile.notificationsUnsupported')}</p>
+				{:else if pushSupported}
+					<p class="info small">{t('profile.notificationsExplain')}</p>
+					<label class="switch">
+						<input
+							type="checkbox"
+							role="switch"
+							checked={pushOn}
+							disabled={pushBusy || (pushDenied && !pushOn)}
+							onchange={togglePush}
+						/>
+						{t('profile.notificationsOn')}
+					</label>
+					{#if pushDenied && !pushOn}
+						<p class="info small">{t('profile.notificationsDenied')}</p>
+					{/if}
+					{#if pushError}<p class="error" role="alert">{pushError}</p>{/if}
+				{/if}
+			</fieldset>
+		{/if}
+
+		<button class="secondary with-icon" type="button" onclick={logOut}>
 			<Icon name="logout" />
 			{t('profile.signOut')}
 		</button>
@@ -108,6 +186,32 @@
 <style>
 	h1 {
 		color: var(--red);
+	}
+	fieldset {
+		border: none;
+		padding: 0;
+		margin: 0;
+	}
+	legend {
+		font-weight: 600;
+		padding: 0;
+		margin-bottom: 0.25rem;
+	}
+	.switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 600;
+	}
+	.switch input {
+		width: 2.6rem;
+		height: 1.5rem;
+		accent-color: var(--red);
+	}
+	.small {
+		font-size: 0.85rem;
+		margin: 0;
 	}
 	.who {
 		display: flex;

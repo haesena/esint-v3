@@ -224,6 +224,15 @@ export const fr: Record<MessageKey, string> = {
 	'profile.language': 'Langue',
 	'profile.loadFailed': 'Ton profil n’a pas pu être chargé. Réessaie plus tard.',
 	'profile.name': 'Nom que voit la famille',
+	'profile.notifications': 'Notifications',
+	'profile.notificationsExplain':
+		'Reçois une notification sur cet appareil quand quelqu’un de tes groupes ajoute un nouveau souhait.',
+	'profile.notificationsOn': 'Notifications sur cet appareil',
+	'profile.notificationsDenied':
+		'Les notifications sont bloquées. Autorise-les pour ce site dans les réglages de ton navigateur.',
+	'profile.notificationsUnsupported':
+		'Cet appareil ou ce navigateur ne prend pas en charge les notifications. Sur Android : ouvre eSint dans Chrome ou installe l’application.',
+	'profile.notificationsFailed': 'Les notifications n’ont pas pu être modifiées.',
 	'profile.signOut': 'Se déconnecter',
 	'reset.back': 'Retour à la connexion',
 	'reset.sent':
