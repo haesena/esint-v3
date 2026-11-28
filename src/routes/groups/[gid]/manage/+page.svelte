@@ -6,7 +6,14 @@
 	import { page } from '$app/state';
 	import Avatar from '#lib/Avatar.svelte';
 	import ShareLink from '#lib/ShareLink.svelte';
-	import { setCelebration, watchEvent, watchGroup, watchMembers } from '#lib/groups.js';
+	import {
+		setCelebration,
+		setPoemsShared,
+		watchEvent,
+		watchGroup,
+		watchMembers
+	} from '#lib/groups.js';
+	import { publishPoems } from '#lib/poems.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
 	import { defaultPakjesavond, fromLocalInput, toLocalInput } from '#lib/countdown.js';
 	import {
@@ -95,6 +102,24 @@
 			error = t('common.saveFailed');
 		} finally {
 			dateBusy = false;
+		}
+	}
+
+	// --- share the poems with everyone (after the evening) ---
+	let poemsBusy = $state(false);
+	async function togglePoems(event: Event) {
+		const shared = (event.currentTarget as HTMLInputElement).checked;
+		if (!eventId) return;
+		poemsBusy = true;
+		error = '';
+		try {
+			await setPoemsShared(gid, eventId, shared);
+			await publishPoems(gid);
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
+		} finally {
+			poemsBusy = false;
 		}
 	}
 
@@ -301,6 +326,21 @@
 		{#if dateSaved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
 	</form>
 
+	<h2>{t('poems.title')}</h2>
+	<div class="card stack">
+		<p class="small">{t('poems.shareExplain')}</p>
+		<label class="switch">
+			<input
+				type="checkbox"
+				role="switch"
+				checked={sintEvent?.poemsShared ?? false}
+				disabled={poemsBusy || !sintEvent}
+				onchange={togglePoems}
+			/>
+			{t('poems.share')}
+		</label>
+	</div>
+
 	<h2>{t('group.title')}</h2>
 	<form class="card stack" onsubmit={save}>
 		<label>
@@ -354,5 +394,17 @@
 		display: flex;
 		justify-content: flex-end;
 		gap: 0.5rem;
+	}
+	.switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 600;
+	}
+	.switch input {
+		width: 2.6rem;
+		height: 1.5rem;
+		accent-color: var(--red);
 	}
 </style>

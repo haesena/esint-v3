@@ -175,7 +175,12 @@ export function watchEvent(
 			const at = data?.celebrationAt as Timestamp | null | undefined;
 			next(
 				data
-					? { id: s.id, title: String(data.title ?? ''), celebrationAt: at ? at.toDate() : null }
+					? {
+							id: s.id,
+							title: String(data.title ?? ''),
+							celebrationAt: at ? at.toDate() : null,
+							poemsShared: data.poemsShared === true
+						}
 					: null
 			);
 		},
@@ -188,6 +193,11 @@ export function setCelebration(gid: string, eventId: string, at: Date | null) {
 	return updateDoc(doc(db, 'groups', gid, 'events', eventId), {
 		celebrationAt: at ? Timestamp.fromDate(at) : null
 	});
+}
+
+/** Admins: share the finished poems with the whole group, or take them back. */
+export function setPoemsShared(gid: string, eventId: string, shared: boolean) {
+	return updateDoc(doc(db, 'groups', gid, 'events', eventId), { poemsShared: shared });
 }
 
 /** Number of wishes on a list (count query: one read per 1000 wishes). */

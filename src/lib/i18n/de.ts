@@ -234,7 +234,7 @@ export const de: Record<MessageKey, string> = {
 	'poems.new': 'Neues Gedicht',
 	'poems.edit': 'Gedicht',
 	'poems.privateHint':
-		'Eure Gedichte sieht nur euer Haushalt. Ab dem Nikolausabend kann die ganze Gruppe die fertigen Gedichte lesen, unterschrieben vom Nikolaus.',
+		'Eure Gedichte sieht nur euer Haushalt. Nach dem Nikolausabend kann ein Admin die fertigen Gedichte mit der ganzen Gruppe teilen, unterschrieben vom Nikolaus.',
 	'poems.ours': 'Unsere Gedichte',
 	'poems.none': 'Noch keine Gedichte. Beginne eines mit dem +.',
 	'poems.untitled': 'Ohne Titel',
@@ -242,7 +242,8 @@ export const de: Record<MessageKey, string> = {
 	'poems.ready': 'fertig',
 	'poems.draft': 'Entwurf',
 	'poems.fromSint': 'Gedichte vom Nikolaus',
-	'poems.fromSintLater': 'Ab dem Nikolausabend erscheinen hier alle fertigen Gedichte.',
+	'poems.fromSintLater':
+		'Nach dem Nikolausabend kann ein Admin hier alle fertigen Gedichte teilen (Gruppe verwalten → Gedichte).',
 	'poems.noneFromSint': 'Noch keine fertigen Gedichte.',
 	'poems.sint': 'Nikolaus',
 	'poems.loadFailed': 'Die Gedichte konnten nicht geladen werden.',
@@ -261,6 +262,9 @@ export const de: Record<MessageKey, string> = {
 	'poems.revealAuthor': 'Zeigen, dass das Gedicht von uns ist (sonst: „Nikolaus“)',
 	'poems.chooseFirst':
 		'Wähle zuerst, für wen das Gedicht ist, danach wird es automatisch gespeichert.',
+	'poems.share': 'Gedichte mit allen teilen',
+	'poems.shareExplain':
+		'Nach dem Nikolausabend: alle in der Gruppe können dann alle fertigen Gedichte lesen, unterschrieben vom Nikolaus (außer die Schreiber geben sich zu erkennen). Ausschalten verbirgt sie wieder.',
 	'profile.language': 'Sprache',
 	'profile.loadFailed': 'Dein Profil konnte nicht geladen werden. Bitte versuche es später erneut.',
 	'profile.name': 'Name, den die Familie sieht',
