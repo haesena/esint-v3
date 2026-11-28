@@ -10,13 +10,15 @@ interface WishData {
 	name?: string;
 	url?: string | null;
 	urlTitle?: string | null;
+	forWhom?: string | null;
 	preview?: unknown;
 }
 
 export const changed = (a: WishData, b: WishData) =>
 	a.name !== b.name ||
 	(a.url ?? null) !== (b.url ?? null) ||
-	(a.urlTitle ?? null) !== (b.urlTitle ?? null);
+	(a.urlTitle ?? null) !== (b.urlTitle ?? null) ||
+	(a.forWhom ?? null) !== (b.forWhom ?? null);
 
 export async function onWishWritten(
 	ref: DocumentReference,
@@ -34,6 +36,7 @@ export async function onWishWritten(
 			name: before.name ?? '',
 			url: before.url ?? null,
 			urlTitle: before.urlTitle ?? null,
+			forWhom: before.forWhom ?? null,
 			changedAt: new Date().toISOString()
 		});
 		// Lets the app show "Eerdere versies" without counting the history itself.
@@ -80,7 +83,10 @@ export async function syncGiftsWithWish(
 	before: WishData | undefined,
 	after: WishData | undefined
 ): Promise<number> {
-	const nameChanged = before && after && before.name !== after.name;
+	const nameChanged =
+		before &&
+		after &&
+		(before.name !== after.name || (before.forWhom ?? null) !== (after.forWhom ?? null));
 	const deleted = before && !after;
 	if (!nameChanged && !deleted) return 0;
 
@@ -100,7 +106,7 @@ export async function syncGiftsWithWish(
 			batch.delete(event.ref.collection('claims').doc(path.wid));
 			await batch.commit();
 		} else {
-			await giftRef.update({ name: after?.name ?? '' });
+			await giftRef.update({ name: after?.name ?? '', forWhom: after?.forWhom ?? null });
 		}
 		touched++;
 	}

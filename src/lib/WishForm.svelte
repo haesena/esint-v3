@@ -4,7 +4,7 @@
 	import { normalizeUrl, type WishInput } from './wishes';
 
 	let {
-		initial = { name: '', url: '', urlTitle: '' },
+		initial = { name: '', url: '', urlTitle: '', forWhom: '' },
 		submitLabel,
 		onsave,
 		oncancel
@@ -22,6 +22,8 @@
 	let url = $state(initial.url);
 	// svelte-ignore state_referenced_locally
 	let urlTitle = $state(initial.urlTitle);
+	// svelte-ignore state_referenced_locally
+	let forWhom = $state(initial.forWhom);
 	let busy = $state(false);
 	let error = $state('');
 
@@ -35,7 +37,7 @@
 		busy = true;
 		error = '';
 		try {
-			await onsave({ name, url, urlTitle });
+			await onsave({ name, url, urlTitle, forWhom });
 		} catch (e) {
 			console.error(e);
 			error = t('common.saveFailed');
@@ -48,6 +50,10 @@
 	<label>
 		{t('wish.name')}
 		<input required maxlength="200" bind:value={name} />
+	</label>
+	<label>
+		{t('wish.forWhom')}
+		<input maxlength="60" placeholder={t('wish.forWhomPlaceholder')} bind:value={forWhom} />
 	</label>
 	<label>
 		{t('wish.link')}

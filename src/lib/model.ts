@@ -39,6 +39,8 @@ export interface Wish {
 	name: string;
 	url: string | null;
 	urlTitle: string | null;
+	/** Optional: for whom it really is (a child, one of a couple). */
+	forWhom?: string | null;
 	createdBy: string;
 	/** Filled in by the wishWritten Cloud Function; missing while it's being fetched. */
 	preview?: LinkPreview;
@@ -68,6 +70,8 @@ export interface Gift {
 	recipientHouseholdId: string;
 	wishId: string | null;
 	name: string;
+	/** Optional: for whom it really is (copied from the wish, or typed for a manual gift). */
+	forWhom?: string | null;
 	manual: boolean;
 	deletedByOwner: boolean;
 }

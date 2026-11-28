@@ -115,6 +115,15 @@ describe('gifts follow their wish', () => {
 		expect(name).toBe('Dik boek');
 	});
 
+	it('copies "for whom" to the gift when it changes on the wish', async () => {
+		await db.doc('groups/gg/households/hL/wishes/w2').update({ forWhom: 'Lucas' });
+		const forWhom = await waitFor(async () => {
+			const f = (await db.doc(`${E}/gifts/w2`).get()).data()?.forWhom as string | undefined;
+			return f === 'Lucas' ? f : undefined;
+		});
+		expect(forWhom).toBe('Lucas');
+	});
+
 	it('keeps the gift as "wish deleted" and removes the claim when a taken wish is deleted', async () => {
 		await db.doc('groups/gg/households/hL/wishes/w1').delete();
 		const gift = await waitFor(async () => {
