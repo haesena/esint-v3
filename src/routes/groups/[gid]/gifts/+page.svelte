@@ -190,10 +190,6 @@
 		font-size: 1rem;
 		margin: 1.25rem 0 0.5rem;
 	}
-	h3 {
-		font-size: 0.95rem;
-		margin: 1rem 0 0.4rem;
-	}
 	.list {
 		list-style: none;
 		padding: 0;
@@ -223,10 +219,6 @@
 		color: var(--red-dark);
 		margin: 0.2rem 0 0;
 	}
-	.plain {
-		margin: 0;
-		padding-left: 2rem;
-	}
 	.buttons {
 		display: flex;
 		gap: 0.5rem;
@@ -240,11 +232,5 @@
 		color: var(--red);
 		text-decoration: underline;
 		font-size: 0.9rem;
-	}
-	h2 button.link {
-		font-size: 1rem;
-		font-weight: 700;
-		color: var(--text);
-		text-decoration: none;
 	}
 </style>

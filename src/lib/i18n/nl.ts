@@ -279,7 +279,7 @@ export const nl = {
 		'{name} heeft deze wens verwijderd. Hopelijk had je het cadeau nog niet gekocht…',
 	'gift.confirmUntake': '"{name}" niet meer kopen? De wens wordt weer vrij voor de anderen.',
 	'gift.confirmDelete': '"{name}" verwijderen?',
-	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.',
+	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.'
 } as const;
 
 export type MessageKey = keyof typeof nl;

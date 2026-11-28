@@ -81,46 +81,6 @@ describe('ensureCurrentEvent', () => {
 			created: false
 		});
 	});
-
-	it('merges the v2 archive into the event, so v2 wishes show as taken', async () => {
-		const E = 'groups/gg/events/sint-2026';
-		const A = 'groups/gg/events/v2-archive';
-		const gift = (buyer: string, wishId: string | null, name: string) => ({
-			buyerHouseholdId: buyer,
-			recipientHouseholdId: 'hB',
-			wishId,
-			name,
-			manual: wishId === null,
-			deletedByOwner: false
-		});
-		// Taken in v3 already: w2 by hA.
-		await db.doc(`${E}/gifts/w2`).set(gift('hA', 'w2', 'Boek'));
-		await db.doc(`${E}/claims/w2`).set({ recipientHouseholdId: 'hB', wishId: 'w2' });
-		// v2: w1 taken by hA, w2 also bought by hC, one manual gift.
-		await db.doc(A).set({ title: 'Archief eSint v2', status: 'archived', legacy: true });
-		await db.doc(`${A}/gifts/-old1`).set(gift('hA', 'w1', 'Sjaal'));
-		await db.doc(`${A}/gifts/-old2`).set(gift('hC', 'w2', 'Boek'));
-		await db.doc(`${A}/gifts/-old3`).set(gift('hA', null, 'Chocolade'));
-		await db.doc(`${A}/claims/w1`).set({ recipientHouseholdId: 'hB', wishId: 'w1' });
-		await db.doc(`${A}/claims/w2`).set({ recipientHouseholdId: 'hB', wishId: 'w2' });
-
-		await call('ensureCurrentEvent', { groupId: 'gg' });
-		// Twice, as when two people open the group at the same time.
-		await call('ensureCurrentEvent', { groupId: 'gg' });
-
-		const gifts = await db.collection(`${E}/gifts`).get();
-		const byId = Object.fromEntries(gifts.docs.map((d) => [d.id, d.data()]));
-		expect(Object.keys(byId).sort()).toEqual(['-old2', '-old3', 'w1', 'w2']);
-		expect(byId.w1).toMatchObject({ buyerHouseholdId: 'hA', wishId: 'w1', legacyGiftId: '-old1' });
-		expect(byId.w2).toMatchObject({ buyerHouseholdId: 'hA', wishId: 'w2' });
-		expect(byId['-old2']).toMatchObject({ buyerHouseholdId: 'hC', wishId: null });
-		expect(byId['-old3']).toMatchObject({ name: 'Chocolade', wishId: null });
-		const claims = await db.collection(`${E}/claims`).get();
-		expect(claims.docs.map((d) => d.id).sort()).toEqual(['w1', 'w2']);
-		expect((await db.doc(A).get()).exists).toBe(false);
-		expect((await db.collection(`${A}/gifts`).get()).empty).toBe(true);
-		expect((await db.collection(`${A}/claims`).get()).empty).toBe(true);
-	});
 });
 
 describe('gifts follow their wish', () => {

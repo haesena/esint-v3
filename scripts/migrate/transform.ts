@@ -58,7 +58,8 @@ interface V2Gift {
 
 // ---------- v3 output ----------
 
-export const ARCHIVE_EVENT_ID = 'v2-archive';
+/** A group is one Sinterklaas edition, with exactly one event (same id as v3 creates). */
+export const EVENT_ID = 'sint';
 
 export interface GroupDoc {
 	name: string;
@@ -66,6 +67,7 @@ export interface GroupDoc {
 	/** uid → member id, for linked accounts only. Empty after migration (nobody linked yet). */
 	accounts: Record<string, string>;
 	legacy: true;
+	currentEventId: string;
 }
 
 export interface MemberDoc {
@@ -100,7 +102,9 @@ export interface HistoryDoc {
 
 export interface EventDoc {
 	title: string;
-	status: 'archived';
+	status: 'active';
+	/** Not known for v2 groups; set when planning the evening. */
+	celebrationAt: null;
 	legacy: true;
 }
 
@@ -259,7 +263,8 @@ export function transformV2(v2: V2Data): MigrationPlan {
 				name: groupName,
 				description: text(group.description, 500),
 				accounts: {},
-				legacy: true
+				legacy: true,
+				currentEventId: EVENT_ID
 			} satisfies GroupDoc
 		});
 		stats.groups++;
@@ -344,14 +349,22 @@ export function transformV2(v2: V2Data): MigrationPlan {
 			}
 		}
 
-		// --- gifts (buyer side) and claims (taken flags); the ensureCurrentEvent function merges this
-		// event into the group's event on first use ---
+		// --- the group's event with gifts (buyer side) and claims (taken flags) ---
 		const giftsOfGroup = v2.gifts?.[gid];
 		const flagsOfGroup = v2.takenFlag?.[gid];
+		const eventPath = `groups/${gid}/events/${EVENT_ID}`;
 		docs.push({
-			path: `groups/${gid}/events/${ARCHIVE_EVENT_ID}`,
-			data: { title: 'Archief eSint v2', status: 'archived', legacy: true } satisfies EventDoc
+			path: eventPath,
+			data: {
+				title: 'Sinterklaas',
+				status: 'active',
+				celebrationAt: null,
+				legacy: true
+			} satisfies EventDoc
 		});
+		// A gift for a wish gets the wish id as id (as in v3), so it can be untaken in the app.
+		// Bought twice: the second keeps its v2 id and is no longer tied to the wish.
+		const giftIdsUsed = new Set<string>();
 
 		for (const [buyer, gifts] of entries(giftsOfGroup)) {
 			const buyerHousehold = householdOf.get(buyer);
@@ -371,10 +384,16 @@ export function transformV2(v2: V2Data): MigrationPlan {
 					);
 					continue;
 				}
-				const wishId = gift.wish && !gift.deletedByUser ? gift.wish : null;
-				const wishName = wishId ? text(lists[recipient]?.wishes?.[wishId]?.name) : '';
+				const linked =
+					gift.wish && !gift.deletedByUser && lists[recipient]?.wishes?.[gift.wish]
+						? gift.wish
+						: null;
+				const wishName = linked ? text(lists[recipient]?.wishes?.[linked]?.name) : '';
+				const wishId = linked && !giftIdsUsed.has(linked) ? linked : null;
+				const id = wishId ?? giftId;
+				giftIdsUsed.add(id);
 				docs.push({
-					path: `groups/${gid}/events/${ARCHIVE_EVENT_ID}/gifts/${giftId}`,
+					path: `${eventPath}/gifts/${id}`,
 					data: {
 						buyerHouseholdId: buyerHousehold,
 						recipientHouseholdId: recipient,
@@ -395,7 +414,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 			for (const [wid] of entries(flags)) {
 				if (!lists[recipient]?.wishes?.[wid]) continue; // flag for a wish that no longer exists
 				docs.push({
-					path: `groups/${gid}/events/${ARCHIVE_EVENT_ID}/claims/${wid}`,
+					path: `${eventPath}/claims/${wid}`,
 					data: { recipientHouseholdId: recipient, wishId: wid } satisfies ClaimDoc
 				});
 				stats.claims++;

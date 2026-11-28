@@ -282,5 +282,5 @@ export const fr: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Ne plus acheter « {name} » ? Le souhait redevient disponible pour les autres.',
 	'gift.confirmDelete': 'Supprimer « {name} » ?',
-	'gifts.privateHint': 'Seul votre foyer voit cette liste.',
+	'gifts.privateHint': 'Seul votre foyer voit cette liste.'
 };

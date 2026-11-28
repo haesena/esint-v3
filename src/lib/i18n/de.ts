@@ -284,5 +284,5 @@ export const de: Record<MessageKey, string> = {
 		'{name} hat diesen Wunsch gelöscht. Hoffentlich hattest du das Geschenk noch nicht gekauft…',
 	'gift.confirmUntake': '„{name}“ doch nicht kaufen? Der Wunsch wird für die anderen wieder frei.',
 	'gift.confirmDelete': '„{name}“ löschen?',
-	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.',
+	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.'
 };

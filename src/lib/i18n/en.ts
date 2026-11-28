@@ -274,5 +274,5 @@ export const en: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Not buy "{name}" after all? The wish becomes available again for the others.',
 	'gift.confirmDelete': 'Delete "{name}"?',
-	'gifts.privateHint': 'Only your household sees this list.',
+	'gifts.privateHint': 'Only your household sees this list.'
 };
