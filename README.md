@@ -18,7 +18,7 @@ Requires Node 24 (see `.nvmrc`).
 
 ```sh
 npm install
-cp .env.example .env   # fill in the Firebase web app config
+cp .env.example .env   # optional: only to use another Firebase project
 npm run dev            # dev server
 npm run check          # svelte-check (types)
 npm run lint           # prettier + eslint
@@ -28,7 +28,7 @@ npm run build          # static build into build/
 
 ## Deploy (Firebase Hosting)
 
-One-time: create a Firebase project, add a web app, then `firebase use --add` to link it (writes `.firebaserc`).
+Firebase project: `esint-4cc67` (linked in `.firebaserc`, web config defaults in `src/env.ts`).
 
 ```sh
 npm run build
