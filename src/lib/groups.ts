@@ -2,6 +2,7 @@ import {
 	collection,
 	collectionGroup,
 	doc,
+	getCountFromServer,
 	onSnapshot,
 	query,
 	where,
@@ -126,6 +127,26 @@ export function watchHistory(
 					.sort((a, b) => (b.changedAt ?? '').localeCompare(a.changedAt ?? ''))
 			)
 	);
+}
+
+/**
+ * Which of these wishes have older versions. One cheap count query per wish (a count costs one
+ * read per 1000 entries), so the list only shows "Eerdere versies" where there is something.
+ */
+export async function wishesWithHistory(
+	gid: string,
+	hid: string,
+	wishIds: string[]
+): Promise<Set<string>> {
+	const counts = await Promise.all(
+		wishIds.map(async (wid) => {
+			const snap = await getCountFromServer(
+				collection(db, 'groups', gid, 'households', hid, 'wishes', wid, 'history')
+			);
+			return [wid, snap.data().count] as const;
+		})
+	);
+	return new Set(counts.filter(([, n]) => n > 0).map(([wid]) => wid));
 }
 
 /** Wish ids that are taken in this event. Only allowed for households that are not yours. */

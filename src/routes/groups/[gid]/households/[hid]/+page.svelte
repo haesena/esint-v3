@@ -5,6 +5,7 @@
 	import {
 		watchClaims,
 		watchHistory,
+		wishesWithHistory,
 		watchHouseholds,
 		watchMembers,
 		watchWishes
@@ -27,6 +28,7 @@
 	let taken = $state(new Set<string>());
 	let error = $state('');
 	let openHistory = $state<string | null>(null);
+	let withHistory = $state(new Set<string>());
 	let history = $state<WishVersion[]>([]);
 
 	$effect(() =>
@@ -53,6 +55,24 @@
 			(w) => (wishes = w),
 			(e) => (error = e)
 		);
+	});
+
+	// Only offer "Eerdere versies" for wishes that were actually changed.
+	const wishIds = $derived((wishes ?? []).map((w) => w.id).join(','));
+	$effect(() => {
+		const ids = wishIds ? wishIds.split(',') : [];
+		const list = { gid, hid };
+		withHistory = new Set();
+		if (ids.length === 0) return;
+		let current = true;
+		wishesWithHistory(list.gid, list.hid, ids)
+			.then((set) => {
+				if (current) withHistory = set;
+			})
+			.catch((e: unknown) => console.error('Could not count wish history', e));
+		return () => {
+			current = false;
+		};
 	});
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
@@ -126,32 +146,34 @@
 				{#if listMembers.length > 1 && nameOf(w.createdBy)}
 					<p class="info small">toegevoegd door {nameOf(w.createdBy)}</p>
 				{/if}
-				<button
-					type="button"
-					class="link small"
-					onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
-				>
-					{openHistory === w.id ? 'Verberg eerdere versies' : 'Eerdere versies'}
-				</button>
-				{#if openHistory === w.id}
-					{#if history.length === 0}
-						<p class="info small">Niet gewijzigd.</p>
-					{:else}
-						<ul class="history">
-							{#each history as v (v.id)}
-								<li class="small">
-									<span class="info">tot {date(v.changedAt)}:</span>
-									{v.name}
-									{#if v.url}
-										·
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-										<a href={v.url} target="_blank" rel="noopener noreferrer">
-											{v.urlTitle || 'link'}
-										</a>
-									{/if}
-								</li>
-							{/each}
-						</ul>
+				{#if withHistory.has(w.id)}
+					<button
+						type="button"
+						class="link small"
+						onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
+					>
+						{openHistory === w.id ? 'Verberg eerdere versies' : 'Eerdere versies'}
+					</button>
+					{#if openHistory === w.id}
+						{#if history.length === 0}
+							<p class="info small">Niet gewijzigd.</p>
+						{:else}
+							<ul class="history">
+								{#each history as v (v.id)}
+									<li class="small">
+										<span class="info">tot {date(v.changedAt)}:</span>
+										{v.name}
+										{#if v.url}
+											·
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+											<a href={v.url} target="_blank" rel="noopener noreferrer">
+												{v.urlTitle || 'link'}
+											</a>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
 					{/if}
 				{/if}
 			</li>
