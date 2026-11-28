@@ -18,7 +18,8 @@ beforeAll(async () => {
 	await db.doc(E).set({
 		title: 'Sinterklaas',
 		status: 'active',
-		celebrationAt: Timestamp.fromDate(new Date('2026-12-05T18:00:00Z'))
+		celebrationAt: Timestamp.fromDate(new Date('2026-12-05T18:00:00Z')),
+		poemsShared: false
 	});
 	const poem = (over: object) => ({
 		authorHouseholdId: 'hA',
@@ -39,20 +40,31 @@ beforeAll(async () => {
 afterAll(() => deleteAdminApp(admin));
 
 describe('publishPoems', () => {
-	it('publishes nothing before pakjesavond', async () => {
-		const r = await publishPoems(db, 'uAnna', { groupId: 'gp' }, new Date('2026-12-05T17:59:00Z'));
+	it('publishes nothing until an admin shares the poems (also after the date)', async () => {
+		const r = await publishPoems(db, 'uAnna', { groupId: 'gp' }, new Date('2026-12-06T10:00:00Z'));
 		expect(r).toEqual({ open: false, published: 0 });
-		expect((await db.collection(`${E}/publishedPoems`).get()).size).toBe(1);
+		// Left-overs from an earlier share are removed.
+		expect((await db.collection(`${E}/publishedPoems`).get()).size).toBe(0);
 	});
 
-	it('from pakjesavond on: finished poems, signed Sint unless revealed', async () => {
-		const r = await publishPoems(db, 'uAnna', { groupId: 'gp' }, new Date('2026-12-05T18:00:00Z'));
+	it('once shared: finished poems, signed Sint unless revealed', async () => {
+		await db.doc(E).update({ poemsShared: true });
+		const r = await publishPoems(db, 'uAnna', { groupId: 'gp' });
 		expect(r).toEqual({ open: true, published: 2 });
 		const docs = await db.collection(`${E}/publishedPoems`).get();
 		const byId = Object.fromEntries(docs.docs.map((d) => [d.id, d.data()]));
 		expect(Object.keys(byId).sort()).toEqual(['anon', 'signed']);
 		expect(byId.anon).toMatchObject({ authorHouseholdId: null, recipientHouseholdId: 'hL' });
 		expect(byId.signed).toMatchObject({ authorHouseholdId: 'hA', forWhom: 'Lucas' });
+	});
+
+	it('sharing turned off again hides them', async () => {
+		await db.doc(E).update({ poemsShared: false });
+		expect(await publishPoems(db, 'uAnna', { groupId: 'gp' })).toEqual({
+			open: false,
+			published: 0
+		});
+		expect((await db.collection(`${E}/publishedPoems`).get()).size).toBe(0);
 	});
 
 	it('only for members', async () => {

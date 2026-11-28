@@ -1,10 +1,10 @@
 /**
- * Poems: drafts live in events/{eid}/poems, private to the writing household. From the time of
- * pakjesavond, `publishPoems` (called when someone opens the poems page) copies the poems marked
+ * Poems: drafts live in events/{eid}/poems, private to the writing household. Once an admin shares
+ * the poems (events/{eid}.poemsShared, after the evening), `publishPoems` copies the poems marked
  * "ready" to events/{eid}/publishedPoems, readable by the whole group. The writing household only
- * appears there when they chose to reveal themselves.
+ * appears there when they chose to reveal themselves. Not shared (any more): the copies are removed.
  */
-import type { Firestore, Timestamp } from 'firebase-admin/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 export async function publishPoems(
@@ -24,16 +24,14 @@ export async function publishPoems(
 	const eventId = group.data()?.currentEventId as string | undefined;
 	if (!eventId) return { open: false, published: 0 };
 	const eventRef = groupRef.collection('events').doc(eventId);
-	const at = (await eventRef.get()).data()?.celebrationAt as Timestamp | null | undefined;
-	if (!at || at.toMillis() > now.getTime()) return { open: false, published: 0 };
-
+	const open = (await eventRef.get()).data()?.poemsShared === true;
 	const [poems, published] = await Promise.all([
-		eventRef.collection('poems').get(),
+		open ? eventRef.collection('poems').get() : null,
 		eventRef.collection('publishedPoems').get()
 	]);
 	const batch = db.batch();
 	const ready = new Set<string>();
-	for (const poem of poems.docs) {
+	for (const poem of poems?.docs ?? []) {
 		const p = poem.data() as {
 			status?: string;
 			recipientHouseholdId?: string;
@@ -56,5 +54,5 @@ export async function publishPoems(
 	}
 	for (const doc of published.docs) if (!ready.has(doc.id)) batch.delete(doc.ref);
 	await batch.commit();
-	return { open: true, published: ready.size };
+	return { open, published: ready.size };
 }

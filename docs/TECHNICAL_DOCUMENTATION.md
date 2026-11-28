@@ -634,7 +634,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - `events/{eid}/poems/{pid}`: `authorHouseholdId, recipientHouseholdId, forWhom, title, text, status (draft|ready), revealAuthor, createdAt, updatedAt, updatedBy`. Rules: read/write only by members of the writing household; not for your own household.
 - Editor (`/groups/{gid}/poems/{pid}`, `new` to start): autosave 1.2 s after typing, both partners edit the same poem (last write wins; remote changes are applied while you're not typing), "laatst aangepast door …".
 - **Reading mode** (`PoemReader`): full screen, one stanza at a time (stanzas = blocks separated by empty lines), next/previous, keeps the screen on (Wake Lock).
-- **Publishing:** from the date of pakjesavond, callable `publishPoems` (called when someone opens the poems page) copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Poems no longer ready are removed again.
+- **Sharing:** after the evening an admin turns on _Groep beheren → Gedichten → Gedichten delen met iedereen_ (`events/{eid}.poemsShared`, rules: admins only). Callable `publishPoems` (on toggling, and when someone opens the poems page) then copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Not shared (any more) or no longer ready: the copies are removed.
 - Later: photo of the surprise, archive across years/groups, rhyme helper.
 
 ### Notifications (implemented)

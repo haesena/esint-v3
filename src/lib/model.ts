@@ -62,6 +62,8 @@ export interface SintEvent {
 	title: string;
 	/** Date and time of pakjesavond; null = not set yet. */
 	celebrationAt: Date | null;
+	/** Admins share the finished poems with the whole group (after the evening). */
+	poemsShared: boolean;
 }
 
 export interface Gift {

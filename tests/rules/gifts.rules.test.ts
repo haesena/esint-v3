@@ -197,6 +197,13 @@ describe('date of pakjesavond', () => {
 		await assertFails(updateDoc(doc(as('uAnna'), E), { celebrationAt: 'vrijdag' }));
 		await assertFails(updateDoc(doc(as('uAnna'), E), { status: 'archived' }));
 	});
+
+	it('admins share the poems with everyone; other members cannot', async () => {
+		await assertFails(updateDoc(doc(as('uLies'), E), { poemsShared: true }));
+		await makeAnnaAdmin();
+		await assertSucceeds(updateDoc(doc(as('uAnna'), E), { poemsShared: true }));
+		await assertFails(updateDoc(doc(as('uAnna'), E), { poemsShared: 'yes' }));
+	});
 });
 
 describe('renaming a list', () => {
