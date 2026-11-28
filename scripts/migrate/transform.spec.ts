@@ -7,7 +7,7 @@ const v2: V2Data = {
 		mama: { displayName: 'Mama', photoUrl: 'https://example.com/mama.jpg' },
 		papa: { displayName: 'Papa', photoUrl: 'assets/images/user-default.png' },
 		alex: { displayName: 'Alex' },
-		ex: { displayName: 'Ex-lid' }
+		ex: { displayName: 'Ex-lid', groups: { g1: 'invite' } }
 	},
 	groups: {
 		g1: {
@@ -146,11 +146,37 @@ describe('transformV2', () => {
 			expect.arrayContaining([
 				'group empty: has no members, skipped',
 				'group g1: 1 hidden wish(es) on joined list of papa not migrated',
-				'group g1: wishlist of non-member ex not migrated',
+				'group g1: wishlist of non-member ex (1 wishes) not migrated',
 				'group g1: 1 gift(s) of non-member ex not migrated'
 			])
 		);
 		expect(plan.warnings.join(' ')).not.toMatch(/Mama|Papa|Alex|Lego|Boek/);
+	});
+
+	it('lists the same problems with names for the private report', () => {
+		expect(plan.issues).toEqual(
+			expect.arrayContaining([
+				{
+					kind: 'non-member-list',
+					groupId: 'g1',
+					groupName: 'Familie',
+					uid: 'ex',
+					userName: 'Ex-lid',
+					count: 1,
+					inOwnGroupList: true
+				},
+				expect.objectContaining({ kind: 'hidden-wishes', uid: 'papa', userName: 'Papa', count: 1 }),
+				expect.objectContaining({ kind: 'non-member-gifts', uid: 'ex', count: 1 }),
+				expect.objectContaining({ kind: 'empty-group', groupName: 'Leeg', uid: null })
+			])
+		);
+		expect(plan.issues).toHaveLength(plan.warnings.length);
+	});
+
+	it('summarises each migrated group', () => {
+		expect(plan.groups).toEqual([
+			{ groupId: 'g1', name: 'Familie', members: 3, households: 2, wishes: 3, gifts: 4 }
+		]);
 	});
 
 	it('writes parents before children', () => {

@@ -11,11 +11,13 @@
  * Target: Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS) for FIREBASE_PROJECT
  * (default esint-4cc67), or the Firestore emulator when FIRESTORE_EMULATOR_HOST is set.
  *
- * Output contains counts and ids only, never names or wishes (Actions logs can be visible).
+ * Output contains counts and ids only, never names or wishes (the repository and its Actions logs
+ * are public). Names go to the Firestore document admin/migration-report, readable only by the
+ * superadmin; it is the only document a dry run writes.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { transformV2, type V2Data } from './transform.ts';
 
 const args = process.argv.slice(2);
@@ -116,8 +118,19 @@ async function main() {
 		await writer.close();
 		lines.push(`Written: ${written} document(s)`);
 	} else {
-		lines.push('Nothing written (dry run). Run again with write mode to migrate.');
+		lines.push('Nothing migrated (dry run). Run again with write mode to migrate.');
 	}
+
+	// Private report with names, readable only by the superadmin in the app (Beheer → Migratie).
+	// Written in every mode, also in a dry run: it is the only document a dry run writes.
+	await target.doc('admin/migration-report').set({
+		createdAt: FieldValue.serverTimestamp(),
+		mode: write ? (overwrite ? 'write-overwrite' : 'write') : 'dry-run',
+		stats: { ...plan.stats, documents: plan.docs.length, alreadyInV3: existing.size },
+		groups: plan.groups,
+		issues: plan.issues
+	});
+	lines.push('', 'Report with names: in the app under Beheer → Migratie (superadmin only).');
 
 	lines.push('', `### Warnings (${plan.warnings.length})`, '');
 	lines.push(...(plan.warnings.length ? plan.warnings.map((w) => `- ${w}`) : ['None.']));

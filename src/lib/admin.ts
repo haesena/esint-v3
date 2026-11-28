@@ -182,3 +182,47 @@ export async function loadHouseholds(gid: string): Promise<Household[]> {
 		.map((d) => ({ ...(d.data() as Omit<Household, 'id'>), id: d.id }))
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+// ---------- Migration report (written by scripts/migrate/run.ts) ----------
+
+export interface MigrationIssue {
+	kind:
+		| 'empty-group'
+		| 'missing-list'
+		| 'hidden-wishes'
+		| 'non-member-list'
+		| 'non-member-gifts'
+		| 'unknown-recipient';
+	groupId: string;
+	groupName: string;
+	uid: string | null;
+	userName: string | null;
+	count: number;
+	inOwnGroupList: boolean | null;
+}
+
+export interface MigrationReport {
+	createdAt: Date | null;
+	mode: 'dry-run' | 'write' | 'write-overwrite';
+	stats: Record<string, number>;
+	groups: {
+		groupId: string;
+		name: string;
+		members: number;
+		households: number;
+		wishes: number;
+		gifts: number;
+	}[];
+	issues: MigrationIssue[];
+}
+
+export async function loadMigrationReport(): Promise<MigrationReport | null> {
+	const snap = await getDoc(doc(db, 'admin', 'migration-report'));
+	if (!snap.exists()) return null;
+	const data = snap.data();
+	const createdAt = data.createdAt as { toDate?: () => Date } | undefined;
+	return {
+		...(data as Omit<MigrationReport, 'createdAt'>),
+		createdAt: createdAt?.toDate?.() ?? null
+	};
+}

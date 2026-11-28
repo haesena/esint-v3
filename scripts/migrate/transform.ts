@@ -23,6 +23,8 @@ export interface V2Data {
 interface V2User {
 	displayName?: string;
 	photoUrl?: string;
+	/** The user's own index of groups (v2 showed a group if it was listed here). */
+	groups?: Record<string, unknown>;
 }
 
 interface V2Group {
@@ -116,12 +118,45 @@ export interface ClaimDoc {
 	wishId: string;
 }
 
+export type IssueKind =
+	| 'empty-group'
+	| 'missing-list'
+	| 'hidden-wishes'
+	| 'non-member-list'
+	| 'non-member-gifts'
+	| 'unknown-recipient';
+
+/** A data problem with names, for the private report (`admin/migration-report`). */
+export interface MigrationIssue {
+	kind: IssueKind;
+	groupId: string;
+	groupName: string;
+	uid: string | null;
+	userName: string | null;
+	/** Number of wishes or gifts involved. */
+	count: number;
+	/** Whether the group is still in the user's own v2 group list (v2 then showed the group). */
+	inOwnGroupList: boolean | null;
+}
+
+export interface GroupSummary {
+	groupId: string;
+	name: string;
+	members: number;
+	households: number;
+	wishes: number;
+	gifts: number;
+}
+
 export interface MigrationPlan {
 	/** Firestore path → document data, in write order (parents first). */
 	docs: Array<{ path: string; data: object }>;
 	stats: Record<string, number>;
 	/** Data problems found in v2. Only ids, never names (logs may be visible on GitHub). */
 	warnings: string[];
+	/** The same problems with names: only for the private report, never for logs. */
+	issues: MigrationIssue[];
+	groups: GroupSummary[];
 }
 
 // ---------- helpers ----------
@@ -149,6 +184,10 @@ const entries = <T>(o: Record<string, T | undefined> | undefined): Array<[string
 export function transformV2(v2: V2Data): MigrationPlan {
 	const docs: MigrationPlan['docs'] = [];
 	const warnings: string[] = [];
+	const issues: MigrationIssue[] = [];
+	const groups: GroupSummary[] = [];
+	const userName = (uid: string) => text(v2.users?.[uid]?.displayName, 50) || null;
+	const inOwnGroupList = (uid: string, gid: string) => v2.users?.[uid]?.groups?.[gid] != null;
 	const stats: Record<string, number> = {
 		groups: 0,
 		members: 0,
@@ -161,11 +200,33 @@ export function transformV2(v2: V2Data): MigrationPlan {
 	};
 
 	for (const [gid, group] of entries(v2.groups)) {
+		const groupName = text(group.name, 100) || 'Groep zonder naam';
+		const issue = (kind: IssueKind, warning: string, uid: string | null = null, count = 0) => {
+			warnings.push(`group ${gid}: ${warning}`);
+			issues.push({
+				kind,
+				groupId: gid,
+				groupName,
+				uid,
+				userName: uid ? userName(uid) : null,
+				count,
+				inOwnGroupList: uid ? inOwnGroupList(uid, gid) : null
+			});
+		};
 		const memberRoles = entries(group.users);
 		if (memberRoles.length === 0) {
-			warnings.push(`group ${gid}: has no members, skipped`);
+			issue('empty-group', 'has no members, skipped');
 			continue;
 		}
+		const summary: GroupSummary = {
+			groupId: gid,
+			name: groupName,
+			members: memberRoles.length,
+			households: 0,
+			wishes: 0,
+			gifts: 0
+		};
+		groups.push(summary);
 		const memberIds = new Set(memberRoles.map(([uid]) => uid));
 		const lists = v2.wishlists?.[gid] ?? {};
 
@@ -177,7 +238,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 				householdOf.set(uid, ref);
 			} else {
 				if (ref)
-					warnings.push(`group ${gid}: member ${uid} points to missing list ${ref}, own household`);
+					issue('missing-list', `member ${uid} points to missing list ${ref}, own household`, uid);
 				householdOf.set(uid, uid);
 			}
 		}
@@ -195,7 +256,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 		docs.push({
 			path: `groups/${gid}`,
 			data: {
-				name: text(group.name, 100) || 'Groep zonder naam',
+				name: groupName,
 				description: text(group.description, 500),
 				accounts: {},
 				legacy: true
@@ -231,6 +292,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 				} satisfies HouseholdDoc
 			});
 			stats.households++;
+			summary.households++;
 			if (ids.length > 1) stats.sharedHouseholds++;
 
 			const list = lists[hid];
@@ -246,6 +308,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 					} satisfies WishDoc
 				});
 				stats.wishes++;
+				summary.wishes++;
 				for (const [hEntryId, h] of entries(list?.wishHistory?.[wid])) {
 					docs.push({
 						path: `groups/${gid}/households/${hid}/wishes/${wid}/history/${hEntryId}`,
@@ -261,15 +324,23 @@ export function transformV2(v2: V2Data): MigrationPlan {
 			}
 		}
 
-		// Wishes left behind on lists of people who joined someone else's list were not visible in v2.
 		for (const [uid, list] of entries(lists)) {
-			if (householdOf.get(uid) !== uid && entries(list.wishes).length > 0) {
-				warnings.push(
-					`group ${gid}: ${entries(list.wishes).length} hidden wish(es) on joined list of ${uid} not migrated`
-				);
-			}
+			const wishCount = entries(list.wishes).length;
 			if (!memberIds.has(uid)) {
-				warnings.push(`group ${gid}: wishlist of non-member ${uid} not migrated`);
+				issue(
+					'non-member-list',
+					`wishlist of non-member ${uid} (${wishCount} wishes) not migrated`,
+					uid,
+					wishCount
+				);
+			} else if (householdOf.get(uid) !== uid && wishCount > 0) {
+				// Wishes left behind when this member joined someone else's list: not visible in v2.
+				issue(
+					'hidden-wishes',
+					`${wishCount} hidden wish(es) on joined list of ${uid} not migrated`,
+					uid,
+					wishCount
+				);
 			}
 		}
 
@@ -284,15 +355,19 @@ export function transformV2(v2: V2Data): MigrationPlan {
 		for (const [buyer, gifts] of entries(giftsOfGroup)) {
 			const buyerHousehold = householdOf.get(buyer);
 			if (!buyerHousehold) {
-				warnings.push(
-					`group ${gid}: ${entries(gifts).length} gift(s) of non-member ${buyer} not migrated`
-				);
+				const n = entries(gifts).length;
+				issue('non-member-gifts', `${n} gift(s) of non-member ${buyer} not migrated`, buyer, n);
 				continue;
 			}
 			for (const [giftId, gift] of entries(gifts)) {
 				const recipient = gift.user ? householdOf.get(gift.user) : undefined;
 				if (!recipient) {
-					warnings.push(`group ${gid}: gift ${giftId} has unknown recipient, not migrated`);
+					issue(
+						'unknown-recipient',
+						`gift ${giftId} has unknown recipient, not migrated`,
+						gift.user ?? null,
+						1
+					);
 					continue;
 				}
 				const wishId = gift.wish && !gift.deletedByUser ? gift.wish : null;
@@ -309,6 +384,7 @@ export function transformV2(v2: V2Data): MigrationPlan {
 					} satisfies GiftDoc
 				});
 				stats.gifts++;
+				summary.gifts++;
 			}
 		}
 
@@ -326,5 +402,5 @@ export function transformV2(v2: V2Data): MigrationPlan {
 		}
 	}
 
-	return { docs, stats, warnings };
+	return { docs, stats, warnings, issues, groups };
 }

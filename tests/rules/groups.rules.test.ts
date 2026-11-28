@@ -200,3 +200,17 @@ describe('superadmin', () => {
 		await assertFails(getDocs(collectionGroup(fake, 'members')));
 	});
 });
+
+describe('admin/migration-report', () => {
+	beforeEach(() =>
+		env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), 'admin/migration-report'), { issues: [] })
+		)
+	);
+
+	it('is readable by the superadmin only and writable by nobody in the app', async () => {
+		await assertSucceeds(getDoc(doc(superadmin(), 'admin/migration-report')));
+		await assertFails(getDoc(doc(as('uMama'), 'admin/migration-report')));
+		await assertFails(setDoc(doc(superadmin(), 'admin/migration-report'), { issues: [] }));
+	});
+});
