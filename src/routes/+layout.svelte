@@ -6,7 +6,6 @@
 	import Avatar from '#lib/Avatar.svelte';
 	import { isPublicPath, safeRedirect } from '#lib/redirect.js';
 	import { session } from '#lib/session.svelte.js';
-	import type { PathnameWithSearchOrHash } from '$app/types';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -26,10 +25,9 @@
 				{ replaceState: true }
 			);
 		} else if (session.user && publicPage) {
-			const target = safeRedirect(
-				page.url.searchParams.get('redirect')
-			) as PathnameWithSearchOrHash;
-			void goto(resolve(target), { replaceState: true });
+			// Same-site path validated by safeRedirect(); the app has no base path.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(safeRedirect(page.url.searchParams.get('redirect')), { replaceState: true });
 		}
 	});
 </script>

@@ -41,3 +41,7 @@ Deploys run in GitHub Actions (`.github/workflows/ci.yml`):
 Requires the repository secret `FIREBASE_SERVICE_ACCOUNT` (JSON key of a service account with Firebase Hosting Admin, Firebase Rules Admin and Service Account User).
 
 Manual deploy (needs `firebase login`): `npm run build && npx firebase-tools deploy --only hosting,firestore:rules`
+
+## Admin tasks & v2 migration
+
+GitHub → **Actions → Admin tasks → Run workflow**: `set-superadmin`, `remove-superadmin`, `migrate-dry-run`, `migrate-write`. Details in [docs §12](docs/TECHNICAL_DOCUMENTATION.md#12-migration-from-esint-v2-implemented).

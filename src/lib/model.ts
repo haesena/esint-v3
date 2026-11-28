@@ -1,0 +1,61 @@
+// Shapes of the Firestore documents (see docs §11–12 and scripts/migrate/transform.ts).
+
+export interface Group {
+	id: string;
+	name: string;
+	description: string;
+	accounts: Record<string, string>;
+	legacy?: boolean;
+}
+
+export interface Member {
+	id: string;
+	groupId: string;
+	displayName: string;
+	photoUrl: string | null;
+	role: 'admin' | 'member';
+	householdId: string;
+	uid: string | null;
+	legacyUid?: string;
+}
+
+export interface Household {
+	id: string;
+	name: string;
+	listName: string;
+	memberIds: string[];
+}
+
+export interface Wish {
+	id: string;
+	name: string;
+	url: string | null;
+	urlTitle: string | null;
+	createdBy: string;
+}
+
+export interface WishVersion {
+	id: string;
+	name: string;
+	url: string | null;
+	urlTitle: string | null;
+	changedAt: string | null;
+}
+
+export interface Gift {
+	id: string;
+	buyerHouseholdId: string;
+	recipientHouseholdId: string;
+	wishId: string | null;
+	name: string;
+	manual: boolean;
+	deletedByOwner: boolean;
+}
+
+export interface Account {
+	uid: string;
+	displayName: string;
+	photoUrl: string | null;
+}
+
+export const ARCHIVE_EVENT_ID = 'v2-archive';

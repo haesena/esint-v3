@@ -524,3 +524,62 @@ Security rules check membership with `request.auth.uid in get(/households/$(hid)
 - ~~Couple draws/receives as one unit?~~ **Decided: yes, household is the unit (11.2a).**
 - Should the per-wish `forMemberId` be mandatory, or is one mixed household list fine?
 - Budget per household or per person in a household (e.g. €15 per person ⇒ €30 for a couple)?
+
+---
+
+## 12. Migration from eSint v2 (implemented)
+
+**Decision (Nov 2026):** people and login accounts are separate. Everything in a group refers to a **member**; a member can be linked to a login account (`uid`) or not (yet). The v2 data is migrated into members without an account; a **superadmin** then links each v2 person to the account they log in with in v3. No Firebase Auth import is needed, and people can log in however they like (Google or e-mail).
+
+### Firestore structure (v3)
+
+```
+users/{uid}                                  displayName, photoUrl, createdAt, updatedAt
+users/{uid}/private/account                  email (readable by the user and the superadmin only)
+groups/{gid}                                 name, description, accounts { uid: memberId }, legacy
+groups/{gid}/members/{mid}                   displayName, photoUrl, role (admin|member), householdId,
+                                             uid (linked account or null), legacyUid (v2 uid)
+groups/{gid}/households/{hid}                name, listName, memberIds[]
+groups/{gid}/households/{hid}/wishes/{wid}   name, url, urlTitle, createdBy (memberId)
+  .../wishes/{wid}/history/{id}              name, url, urlTitle, changedAt
+groups/{gid}/events/{eid}                    title, status, legacy
+groups/{gid}/events/{eid}/gifts/{id}         buyerHouseholdId, recipientHouseholdId, wishId, name, manual, deletedByOwner
+groups/{gid}/events/{eid}/claims/{wishId}    recipientHouseholdId, wishId
+```
+
+`groups/{gid}.accounts` is the index the security rules use to answer "is this account a member, and which member?".
+
+### v2 → v3 mapping (`scripts/migrate/transform.ts`)
+
+| v2 (Realtime Database)                                             | v3                                                                         | ID        |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- | --------- |
+| `groups/{gid}`                                                     | `groups/{gid}`                                                             | same      |
+| `groups/{gid}/users {uid: creator\|invite}`                        | `members/{uid}` with role admin\|member, `uid: null`, `legacyUid`          | v2 uid    |
+| `users/{uid}` (name, photo)                                        | copied onto each member (relative default image dropped)                   | –         |
+| `wishlists/{gid}/{owner}` + co-owners (`referenceId`/`sharedWith`) | one **household** (owner first)                                            | owner uid |
+| people without a shared list                                       | household of one                                                           | their uid |
+| `wishes/{wid}` (`linkURL`, `linkTitle`, `userId`)                  | `households/{hid}/wishes/{wid}` (`url` normalised to http(s), `createdBy`) | same      |
+| `wishHistory/{wid}/{id}`                                           | `wishes/{wid}/history/{id}`                                                | same      |
+| `gifts/{gid}/{buyer}/{id}`                                         | `events/v2-archive/gifts/{id}`, owned by the buyer's **household**         | same      |
+| `takenFlag/{gid}/{owner}/{wid}`                                    | `events/v2-archive/claims/{wid}` (only for wishes that still exist)        | wish id   |
+| `invites`, `notifications`, `fcmTokens`, `subscriptions`           | not migrated                                                               | –         |
+
+Data problems are reported as warnings with ids only (hidden wishes on joined lists, lists or gifts of people who left a group, gifts with an unknown recipient).
+
+### Running it
+
+All from GitHub → **Actions → Admin tasks → Run workflow** (works on a phone):
+
+1. `set-superadmin` with your e-mail (log in to v3 once first; log out and in again afterwards).
+2. `migrate-dry-run`: reads v2 and shows counts + warnings in the run summary. Writes nothing.
+3. `migrate-write`: writes all documents that don't exist yet. Re-running is safe: existing documents are skipped (`--overwrite` only via the script).
+4. In the app: **Beheer: v2-leden koppelen** — link each v2 person to an account. One person in several groups is linked everywhere at once. Linking can be undone.
+
+Secrets: `FIREBASE_ADMIN_SERVICE_ACCOUNT` (project esint-4cc67, roles _Firebase Authentication Admin_ + _Cloud Datastore User_) and `V2_SERVICE_ACCOUNT` (project esint-v2, role _Firebase Realtime Database Viewer_). Locally the same scripts run against the emulators (`--from-json <export.json>`).
+
+### Privacy
+
+- The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.
+- Claims ("taken") are never readable by the household the wish belongs to — also not by the partner.
+- Gifts are readable only by the buying household (both partners).
+- Workflow output contains counts and ids only, no names or wishes.

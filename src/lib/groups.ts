@@ -1,0 +1,145 @@
+import {
+	collection,
+	collectionGroup,
+	doc,
+	onSnapshot,
+	query,
+	where,
+	type DocumentData,
+	type QueryDocumentSnapshot,
+	type Unsubscribe
+} from 'firebase/firestore';
+import { db } from './firebase';
+import type { Gift, Group, Household, Member, Wish, WishVersion } from './model';
+
+type OnError = (message: string) => void;
+
+const withId = <T>(snap: QueryDocumentSnapshot<DocumentData>) =>
+	({ id: snap.id, ...snap.data() }) as T;
+
+const toMember = (snap: QueryDocumentSnapshot<DocumentData>): Member => ({
+	...(snap.data() as Omit<Member, 'id' | 'groupId'>),
+	id: snap.id,
+	groupId: snap.ref.parent.parent?.id ?? ''
+});
+
+function report(onError: OnError | undefined, what: string) {
+	return (err: unknown) => {
+		console.error(`Could not load ${what}`, err);
+		onError?.(`${what[0].toUpperCase()}${what.slice(1)} kon niet geladen worden.`);
+	};
+}
+
+/** All memberships linked to this account, across groups. */
+export function watchMyMemberships(
+	uid: string,
+	next: (m: Member[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	const q = query(collectionGroup(db, 'members'), where('uid', '==', uid));
+	return onSnapshot(q, (s) => next(s.docs.map(toMember)), report(onError, 'je groepen'));
+}
+
+export function watchGroup(
+	gid: string,
+	next: (g: Group | null) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		doc(db, 'groups', gid),
+		(s) => next(s.exists() ? ({ id: s.id, ...s.data() } as Group) : null),
+		report(onError, 'de groep')
+	);
+}
+
+export function watchMembers(
+	gid: string,
+	next: (m: Member[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'members'),
+		(s) => next(s.docs.map(toMember)),
+		report(onError, 'de leden')
+	);
+}
+
+export function watchHouseholds(
+	gid: string,
+	next: (h: Household[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'households'),
+		(s) => next(s.docs.map((d) => withId<Household>(d))),
+		report(onError, 'de huishoudens')
+	);
+}
+
+export function watchWishes(
+	gid: string,
+	hid: string,
+	next: (w: Wish[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'households', hid, 'wishes'),
+		(s) => next(s.docs.map((d) => withId<Wish>(d)).sort((a, b) => a.name.localeCompare(b.name))),
+		report(onError, 'de wensen')
+	);
+}
+
+export function watchHistory(
+	gid: string,
+	hid: string,
+	wid: string,
+	next: (v: WishVersion[]) => void
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'households', hid, 'wishes', wid, 'history'),
+		(s) =>
+			next(
+				s.docs
+					.map((d) => withId<WishVersion>(d))
+					.sort((a, b) => (b.changedAt ?? '').localeCompare(a.changedAt ?? ''))
+			)
+	);
+}
+
+/** Wish ids that are taken in this event. Only allowed for households that are not yours. */
+export function watchClaims(
+	gid: string,
+	eventId: string,
+	hid: string,
+	next: (wishIds: Set<string>) => void,
+	onError?: OnError
+): Unsubscribe {
+	const q = query(
+		collection(db, 'groups', gid, 'events', eventId, 'claims'),
+		where('recipientHouseholdId', '==', hid)
+	);
+	return onSnapshot(
+		q,
+		(s) => next(new Set(s.docs.map((d) => String(d.data().wishId)))),
+		report(onError, 'de genomen wensen')
+	);
+}
+
+/** Gifts bought by your household in this event (shared between partners). */
+export function watchOurGifts(
+	gid: string,
+	eventId: string,
+	myHousehold: string,
+	next: (g: Gift[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	const q = query(
+		collection(db, 'groups', gid, 'events', eventId, 'gifts'),
+		where('buyerHouseholdId', '==', myHousehold)
+	);
+	return onSnapshot(
+		q,
+		(s) => next(s.docs.map((d) => withId<Gift>(d)).sort((a, b) => a.name.localeCompare(b.name))),
+		report(onError, 'jullie cadeaus')
+	);
+}

@@ -9,6 +9,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Set only via scripts/set-superadmin.ts (Admin SDK), never from the app.
+    function isSuper() {
+      return signedIn() && request.auth.token.superadmin == true;
+    }
+
+    function groupData(gid) {
+      return get(/databases/$(database)/documents/groups/$(gid)).data;
+    }
+
+    // Linked accounts are listed in groups/{gid}.accounts as { uid: memberId }.
+    function isMember(gid) {
+      return signedIn() && request.auth.uid in groupData(gid).accounts;
+    }
+
+    function myHousehold(gid) {
+      return get(/databases/$(database)/documents/groups/$(gid)/members/$(groupData(gid).accounts[request.auth.uid])).data.householdId;
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
     function validName(name) {
       return name is string && name.trim().size() > 0 && name.size() <= 50;
     }
@@ -37,6 +59,61 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if false;
+
+      // E-mail address, only for the user and the superadmin (to recognise accounts when linking).
+      match /private/account {
+        allow read: if signedIn() && (request.auth.uid == uid || isSuper());
+        allow write: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['email'])
+          && request.resource.data.email == request.auth.token.email;
+      }
+    }
+
+    // ---------- Groups (structure: docs §11–12) ----------
+    // For now groups are created by the v2 migration (Admin SDK). The superadmin can only
+    // link/unlink accounts; editing comes with the groups feature. The superadmin does NOT get
+    // access to wishes, gifts or claims: no spoilers, not even for admins.
+    match /groups/{gid} {
+      allow read: if isMember(gid) || isSuper();
+      allow update: if isSuper() && onlyChanges(['accounts']);
+
+      match /members/{mid} {
+        allow read: if isMember(gid) || isSuper();
+        allow update: if isSuper() && onlyChanges(['uid'])
+          && (request.resource.data.uid == null || request.resource.data.uid is string);
+      }
+
+      match /households/{hid} {
+        allow read: if isMember(gid);
+
+        match /wishes/{wid} {
+          allow read: if isMember(gid);
+
+          match /history/{entry} {
+            allow read: if isMember(gid);
+          }
+        }
+      }
+
+      match /events/{eid} {
+        allow read: if isMember(gid);
+
+        // Gifts are private to the buying household (both partners see them).
+        match /gifts/{giftId} {
+          allow read: if isMember(gid) && resource.data.buyerHouseholdId == myHousehold(gid);
+        }
+
+        // "Taken" markers: visible to everyone except the household whose wish it is.
+        match /claims/{claimId} {
+          allow read: if isMember(gid) && resource.data.recipientHouseholdId != myHousehold(gid);
+        }
+      }
+    }
+
+    // "Which groups am I in?" (collection-group query on members where uid == me),
+    // and the superadmin's list of members to link.
+    match /{path=**}/members/{mid} {
+      allow read: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid);
     }
   }
 }
