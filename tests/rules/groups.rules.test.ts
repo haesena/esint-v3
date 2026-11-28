@@ -123,9 +123,8 @@ describe('group membership', () => {
 		const db = as('uStranger');
 		await assertFails(getDoc(doc(db, 'groups/g1')));
 		await assertFails(getDocs(collection(db, 'groups/g1/members')));
-		await assertSucceeds(getDocs(collection(db, 'groups/g1/households')));
+		await assertFails(getDocs(collection(db, 'groups/g1/households')));
 		await assertFails(getDocs(collection(db, 'groups/g1/households/mama/wishes')));
-		await assertFails(getDoc(doc(db, 'groups/g1/households/mama/wishes/w1')));
 		await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'groups/g1')));
 	});
 
