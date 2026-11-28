@@ -1,19 +1,22 @@
 <script lang="ts">
 	import Icon from '#lib/Icon.svelte';
-	import { t } from '#lib/i18n/index.svelte.js';
+	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
-	import { countdown, nextPakjesavond } from '#lib/countdown.js';
-	import { countOurGifts, countWishes, watchGroup, watchMyMemberships } from '#lib/groups.js';
+	import { countdown, isTheEvening } from '#lib/countdown.js';
+	import {
+		countOurGifts,
+		countWishes,
+		watchEvent,
+		watchGroup,
+		watchMyMemberships
+	} from '#lib/groups.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
-	import type { Group, Member } from '#lib/model.js';
+	import type { Group, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
-	// Placeholder: the date will come from the active group's event (docs §11.4).
-	const target = nextPakjesavond();
 	let now = $state(new Date());
-	const left = $derived(countdown(target, now));
 
 	let memberships = $state<Member[] | null>(null);
 	let error = $state('');
@@ -66,6 +69,26 @@
 			.catch((e: unknown) => console.error('Could not count gifts', e));
 	});
 
+	// Countdown to pakjesavond of the active group (set by its admins under Beheer).
+	let sintEvent = $state<SintEvent | null>(null);
+	$effect(() => {
+		const gid = active?.groupId;
+		const eventId = activeGroup?.id === gid ? activeGroup?.currentEventId : undefined;
+		sintEvent = null;
+		if (!gid || !eventId) return;
+		return watchEvent(gid, eventId, (e) => (sintEvent = e));
+	});
+	const target = $derived(sintEvent?.celebrationAt ?? null);
+	const left = $derived(target ? countdown(target, now) : null);
+	const longDate = (d: Date) =>
+		formatDate(d, {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+			hour: '2-digit',
+			minute: '2-digit'
+		});
+
 	onMount(() => {
 		const timer = setInterval(() => (now = new Date()), 30_000);
 		return () => clearInterval(timer);
@@ -76,18 +99,32 @@
 
 <h1>{t('home.greeting', { name: session.name })}</h1>
 
-<div class="card countdown">
-	{#if left.passed}
-		<p>{t('home.itsTheEvening')}</p>
-	{:else}
-		<p class="numbers">
-			<span><strong>{left.days}</strong> {left.days === 1 ? t('home.day') : t('home.days')}</span>
-			<span><strong>{left.hours}</strong> {t('home.hours')}</span>
-			<span><strong>{left.minutes}</strong> {t('home.minutes')}</span>
-		</p>
-		<p class="info">{t('home.untilTheEvening')}</p>
-	{/if}
-</div>
+{#if active && sintEvent}
+	<div class="card countdown">
+		{#if !target || !left}
+			<p>{t('event.noDate')}</p>
+			{#if active.role === 'admin'}
+				<p>
+					<a href={resolve('/groups/[gid]/manage', { gid: active.groupId })}>
+						{t('event.setDate')}
+					</a>
+				</p>
+			{/if}
+		{:else if isTheEvening(target, now)}
+			<p class="evening">{t('home.itsTheEvening')}</p>
+		{:else if left.passed}
+			<p class="info">{t('event.was', { date: longDate(target) })}</p>
+		{:else}
+			<p class="numbers">
+				<span><strong>{left.days}</strong> {left.days === 1 ? t('home.day') : t('home.days')}</span>
+				<span><strong>{left.hours}</strong> {t('home.hours')}</span>
+				<span><strong>{left.minutes}</strong> {t('home.minutes')}</span>
+			</p>
+			<p class="info">{t('home.untilTheEvening')}</p>
+			<p class="info small">{longDate(target)}</p>
+		{/if}
+	</div>
+{/if}
 
 {#if error}
 	<p class="error">{error}</p>
@@ -224,6 +261,14 @@
 	}
 	.countdown {
 		text-align: center;
+	}
+	.countdown p {
+		margin: 0.25rem 0;
+	}
+	.evening {
+		font-size: 1.3rem;
+		font-weight: 700;
+		color: var(--red);
 	}
 	.numbers {
 		display: flex;

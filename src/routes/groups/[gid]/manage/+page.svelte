@@ -6,7 +6,9 @@
 	import { page } from '$app/state';
 	import Avatar from '#lib/Avatar.svelte';
 	import ShareLink from '#lib/ShareLink.svelte';
-	import { watchGroup, watchMembers } from '#lib/groups.js';
+	import { setCelebration, watchEvent, watchGroup, watchMembers } from '#lib/groups.js';
+	import { ensureCurrentEvent } from '#lib/gifts.js';
+	import { defaultPakjesavond, fromLocalInput, toLocalInput } from '#lib/countdown.js';
 	import {
 		INVITE_DAYS,
 		createInvite,
@@ -16,7 +18,7 @@
 		watchInvites,
 		type Invite
 	} from '#lib/membership.js';
-	import type { Group, Member } from '#lib/model.js';
+	import type { Group, Member, SintEvent } from '#lib/model.js';
 	import { me, session } from '#lib/session.svelte.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -50,6 +52,57 @@
 			(e) => (error = e)
 		);
 	});
+
+	// --- date of pakjesavond ---
+	const eventId = $derived(group?.currentEventId ?? null);
+	let sintEvent = $state<SintEvent | null>(null);
+	let when = $state('');
+	let whenEdited = false;
+	let dateBusy = $state(false);
+	let dateSaved = $state(false);
+
+	$effect(() => {
+		if (isAdmin && group && !eventId) {
+			ensureCurrentEvent(gid).catch((e: unknown) => console.error('No current event', e));
+		}
+	});
+	$effect(() => {
+		if (!eventId) return;
+		return watchEvent(
+			gid,
+			eventId,
+			(e) => (sintEvent = e),
+			(e) => (error = e)
+		);
+	});
+	$effect(() => {
+		if (sintEvent && !whenEdited) {
+			when = toLocalInput(sintEvent.celebrationAt ?? defaultPakjesavond());
+		}
+	});
+
+	async function saveDate(at: Date | null) {
+		if (!eventId) return;
+		dateBusy = true;
+		dateSaved = false;
+		error = '';
+		try {
+			await setCelebration(gid, eventId, at);
+			whenEdited = false;
+			dateSaved = true;
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
+		} finally {
+			dateBusy = false;
+		}
+	}
+
+	function submitDate(event: SubmitEvent) {
+		event.preventDefault();
+		const at = fromLocalInput(when);
+		if (at) void saveDate(at);
+	}
 
 	// --- group details ---
 	let name = $state('');
@@ -209,6 +262,45 @@
 		{/each}
 	</ul>
 
+	<h2>{t('event.title')}</h2>
+	<form class="card stack" onsubmit={submitDate}>
+		<p class="small">
+			{sintEvent && !sintEvent.celebrationAt ? t('event.noDate') + ' ' : ''}{t('event.explain')}
+		</p>
+		<label>
+			{t('event.dateLabel')}
+			<input
+				type="datetime-local"
+				required
+				bind:value={when}
+				oninput={() => {
+					whenEdited = true;
+					dateSaved = false;
+				}}
+			/>
+		</label>
+		<div class="buttons">
+			{#if sintEvent?.celebrationAt}
+				<IconButton
+					variant="secondary"
+					icon="trash"
+					label={t('event.clear')}
+					disabled={dateBusy}
+					onclick={() => saveDate(null)}
+				/>
+			{/if}
+			<IconButton
+				type="submit"
+				variant="primary"
+				icon="check"
+				label={t('common.save')}
+				disabled={dateBusy || !eventId}
+				aria-busy={dateBusy}
+			/>
+		</div>
+		{#if dateSaved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
+	</form>
+
 	<h2>{t('group.title')}</h2>
 	<form class="card stack" onsubmit={save}>
 		<label>
@@ -257,5 +349,10 @@
 	}
 	p {
 		margin: 0;
+	}
+	.buttons {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
 	}
 </style>

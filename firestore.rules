@@ -242,8 +242,12 @@ service cloud.firestore {
           return /databases/$(database)/documents/groups/$(gid)/events/$(eid)/claims/$(id);
         }
 
-        // Created by the ensureCurrentEvent Cloud Function.
+        // Created by the ensureCurrentEvent Cloud Function. Admins of the group set the date of
+        // pakjesavond (null = not known yet); the start page counts down to it.
         allow read: if isMember(gid);
+        allow update: if isAdmin(gid) && onlyChanges(['celebrationAt'])
+          && (request.resource.data.celebrationAt == null
+            || request.resource.data.celebrationAt is timestamp);
 
         // Gifts are private to the buying household (both partners see them).
         // A gift for a wish has the wish id as document id and goes together with a claim.

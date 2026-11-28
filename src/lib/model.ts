@@ -54,6 +54,14 @@ export interface WishVersion {
 	changedAt: string | null;
 }
 
+/** The group's Sinterklaas evening (one per group). */
+export interface SintEvent {
+	id: string;
+	title: string;
+	/** Date and time of pakjesavond; null = not set yet. */
+	celebrationAt: Date | null;
+}
+
 export interface Gift {
 	id: string;
 	buyerHouseholdId: string;

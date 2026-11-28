@@ -138,6 +138,7 @@ export const fr: Record<MessageKey, string> = {
 	'list.unchanged': 'Pas modifié.',
 	'list.until': 'jusqu’au {date} :',
 	'load.claims': 'Les souhaits pris n’ont pas pu être chargés.',
+	'load.event': 'La soirée de la Saint-Nicolas n’a pas pu être chargée.',
 	'load.gifts': 'Vos cadeaux n’ont pas pu être chargés.',
 	'load.group': 'Le groupe n’a pas pu être chargé.',
 	'load.groups': 'Tes groupes n’ont pas pu être chargés.',
@@ -280,6 +281,15 @@ export const fr: Record<MessageKey, string> = {
 	'gift.name': 'Cadeau',
 	'gift.for': 'Pour',
 	'gift.chooseRecipient': 'Pour qui…',
+	'event.clear': 'Effacer la date',
+	'event.dateLabel': 'Date et heure',
+	'event.explain':
+		'Tout le monde dans le groupe voit le compte à rebours jusqu’à cette date sur la page d’accueil.',
+	'event.noDate': 'Pas encore de date pour la soirée de la Saint-Nicolas.',
+	'event.on': 'Saint-Nicolas : {date}',
+	'event.setDate': 'Choisir une date',
+	'event.title': 'Soirée de la Saint-Nicolas',
+	'event.was': 'La soirée de la Saint-Nicolas a eu lieu le {date}.',
 	'gift.add': 'Ajouter',
 	'gift.none':
 		'Pas encore de cadeaux cette année. Choisis quelque chose sur les listes des autres, ou ajoute toi-même un cadeau.',

@@ -174,3 +174,27 @@ describe('gifts added by hand', () => {
 		await assertFails(updateDoc(doc(as('uAnna'), `${E}/gifts/w1`), { name: 'Iets anders' }));
 	});
 });
+
+describe('date of pakjesavond', () => {
+	const makeAnnaAdmin = () =>
+		env.withSecurityRulesDisabled((ctx) =>
+			updateDoc(doc(ctx.firestore(), 'groups/g1/members/anna'), { role: 'admin' })
+		);
+
+	it('can be set and cleared by an admin of the group', async () => {
+		await makeAnnaAdmin();
+		await assertSucceeds(
+			updateDoc(doc(as('uAnna'), E), { celebrationAt: new Date(2026, 11, 5, 19, 0) })
+		);
+		await assertSucceeds(updateDoc(doc(as('uAnna'), E), { celebrationAt: null }));
+	});
+
+	it('cannot be changed by other members, or be something else than a date', async () => {
+		await assertFails(
+			updateDoc(doc(as('uLies'), E), { celebrationAt: new Date(2026, 11, 5, 19, 0) })
+		);
+		await makeAnnaAdmin();
+		await assertFails(updateDoc(doc(as('uAnna'), E), { celebrationAt: 'vrijdag' }));
+		await assertFails(updateDoc(doc(as('uAnna'), E), { status: 'archived' }));
+	});
+});
