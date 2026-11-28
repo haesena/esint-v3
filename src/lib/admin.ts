@@ -1,3 +1,4 @@
+import { t } from './i18n/index.svelte';
 import {
 	collection,
 	collectionGroup,
@@ -86,7 +87,7 @@ export async function linkPerson(
 	for (const m of person.members) {
 		const current = groupAccounts.get(m.groupId)?.[uid];
 		if (current && current !== m.id) {
-			throw new Error('Dit account is in een van de groepen al aan iemand anders gekoppeld.');
+			throw new Error(t('admin.alreadyLinked'));
 		}
 	}
 	const batch = writeBatch(db);

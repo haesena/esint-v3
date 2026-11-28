@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import '../app.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -9,6 +10,11 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Keep <html lang> in sync with the chosen language (screen readers, hyphenation).
+	$effect(() => {
+		document.documentElement.lang = i18n.locale;
+	});
 
 	const publicPage = $derived(isPublicPath(page.url.pathname));
 	// Render only when the login state matches the page, so private pages never flash.
@@ -35,7 +41,7 @@
 {#if session.user}
 	<header>
 		<a class="brand" href={resolve('/')}>eSint</a>
-		<a class="me" href={resolve('/profile')} aria-label="Mijn profiel">
+		<a class="me" href={resolve('/profile')} aria-label={t('nav.profile')}>
 			<Avatar name={session.name} photoUrl={session.profile?.photoUrl ?? session.user.photoURL} />
 		</a>
 	</header>
@@ -45,7 +51,7 @@
 	{#if canRender}
 		{@render children()}
 	{:else}
-		<p class="loading" aria-live="polite">Laden…</p>
+		<p class="loading" aria-live="polite">{t('common.loading')}</p>
 	{/if}
 </main>
 

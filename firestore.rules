@@ -75,9 +75,10 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      // Only name and photo may change; createdAt is fixed.
+      // Only name, photo and language may change; createdAt is fixed.
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoUrl', 'language', 'updatedAt'])
+        && (!('language' in request.resource.data) || request.resource.data.language in ['nl', 'en', 'de', 'fr'])
         && validName(request.resource.data.displayName)
         && validPhoto(request.resource.data.photoUrl)
         && request.resource.data.updatedAt == request.time;

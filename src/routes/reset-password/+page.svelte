@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { resetPassword } from '#lib/auth.js';
@@ -24,30 +25,29 @@
 	}
 </script>
 
-<svelte:head><title>Wachtwoord vergeten · eSint</title></svelte:head>
+<svelte:head><title>{t('reset.title')} · eSint</title></svelte:head>
 
-<h1>Wachtwoord vergeten</h1>
+<h1>{t('reset.title')}</h1>
 
 {#if sent}
 	<div class="card stack">
 		<p>
-			Als er een account bestaat voor <strong>{email}</strong>, krijg je zo een e-mail met een link
-			om een nieuw wachtwoord te kiezen. Kijk ook even in je spam.
+			{t('reset.sent', { email })}
 		</p>
 		<a class="button" href={resolve(`/login?${page.url.searchParams.toString()}`)}>
-			Terug naar aanmelden
+			{t('reset.back')}
 		</a>
 	</div>
 {:else}
 	<form class="card stack" onsubmit={submit}>
 		<label>
-			E-mailadres
+			{t('auth.email')}
 			<input type="email" autocomplete="email" required bind:value={email} />
 		</label>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		<button type="submit" disabled={busy}>{busy ? 'Bezig…' : 'Stuur me een link'}</button>
+		<button type="submit" disabled={busy}>{busy ? t('common.busy') : t('reset.submit')}</button>
 		<p class="info">
-			<a href={resolve(`/login?${page.url.searchParams.toString()}`)}>Terug naar aanmelden</a>
+			<a href={resolve(`/login?${page.url.searchParams.toString()}`)}>{t('reset.back')}</a>
 		</p>
 	</form>
 {/if}

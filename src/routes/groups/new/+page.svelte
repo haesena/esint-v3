@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createGroup } from '#lib/membership.js';
@@ -20,31 +21,32 @@
 			await goto(resolve('/groups/[gid]/manage', { gid }));
 		} catch (e) {
 			console.error(e);
-			error = 'De groep kon niet aangemaakt worden. Probeer opnieuw.';
+			error = t('newGroup.failed');
 			busy = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Nieuwe groep · eSint</title></svelte:head>
+<svelte:head><title>{t('home.newGroup')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ Start</a></p>
-<h1>Nieuwe groep</h1>
+<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
+<h1>{t('home.newGroup')}</h1>
 
 <form class="card stack" onsubmit={submit}>
 	<label>
-		Naam
-		<input required maxlength="60" placeholder="Familie Sinterklaas 2026" bind:value={name} />
+		{t('group.name')}
+		<input required maxlength="60" placeholder={t('newGroup.placeholder')} bind:value={name} />
 	</label>
 	<label>
-		Beschrijving (optioneel)
+		{t('newGroup.description')}
 		<input maxlength="500" bind:value={description} />
 	</label>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
-	<button type="submit" disabled={busy}>{busy ? 'Aanmaken…' : 'Groep aanmaken'}</button>
+	<button type="submit" disabled={busy}>
+		{busy ? t('newGroup.creating') : t('newGroup.create')}
+	</button>
 	<p class="info small">
-		Je wordt beheerder van de groep en krijgt je eigen verlanglijst. Daarna kun je mensen
-		uitnodigen.
+		{t('newGroup.explain')}
 	</p>
 </form>
 

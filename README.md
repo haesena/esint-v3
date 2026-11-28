@@ -42,6 +42,10 @@ Requires the repository secret `FIREBASE_SERVICE_ACCOUNT` (JSON key of a service
 
 Manual deploy (needs `firebase login`): `npm run build && npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes`
 
+## Languages
+
+The app is available in Dutch, English, German and French. Texts live in `src/lib/i18n/` (`nl.ts` is the source); use `t('key')` in components. Add a key to `nl.ts` first. TypeScript then lists the other languages until they have it too, and `npm test` checks that the placeholders match.
+
 ## Admin tasks & v2 migration
 
 GitHub → **Actions → Admin tasks → Run workflow**: `set-superadmin`, `remove-superadmin`, `migrate-dry-run`, `migrate-write`. Details in [docs §12](docs/TECHNICAL_DOCUMENTATION.md#12-migration-from-esint-v2-implemented).

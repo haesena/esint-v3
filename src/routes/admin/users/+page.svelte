@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
 	import Avatar from '#lib/Avatar.svelte';
@@ -15,7 +16,7 @@
 			.then((o) => (accounts = o.accounts))
 			.catch((e: unknown) => {
 				console.error(e);
-				error = 'Gebruikers konden niet geladen worden.';
+				error = t('admin.usersLoadFailed');
 			});
 	});
 
@@ -26,21 +27,23 @@
 	);
 </script>
 
-<svelte:head><title>Gebruikers · Beheer · eSint</title></svelte:head>
+<svelte:head><title>{t('admin.users')} · {t('home.admin')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/admin')}>‹ Beheer</a></p>
-<h1>Gebruikers</h1>
+<p><a href={resolve('/admin')}>‹ {t('home.admin')}</a></p>
+<h1>{t('admin.users')}</h1>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
 	{#if accounts === null}
-		<p class="info">Laden…</p>
+		<p class="info">{t('common.loading')}</p>
 	{:else}
 		<label>
-			Zoeken
-			<input type="search" placeholder="Naam of e-mail" bind:value={filter} />
+			{t('admin.search')}
+			<input type="search" placeholder={t('admin.searchPlaceholder')} bind:value={filter} />
 		</label>
-		<p class="info small">{shown.length} van {accounts.length} accounts</p>
+		<p class="info small">
+			{t('admin.accountsShown', { shown: shown.length, total: accounts.length })}
+		</p>
 		<ul class="list">
 			{#each shown as a (a.uid)}
 				<li class="card row">
@@ -49,14 +52,14 @@
 						<strong>{a.displayName}</strong>
 						{#if a.email}<p class="info small">{a.email}</p>{/if}
 						{#if a.memberships.length === 0}
-							<p class="small warn">Nog niet gekoppeld aan een groep</p>
+							<p class="small warn">{t('admin.noGroupYet')}</p>
 						{:else}
 							<ul class="groups">
 								{#each a.memberships as m (m.groupId)}
 									<li class="small">
 										<a href={resolve('/admin/groups/[gid]', { gid: m.groupId })}>{m.groupName}</a>
 										{#if m.memberName !== a.displayName}
-											<span class="info">als {m.memberName}</span>
+											<span class="info">{t('admin.asMember', { name: m.memberName })}</span>
 										{/if}
 									</li>
 								{/each}

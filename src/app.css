@@ -134,3 +134,12 @@ button.secondary,
 	font-weight: 700;
 	color: var(--red-dark);
 }
+
+select {
+	font: inherit;
+	color: var(--text);
+	padding: 0.65rem 0.8rem;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: #fff;
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
@@ -33,30 +34,29 @@
 
 <svelte:head><title>eSint</title></svelte:head>
 
-<h1>Dag {session.name}!</h1>
+<h1>{t('home.greeting', { name: session.name })}</h1>
 
 <div class="card countdown">
 	{#if left.passed}
-		<p>Het is pakjesavond!</p>
+		<p>{t('home.itsTheEvening')}</p>
 	{:else}
 		<p class="numbers">
-			<span><strong>{left.days}</strong> dagen</span>
-			<span><strong>{left.hours}</strong> uur</span>
-			<span><strong>{left.minutes}</strong> min</span>
+			<span><strong>{left.days}</strong> {left.days === 1 ? t('home.day') : t('home.days')}</span>
+			<span><strong>{left.hours}</strong> {t('home.hours')}</span>
+			<span><strong>{left.minutes}</strong> {t('home.minutes')}</span>
 		</p>
-		<p class="info">tot pakjesavond</p>
+		<p class="info">{t('home.untilTheEvening')}</p>
 	{/if}
 </div>
 
-<h2>Mijn groepen</h2>
+<h2>{t('home.myGroups')}</h2>
 {#if error}
 	<p class="error">{error}</p>
 {:else if memberships === null}
-	<p class="info">Laden…</p>
+	<p class="info">{t('common.loading')}</p>
 {:else if memberships.length === 0}
 	<p class="card info">
-		Je bent nog niet aan een groep gekoppeld. Open de uitnodigingslink die je kreeg, of maak zelf
-		een nieuwe groep.
+		{t('home.noGroups')}
 	</p>
 {:else}
 	<ul class="list">
@@ -71,10 +71,10 @@
 	</ul>
 {/if}
 
-<p><a class="button secondary" href={resolve('/groups/new')}>+ Nieuwe groep</a></p>
+<p><a class="button secondary" href={resolve('/groups/new')}>+ {t('home.newGroup')}</a></p>
 
 {#if session.isSuper}
-	<p><a class="button secondary" href={resolve('/admin')}>Beheer</a></p>
+	<p><a class="button secondary" href={resolve('/admin')}>{t('home.admin')}</a></p>
 {/if}
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
@@ -46,27 +47,27 @@
 	);
 </script>
 
-<svelte:head><title>Onze cadeaus · eSint</title></svelte:head>
+<svelte:head><title>{t('gifts.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/groups/[gid]', { gid })}>‹ Groep</a></p>
-<h1>Onze cadeaus</h1>
-<p class="info">Archief uit eSint v2. Alleen jullie huishouden ziet deze lijst.</p>
+<p><a href={resolve('/groups/[gid]', { gid })}>‹ {t('group.title')}</a></p>
+<h1>{t('gifts.title')}</h1>
+<p class="info">{t('gifts.archiveExplain')}</p>
 
 {#if error}
 	<p class="error">{error}</p>
 {:else if gifts === null}
-	<p class="info">Laden…</p>
+	<p class="info">{t('common.loading')}</p>
 {:else if gifts.length === 0}
-	<p class="card info">Geen cadeaus in het archief.</p>
+	<p class="card info">{t('gifts.empty')}</p>
 {:else}
 	{#each grouped as [recipient, list] (recipient)}
-		<h2>Voor {householdName(recipient)}</h2>
+		<h2>{t('gifts.for', { name: householdName(recipient) })}</h2>
 		<ul class="card list">
 			{#each list ?? [] as g (g.id)}
 				<li>
 					{g.name}
-					{#if g.manual}<span class="info small"> (zelf toegevoegd)</span>{/if}
-					{#if g.deletedByOwner}<span class="info small"> (wens later verwijderd)</span>{/if}
+					{#if g.manual}<span class="info small"> ({t('gifts.manual')})</span>{/if}
+					{#if g.deletedByOwner}<span class="info small"> ({t('gifts.deleted')})</span>{/if}
 				</li>
 			{/each}
 		</ul>

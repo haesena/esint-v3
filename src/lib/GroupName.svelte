@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { watchGroup } from './groups';
 
 	let { gid }: { gid: string } = $props();
@@ -6,8 +7,8 @@
 	$effect(() =>
 		watchGroup(
 			gid,
-			(g) => (name = g?.name ?? 'Onbekende groep'),
-			() => (name = 'Groep')
+			(g) => (name = g?.name ?? t('group.unknown')),
+			() => (name = t('group.title'))
 		)
 	);
 </script>

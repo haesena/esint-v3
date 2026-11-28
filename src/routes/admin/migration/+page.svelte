@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatDate, t, type MessageKey } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
 	import { loadMigrationReport, type MigrationIssue, type MigrationReport } from '#lib/admin.js';
@@ -13,38 +14,38 @@
 			.then((r) => (report = r))
 			.catch((e: unknown) => {
 				console.error(e);
-				error = 'Rapport kon niet geladen worden.';
+				error = t('migration.loadFailed');
 			});
 	});
 
-	const STAT_LABELS: Record<string, string> = {
-		groups: 'Groepen',
-		members: 'Leden',
-		households: 'Huishoudens',
-		sharedHouseholds: 'waarvan koppels',
-		wishes: 'Wensen',
-		historyEntries: 'Oude versies van wensen',
-		gifts: 'Cadeaus',
-		claims: '"Genomen"-markeringen',
-		documents: 'Documenten',
-		alreadyInV3: 'Al in v3'
+	const STAT_LABELS: Record<string, MessageKey> = {
+		groups: 'migration.stat.groups',
+		members: 'migration.stat.members',
+		households: 'migration.stat.households',
+		sharedHouseholds: 'migration.stat.sharedHouseholds',
+		wishes: 'migration.stat.wishes',
+		historyEntries: 'migration.stat.historyEntries',
+		gifts: 'migration.stat.gifts',
+		claims: 'migration.stat.claims',
+		documents: 'migration.stat.documents',
+		alreadyInV3: 'migration.stat.alreadyInV3'
 	};
 
 	function describe(i: MigrationIssue): string {
-		const who = i.userName ?? (i.uid ? `onbekend account (${i.uid.slice(0, 6)}…)` : '');
+		const who = i.userName ?? (i.uid ? `${t('admin.unknownAccount')} (${i.uid.slice(0, 6)}…)` : '');
 		switch (i.kind) {
 			case 'empty-group':
-				return 'Groep zonder leden: wordt overgeslagen.';
+				return t('migration.issue.emptyGroup');
 			case 'non-member-list':
-				return `${who} staat niet in de ledenlijst, maar heeft een verlanglijst met ${i.count} wens(en). Wordt niet overgezet.`;
+				return t('migration.issue.nonMemberList', { who, count: i.count });
 			case 'non-member-gifts':
-				return `${who} staat niet in de ledenlijst, maar heeft ${i.count} cadeau(s) genomen. Wordt niet overgezet.`;
+				return t('migration.issue.nonMemberGifts', { who, count: i.count });
 			case 'missing-list':
-				return `${who} deelde een lijst die niet (meer) bestaat. Krijgt een eigen huishouden.`;
+				return t('migration.issue.missingList', { who });
 			case 'hidden-wishes':
-				return `${who} heeft ${i.count} oude wens(en) op de eigen lijst van vóór het delen. Die waren in v2 al onzichtbaar en worden niet overgezet.`;
+				return t('migration.issue.hiddenWishes', { who, count: i.count });
 			case 'unknown-recipient':
-				return `Een cadeau voor ${who || 'een onbekend persoon'}, die geen lid is. Wordt niet overgezet.`;
+				return t('migration.issue.unknownRecipient', { who: who || t('migration.unknownPerson') });
 		}
 	}
 
@@ -54,36 +55,36 @@
 		)
 	);
 	const fmt = (d: Date | null) =>
-		d ? d.toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' }) : '?';
+		d ? formatDate(d, { dateStyle: 'medium', timeStyle: 'short' }) : '?';
 </script>
 
-<svelte:head><title>Migratie · Beheer · eSint</title></svelte:head>
+<svelte:head><title>{t('admin.migration')} · {t('home.admin')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/admin')}>‹ Beheer</a></p>
-<h1>Migratie v2</h1>
+<p><a href={resolve('/admin')}>‹ {t('home.admin')}</a></p>
+<h1>{t('migration.title')}</h1>
 
 <AdminGuard>
 	{#if error}
 		<p class="error">{error}</p>
 	{:else if report === undefined}
-		<p class="info">Laden…</p>
+		<p class="info">{t('common.loading')}</p>
 	{:else if report === null}
 		<p class="card info">
-			Nog geen rapport. Start op GitHub de actie <strong>Admin tasks → migrate-dry-run</strong>.
+			{t('migration.noReport')}
 		</p>
 	{:else}
 		<p class="info">
-			Laatste run: {fmt(report.createdAt)} ·
-			{report.mode === 'dry-run' ? 'proefrun (niets overgezet)' : 'echte migratie'}
+			{t('migration.lastRun', { date: fmt(report.createdAt) })} ·
+			{report.mode === 'dry-run' ? t('migration.dryRun') : t('migration.realRun')}
 		</p>
 
-		<h2>Aantallen</h2>
+		<h2>{t('migration.counts')}</h2>
 		<div class="card">
 			<table>
 				<tbody>
 					{#each Object.entries(report.stats) as [key, value] (key)}
 						<tr>
-							<td>{STAT_LABELS[key] ?? key}</td>
+							<td>{key in STAT_LABELS ? t(STAT_LABELS[key]) : key}</td>
 							<td class="num">{value}</td>
 						</tr>
 					{/each}
@@ -91,9 +92,9 @@
 			</table>
 		</div>
 
-		<h2>Aandachtspunten ({report.issues.length})</h2>
+		<h2>{t('migration.issues', { count: report.issues.length })}</h2>
 		{#if report.issues.length === 0}
-			<p class="info">Geen.</p>
+			<p class="info">{t('common.none')}</p>
 		{/if}
 		{#each byGroup as [groupName, list] (groupName)}
 			<h3>{groupName}</h3>
@@ -103,9 +104,7 @@
 						<p>{describe(i)}</p>
 						{#if i.inOwnGroupList !== null && (i.kind === 'non-member-list' || i.kind === 'non-member-gifts')}
 							<p class="small" class:yes={i.inOwnGroupList}>
-								{i.inOwnGroupList
-									? 'De groep stond nog in de eigen groepenlijst van deze persoon: in v2 zag die persoon de groep nog.'
-									: 'De groep stond niet meer in de eigen groepenlijst: deze persoon had de groep verlaten.'}
+								{i.inOwnGroupList ? t('migration.inOwnList') : t('migration.notInOwnList')}
 							</p>
 						{/if}
 					</li>
@@ -113,14 +112,15 @@
 			</ul>
 		{/each}
 
-		<h2>Groepen ({report.groups.length})</h2>
+		<h2>{t('migration.groupsCount', { count: report.groups.length })}</h2>
 		<div class="card">
 			<table>
 				<thead>
 					<tr>
-						<th>Groep</th><th class="num">Leden</th><th class="num">Wensen</th><th class="num">
-							Cadeaus
-						</th>
+						<th>{t('group.title')}</th>
+						<th class="num">{t('migration.stat.members')}</th>
+						<th class="num">{t('migration.stat.wishes')}</th>
+						<th class="num">{t('migration.stat.gifts')}</th>
 					</tr>
 				</thead>
 				<tbody>

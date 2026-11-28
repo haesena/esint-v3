@@ -1,3 +1,4 @@
+import { isLocale, type Locale } from './i18n/index.svelte';
 import type { User } from 'firebase/auth';
 import {
 	doc,
@@ -14,6 +15,8 @@ import { db } from './firebase';
 export interface Profile {
 	displayName: string;
 	photoUrl: string | null;
+	/** Preferred app language; null = follow the device. */
+	language: Locale | null;
 }
 
 export const MAX_NAME_LENGTH = 50;
@@ -62,6 +65,10 @@ export function setInitialName(uid: string, displayName: string) {
 	);
 }
 
+export function updateLanguage(uid: string, language: Locale) {
+	return updateDoc(userDoc(uid), { language, updatedAt: serverTimestamp() });
+}
+
 export function updateDisplayName(uid: string, displayName: string) {
 	return updateDoc(userDoc(uid), { displayName, updatedAt: serverTimestamp() });
 }
@@ -73,7 +80,8 @@ export function watchProfile(uid: string, onChange: (p: Profile | null) => void)
 			data
 				? {
 						displayName: String(data.displayName ?? ''),
-						photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : null
+						photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : null,
+						language: isLocale(data.language) ? data.language : null
 					}
 				: null
 		);

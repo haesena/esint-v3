@@ -1,3 +1,4 @@
+import { i18n, setLocale, t } from './i18n/index.svelte';
 import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
 import type { Unsubscribe } from 'firebase/firestore';
 import { auth } from './firebase';
@@ -51,11 +52,15 @@ onAuthStateChanged(auth, (user) => {
 		ensureProfile(user)
 			.then(() => {
 				if (session.user?.uid !== user.uid) return;
-				stopProfile = watchProfile(user.uid, (p) => (session.profile = p));
+				stopProfile = watchProfile(user.uid, (p) => {
+					session.profile = p;
+					// A language chosen on another device follows the account.
+					if (p?.language && p.language !== i18n.locale) setLocale(p.language);
+				});
 			})
 			.catch((err: unknown) => {
 				console.error('Could not load profile', err);
-				session.profileError = 'Je profiel kon niet geladen worden. Probeer later opnieuw.';
+				session.profileError = t('profile.loadFailed');
 			});
 	}
 });

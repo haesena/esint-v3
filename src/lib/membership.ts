@@ -1,3 +1,4 @@
+import { t } from './i18n/index.svelte';
 import {
 	Timestamp,
 	collection,
@@ -130,7 +131,7 @@ export function watchInvites(
 			),
 		(err) => {
 			console.error('Could not load invites', err);
-			onError?.('Uitnodigingen konden niet geladen worden.');
+			onError?.(t('load.invites'));
 		}
 	);
 }
@@ -165,7 +166,7 @@ export async function joinWithInvite(invite: Invite, me: Me): Promise<void> {
 
 /** Become the (unlinked) member a claim link was made for. */
 export async function claimWithInvite(invite: Invite, uid: string): Promise<void> {
-	if (!invite.memberId) throw new Error('Dit is geen persoonlijke link.');
+	if (!invite.memberId) throw new Error(t('invite.notPersonal'));
 	const groupRef = doc(db, 'groups', invite.groupId);
 	const batch = writeBatch(db);
 	batch.update(doc(groupRef, 'members', invite.memberId), {
