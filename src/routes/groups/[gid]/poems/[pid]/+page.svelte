@@ -6,10 +6,21 @@
 	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import PoemReader from '#lib/PoemReader.svelte';
-	import { formatDate, t } from '#lib/i18n/index.svelte.js';
+	import { formatDate, i18n, t } from '#lib/i18n/index.svelte.js';
+	import { FunctionsError } from 'firebase/functions';
 	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
 	import type { Group, Household, Member, Poem } from '#lib/model.js';
-	import { createPoem, deletePoem, savePoem, watchPoem, type PoemFields } from '#lib/poems.js';
+	import {
+		askHint,
+		createPoem,
+		deletePoem,
+		lastWordBefore,
+		savePoem,
+		stanzaAt,
+		watchPoem,
+		type HintKind,
+		type PoemFields
+	} from '#lib/poems.js';
 	import { session } from '#lib/session.svelte.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -134,6 +145,51 @@
 			: ''
 	);
 	let reading = $state(false);
+
+	// --- rhyme helper: clues when you're stuck, never whole lines ---
+	let helping = $state(false);
+	let cursor = 0;
+	let hintWord = $state('');
+	let hintBusy = $state<HintKind | null>(null);
+	let hint = $state<{ kind: HintKind; items: string[] } | null>(null);
+	let hintsLeft = $state<number | null>(null);
+	let hintError = $state('');
+
+	const trackCursor = (e: Event) =>
+		(cursor = (e.currentTarget as HTMLTextAreaElement).selectionStart ?? fields.text.length);
+
+	function toggleHelp() {
+		helping = !helping;
+		if (helping) hintWord = lastWordBefore(fields.text, cursor || fields.text.length);
+	}
+
+	async function getHint(kind: HintKind) {
+		hintBusy = kind;
+		hintError = '';
+		try {
+			const r = await askHint({
+				groupId: gid,
+				kind,
+				word: hintWord,
+				stanza: stanzaAt(fields.text, cursor || fields.text.length),
+				forWhom: fields.forWhom.trim() || recipientName,
+				lang: i18n.locale
+			});
+			hint = { kind, items: r.suggestions };
+			hintsLeft = r.remaining;
+		} catch (e) {
+			console.error(e);
+			const code = e instanceof FunctionsError ? e.message : '';
+			hintError =
+				code === 'hint-limit'
+					? t('hints.limit')
+					: code === 'hints-unavailable'
+						? t('hints.unavailable')
+						: t('hints.failed');
+		} finally {
+			hintBusy = null;
+		}
+	}
 </script>
 
 <svelte:head><title>{fields.title || t('poems.title')} · eSint</title></svelte:head>
@@ -155,6 +211,12 @@
 	<div class="title-row">
 		<h1>{pid === 'new' ? t('poems.new') : t('poems.edit')}</h1>
 		<span class="tools">
+			<IconButton
+				icon="bulb"
+				label={t('hints.open')}
+				aria-expanded={helping}
+				onclick={toggleHelp}
+			/>
 			<IconButton
 				icon="book"
 				label={t('poems.read')}
@@ -195,8 +257,73 @@
 				maxlength="20000"
 				placeholder={t('poems.textPlaceholder')}
 				bind:value={fields.text}
-				oninput={changed}></textarea>
+				oninput={(e) => {
+					trackCursor(e);
+					changed();
+				}}
+				onclick={trackCursor}
+				onkeyup={trackCursor}></textarea>
 		</label>
+		{#if helping}
+			<div class="help" role="region" aria-label={t('hints.title')}>
+				<strong class="help-title"><Icon name="bulb" size={18} /> {t('hints.title')}</strong>
+				<p class="info small">{t('hints.explain')}</p>
+				<div class="rhyme-row">
+					<input
+						aria-label={t('hints.rhymeWord')}
+						placeholder={t('hints.rhymeWord')}
+						maxlength="40"
+						bind:value={hintWord}
+					/>
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={!hintWord.trim() || hintBusy !== null}
+						onclick={() => getHint('rhymes')}
+					>
+						{t('hints.rhymes')}
+					</button>
+				</div>
+				<div class="hint-buttons">
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={hintBusy !== null}
+						onclick={() => getHint('nudge')}
+					>
+						{t('hints.nudge')}
+					</button>
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={hintBusy !== null}
+						onclick={() => getHint('start')}
+					>
+						{t('hints.start')}
+					</button>
+				</div>
+				{#if hintBusy}
+					<p class="info small">{t('hints.thinking')}</p>
+				{:else if hintError}
+					<p class="error small">{hintError}</p>
+				{:else if hint}
+					{#if hint.items.length === 0}
+						<p class="info small">{t('hints.none')}</p>
+					{:else if hint.kind === 'rhymes'}
+						<ul class="chips">
+							{#each hint.items as item (item)}<li>{item}</li>{/each}
+						</ul>
+					{:else}
+						<ul class="ideas">
+							{#each hint.items as item (item)}<li>{item}</li>{/each}
+						</ul>
+					{/if}
+				{/if}
+				{#if hintsLeft !== null}
+					<p class="info small">{t('hints.left', { count: hintsLeft })}</p>
+				{/if}
+			</div>
+		{/if}
 		<label class="check">
 			<input
 				type="checkbox"
@@ -265,6 +392,56 @@
 		resize: vertical;
 		background: var(--bg);
 		color: var(--text);
+	}
+	.help {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 0.75rem;
+		border: 1px dashed var(--border);
+		border-radius: 10px;
+		background: var(--bg);
+	}
+	.help-title {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--red);
+	}
+	.rhyme-row,
+	.hint-buttons {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.rhyme-row input {
+		flex: 1;
+		min-width: 8rem;
+	}
+	.small-button {
+		padding: 0.45rem 0.9rem;
+		font-size: 0.9rem;
+	}
+	.chips {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.chips li {
+		background: var(--border);
+		border-radius: 999px;
+		padding: 0.15rem 0.65rem;
+		font-family: Georgia, 'Times New Roman', serif;
+	}
+	.ideas {
+		margin: 0;
+		padding-left: 1.2rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
 	}
 	.check {
 		display: flex;

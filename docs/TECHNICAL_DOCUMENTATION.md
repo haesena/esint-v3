@@ -637,6 +637,12 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - **Publishing:** from the date of pakjesavond, callable `publishPoems` (called when someone opens the poems page) copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Poems no longer ready are removed again.
 - Later: photo of the surprise, archive across years/groups, rhyme helper.
 
+### Rhyme helper (implemented)
+
+- In the poem editor (light bulb): **Rijmwoorden** for a word (default: the last word before the cursor), **Een duwtje** (1–3 ideas, never a line), **Begin van een zin** (max. 4 words, the writers finish the line). Clues only; the prompt forbids whole lines and `postProcess` enforces the limits.
+- Callable `poemHint` (functions/src/hints.ts) → Claude Haiku 5.5 (`claude-haiku-5-5`, structured output `{ suggestions: string[] }`, thinking off). Sends only the stanza around the cursor and "for whom". Limit: 30 hints per household per day (`groups/{gid}/hintUsage/{hid}-{date}`, functions only).
+- API key: GitHub secret `ANTHROPIC_API_KEY` → _Admin tasks → set-anthropic-key_ stores it in Secret Manager (`ANTHROPIC_API_KEY`, bound to the function via `defineSecret`). The deploy service account needs _Secret Manager Admin_; the Secret Manager API must be enabled.
+
 ### Notifications (implemented)
 
 - Web Push via Firebase Cloud Messaging, per device: _Profiel → Meldingen op dit toestel_. Turning it on asks the browser for permission, subscribes through the app's own service worker (VAPID key `PUBLIC_FIREBASE_VAPID_KEY`, public) and stores `users/{uid}/devices/{sha256(token)} { token, updatedAt }` (rules: only the user). The token is refreshed on app start; signing out removes the device.
