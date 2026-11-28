@@ -11,7 +11,12 @@
 	import ShareLink from '#lib/ShareLink.svelte';
 	import WishForm from '#lib/WishForm.svelte';
 	import { addWish, deleteWish, updateWish, type WishInput } from '#lib/wishes.js';
-	import { createHouseholdInvite, householdErrorMessage, leaveHousehold } from '#lib/households.js';
+	import {
+		createHouseholdInvite,
+		householdErrorMessage,
+		leaveHousehold,
+		renameList
+	} from '#lib/households.js';
 	import { inviteUrl } from '#lib/membership.js';
 	import { ensureCurrentEvent, takeWish, untakeWish } from '#lib/gifts.js';
 	import {
@@ -220,6 +225,25 @@
 	let editing = $state<string | null>(null);
 	let editError = $state('');
 
+	// --- rename the list ---
+	let renaming = $state(false);
+	let newListName = $state('');
+	function startRename() {
+		newListName = household?.listName ?? '';
+		renaming = true;
+	}
+	async function saveListName(event: SubmitEvent) {
+		event.preventDefault();
+		if (!newListName.trim()) return;
+		try {
+			await renameList(gid, hid, newListName);
+			renaming = false;
+		} catch (e) {
+			console.error(e);
+			editError = t('common.saveFailed');
+		}
+	}
+
 	async function saveNew(input: WishInput) {
 		if (!me) return;
 		await addWish(gid, hid, me.id, input);
@@ -257,17 +281,35 @@
 </p>
 
 {#if household}
-	<div class="title-row">
-		<h1>{household.listName}</h1>
-		{#if ours && me && !adding}
+	{#if renaming}
+		<form class="rename" onsubmit={saveListName}>
+			<input required maxlength="100" aria-label={t('list.name')} bind:value={newListName} />
+			<IconButton type="submit" variant="primary" icon="check" label={t('common.save')} />
 			<IconButton
-				icon="plus"
-				variant="primary"
-				label={t('wish.add')}
-				onclick={() => (adding = true)}
+				variant="secondary"
+				icon="x"
+				label={t('common.cancel')}
+				onclick={() => (renaming = false)}
 			/>
-		{/if}
-	</div>
+		</form>
+	{:else}
+		<div class="title-row">
+			<h1>{household.listName}</h1>
+			{#if ours && me}
+				<span class="title-tools">
+					<IconButton icon="pencil" label={t('list.rename')} onclick={startRename} />
+					{#if !adding}
+						<IconButton
+							icon="plus"
+							variant="primary"
+							label={t('wish.add')}
+							onclick={() => (adding = true)}
+						/>
+					{/if}
+				</span>
+			{/if}
+		</div>
+	{/if}
 	<p class="who">
 		<MemberAvatars members={listMembers} /> <span class="info">{household.name}</span>
 	</p>
@@ -438,6 +480,23 @@
 		flex-direction: column;
 		gap: 0.25rem;
 		word-break: break-word;
+	}
+	.rename {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0.75rem 0;
+	}
+	.rename input {
+		flex: 1;
+		min-width: 0;
+		font-size: 1.2rem;
+		font-weight: 700;
+	}
+	.title-tools {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
 	}
 	.title-row {
 		display: flex;

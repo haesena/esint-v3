@@ -13,7 +13,7 @@ interface WishData {
 	preview?: unknown;
 }
 
-const changed = (a: WishData, b: WishData) =>
+export const changed = (a: WishData, b: WishData) =>
 	a.name !== b.name ||
 	(a.url ?? null) !== (b.url ?? null) ||
 	(a.urlTitle ?? null) !== (b.urlTitle ?? null);

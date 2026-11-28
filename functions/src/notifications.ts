@@ -1,6 +1,7 @@
 /**
- * Push notification when someone adds a wish: to everyone in the group except the household whose
- * list it is, on every device they turned notifications on for (users/{uid}/devices).
+ * Push notifications, on every device a user turned them on for (users/{uid}/devices):
+ * - a new wish: to everyone in the group except the household whose list it is;
+ * - a taken wish changed or deleted: to the household buying it.
  */
 import type { DocumentReference, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -68,6 +69,22 @@ export async function notifyNewWish(
 		)
 	];
 
+	return sendToUsers(db, send, uids, (lang) => ({
+		title: TEXT[lang](listName),
+		body: (typeof wish.name === 'string' ? wish.name : '').slice(0, 200),
+		url: `/groups/${path.gid}/households/${path.hid}`,
+		// One notification per list: new wishes replace the previous one.
+		tag: `wish-${path.gid}-${path.hid}`
+	}));
+}
+
+/** Send one message (built per language) to every device of these users; drop dead tokens. */
+async function sendToUsers(
+	db: Firestore,
+	send: Sender,
+	uids: string[],
+	build: (lang: Lang) => PushMessage['data']
+): Promise<{ sent: number; removed: number }> {
 	const messages: PushMessage[] = [];
 	const refs: DocumentReference[] = [];
 	for (const uid of uids) {
@@ -80,16 +97,7 @@ export async function notifyNewWish(
 		for (const device of devices.docs) {
 			const token: unknown = device.data().token;
 			if (typeof token !== 'string' || !token) continue;
-			messages.push({
-				token,
-				data: {
-					title: TEXT[lang](listName),
-					body: (typeof wish.name === 'string' ? wish.name : '').slice(0, 200),
-					url: `/groups/${path.gid}/households/${path.hid}`,
-					// One notification per list: new wishes replace the previous one.
-					tag: `wish-${path.gid}-${path.hid}`
-				}
-			});
+			messages.push({ token, data: build(lang) });
 			refs.push(device.ref);
 		}
 	}
@@ -102,6 +110,72 @@ export async function notifyNewWish(
 	});
 	await Promise.all(dead.map((r) => r.delete()));
 	const sent = errors.filter((e) => !e).length;
-	logger.info('Wish notification', { recipients: uids.length, sent, removed: dead.length });
+	logger.info('Notification', { recipients: uids.length, sent, removed: dead.length });
 	return { sent, removed: dead.length };
+}
+
+const CHANGED: Record<Lang, (list: string) => string> = {
+	nl: (list) => `Wens aangepast op ${list}`,
+	en: (list) => `Wish changed on ${list}`,
+	de: (list) => `Wunsch geändert auf ${list}`,
+	fr: (list) => `Souhait modifié sur ${list}`
+};
+const DELETED: Record<Lang, (list: string) => string> = {
+	nl: (list) => `Wens verwijderd van ${list}`,
+	en: (list) => `Wish removed from ${list}`,
+	de: (list) => `Wunsch entfernt von ${list}`,
+	fr: (list) => `Souhait supprimé de ${list}`
+};
+const YOU_BUY: Record<Lang, string> = {
+	nl: 'jullie kopen dit',
+	en: 'you’re buying this',
+	de: 'ihr kauft das',
+	fr: 'vous l’achetez'
+};
+
+/**
+ * A wish someone already took was changed or deleted: tell the buying household (they may
+ * already have bought it). Gift id = wish id, in any event of the group.
+ */
+export async function notifyBuyers(
+	db: Firestore,
+	send: Sender,
+	path: { gid: string; hid: string; wid: string },
+	kind: 'changed' | 'deleted',
+	wishName: string
+): Promise<{ sent: number; removed: number }> {
+	const groupRef = db.doc(`groups/${path.gid}`);
+	const events = await groupRef.collection('events').get();
+	const buyers = new Set<string>();
+	for (const e of events.docs) {
+		const gift = await e.ref.collection('gifts').doc(path.wid).get();
+		const g = gift.data();
+		if (g?.recipientHouseholdId === path.hid && typeof g.buyerHouseholdId === 'string') {
+			buyers.add(g.buyerHouseholdId);
+		}
+	}
+	if (buyers.size === 0) return { sent: 0, removed: 0 };
+
+	const [household, members] = await Promise.all([
+		groupRef.collection('households').doc(path.hid).get(),
+		groupRef.collection('members').get()
+	]);
+	const listName = String(household.data()?.listName ?? household.data()?.name ?? '');
+	const uids = [
+		...new Set(
+			members.docs
+				.map((m) => m.data())
+				.filter((m) => typeof m.uid === 'string' && m.uid && buyers.has(String(m.householdId)))
+				.map((m) => m.uid as string)
+		)
+	];
+	return sendToUsers(db, send, uids, (lang) => ({
+		title: (kind === 'changed' ? CHANGED : DELETED)[lang](listName),
+		body: `${wishName.slice(0, 200)} (${YOU_BUY[lang]})`,
+		url:
+			kind === 'changed'
+				? `/groups/${path.gid}/households/${path.hid}`
+				: `/groups/${path.gid}/gifts`,
+		tag: `gift-${path.gid}-${path.wid}`
+	}));
 }

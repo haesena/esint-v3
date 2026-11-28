@@ -1,5 +1,6 @@
 import { FunctionsError, httpsCallable } from 'firebase/functions';
-import { functions } from './firebase';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db, functions } from './firebase';
 import { t, type MessageKey } from './i18n/index.svelte';
 
 /** Calls to the household Cloud Functions (functions/src/households.ts). */
@@ -10,7 +11,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	'household-not-found': 'household.error.gone',
 	'not-a-member': 'household.error.notMember',
 	'not-in-your-household': 'household.error.notYours',
-	'last-member': 'household.error.lastMember'
+	'last-member': 'household.error.lastMember',
+	'group-not-found': 'group.notFound'
 };
 
 /** User-facing message for a failed household call, in the current language. */
@@ -44,6 +46,19 @@ export async function joinHousehold(
 ): Promise<JoinResult> {
 	const call = httpsCallable<object, JoinResult>(functions, 'joinHousehold');
 	return (await call({ inviteId, profile })).data;
+}
+
+/** Rename your (shared) list. */
+export function renameList(groupId: string, householdId: string, listName: string) {
+	return updateDoc(doc(db, 'groups', groupId, 'households', householdId), {
+		listName: listName.trim().slice(0, 100)
+	});
+}
+
+/** Leave the group (Cloud Function `leaveGroup`, functions/src/groups.ts). */
+export async function leaveGroup(groupId: string) {
+	const call = httpsCallable<object, { status: 'left' | 'deleted' }>(functions, 'leaveGroup');
+	return (await call({ groupId })).data;
 }
 
 /** Leave your shared list (no memberId) or remove someone from it. */
