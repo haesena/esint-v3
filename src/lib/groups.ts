@@ -5,6 +5,8 @@ import {
 	doc,
 	getCountFromServer,
 	onSnapshot,
+	Timestamp,
+	updateDoc,
 	query,
 	where,
 	type DocumentData,
@@ -12,7 +14,7 @@ import {
 	type Unsubscribe
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Gift, Group, Household, Member, Wish, WishVersion } from './model';
+import type { Gift, Group, Household, Member, SintEvent, Wish, WishVersion } from './model';
 
 type OnError = (message: string) => void;
 
@@ -32,7 +34,8 @@ type LoadKey =
 	| 'load.households'
 	| 'load.wishes'
 	| 'load.claims'
-	| 'load.gifts';
+	| 'load.gifts'
+	| 'load.event';
 
 function report(onError: OnError | undefined, what: LoadKey) {
 	return (err: unknown) => {
@@ -157,6 +160,34 @@ export async function wishesWithHistory(
 		})
 	);
 	return new Set(counts.filter(([, n]) => n > 0).map(([wid]) => wid));
+}
+
+export function watchEvent(
+	gid: string,
+	eventId: string,
+	next: (e: SintEvent | null) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		doc(db, 'groups', gid, 'events', eventId),
+		(s) => {
+			const data = s.data();
+			const at = data?.celebrationAt as Timestamp | null | undefined;
+			next(
+				data
+					? { id: s.id, title: String(data.title ?? ''), celebrationAt: at ? at.toDate() : null }
+					: null
+			);
+		},
+		report(onError, 'load.event')
+	);
+}
+
+/** Admins: set the date of pakjesavond (null = not known yet). */
+export function setCelebration(gid: string, eventId: string, at: Date | null) {
+	return updateDoc(doc(db, 'groups', gid, 'events', eventId), {
+		celebrationAt: at ? Timestamp.fromDate(at) : null
+	});
 }
 
 /** Number of wishes on a list (count query: one read per 1000 wishes). */

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import Icon from '#lib/Icon.svelte';
-	import { t } from '#lib/i18n/index.svelte.js';
+	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
-	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
-	import type { Group, Household, Member } from '#lib/model.js';
+	import { watchEvent, watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
+	import type { Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 	import { setActiveGroup } from '#lib/profile.js';
 
@@ -38,6 +38,26 @@
 	);
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
+
+	let sintEvent = $state<SintEvent | null>(null);
+	$effect(() => {
+		const eventId = group?.currentEventId;
+		sintEvent = null;
+		if (!eventId) return;
+		return watchEvent(gid, eventId, (e) => (sintEvent = e));
+	});
+	const eventDate = $derived(
+		sintEvent?.celebrationAt
+			? formatDate(sintEvent.celebrationAt, {
+					weekday: 'long',
+					day: 'numeric',
+					month: 'long',
+					year: 'numeric',
+					hour: '2-digit',
+					minute: '2-digit'
+				})
+			: null
+	);
 
 	// Opening a group makes it the active one on the start page.
 	$effect(() => {
@@ -86,6 +106,7 @@
 		{/if}
 	</div>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
+	{#if eventDate}<p class="when">{t('event.on', { date: eventDate })}</p>{/if}
 
 	<h2>{t('group.wishlists')}</h2>
 	<ul class="list">
@@ -119,6 +140,10 @@
 	h1 {
 		color: var(--red);
 		margin: 0.25rem 0;
+	}
+	.when {
+		margin: 0.25rem 0;
+		font-weight: 600;
 	}
 	.title-row {
 		display: flex;
