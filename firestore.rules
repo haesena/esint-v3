@@ -1,11 +1,42 @@
 rules_version = '2';
 
-// Locked down until the data model from docs/TECHNICAL_DOCUMENTATION.md (sections 10-11)
-// is implemented. Everything goes through explicit rules per collection.
+// Data model: docs/TECHNICAL_DOCUMENTATION.md, sections 10–11.
+// Everything not matched below is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validName(name) {
+      return name is string && name.trim().size() > 0 && name.size() <= 50;
+    }
+
+    function validPhoto(url) {
+      return url == null || (url is string && url.size() <= 2048 && url.matches('https://.*'));
+    }
+
+    // Public profile per user. No e-mail address is stored here.
+    // TODO (groups): restrict reads to people who share a group.
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+        && validName(request.resource.data.displayName)
+        && validPhoto(request.resource.data.photoUrl)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Only name and photo may change; createdAt is fixed.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+        && validName(request.resource.data.displayName)
+        && validPhoto(request.resource.data.photoUrl)
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
     }
   }
 }

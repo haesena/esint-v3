@@ -1,0 +1,91 @@
+<script lang="ts">
+	import Avatar from '#lib/Avatar.svelte';
+	import { MAX_NAME_LENGTH, updateDisplayName } from '#lib/profile.js';
+	import { session, signOut } from '#lib/session.svelte.js';
+
+	let name = $state(session.name);
+	let saving = $state(false);
+	let message = $state('');
+	let error = $state('');
+
+	// Fill the field once the profile arrives from Firestore (unless the user is typing).
+	let touched = false;
+	$effect(() => {
+		const current = session.profile?.displayName;
+		if (current && !touched) name = current;
+	});
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		const trimmed = name.trim();
+		if (!session.user || !trimmed) return;
+		saving = true;
+		error = '';
+		message = '';
+		try {
+			await updateDisplayName(session.user.uid, trimmed.slice(0, MAX_NAME_LENGTH));
+			message = 'Opgeslagen.';
+			touched = false;
+		} catch (e) {
+			console.error(e);
+			error = 'Opslaan is niet gelukt. Probeer opnieuw.';
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<svelte:head><title>Mijn profiel · eSint</title></svelte:head>
+
+<h1>Mijn profiel</h1>
+
+{#if session.user}
+	<div class="card stack">
+		<div class="who">
+			<Avatar
+				name={session.name}
+				photoUrl={session.profile?.photoUrl ?? session.user.photoURL}
+				size={64}
+			/>
+			<div>
+				<strong>{session.name}</strong>
+				<p class="info">{session.user.email}</p>
+			</div>
+		</div>
+
+		{#if session.profileError}<p class="error">{session.profileError}</p>{/if}
+
+		<form class="stack" onsubmit={save}>
+			<label>
+				Naam die de familie ziet
+				<input
+					maxlength={MAX_NAME_LENGTH}
+					required
+					bind:value={name}
+					oninput={() => {
+						touched = true;
+						message = '';
+					}}
+				/>
+			</label>
+			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			{#if message}<p class="info" role="status">{message}</p>{/if}
+			<button type="submit" disabled={saving || !session.profile}>
+				{saving ? 'Opslaan…' : 'Opslaan'}
+			</button>
+		</form>
+
+		<button class="secondary" type="button" onclick={() => signOut()}>Afmelden</button>
+	</div>
+{/if}
+
+<style>
+	h1 {
+		color: var(--red);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+</style>

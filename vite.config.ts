@@ -21,10 +21,21 @@ export default defineConfig({
 			{
 				extends: './vite.config.ts',
 				test: {
-					name: 'server',
+					name: 'unit',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+				}
+			},
+			{
+				// Security rules tests; need the Firestore emulator (npm run test:rules).
+				test: {
+					name: 'rules',
+					environment: 'node',
+					// assertSucceeds/assertFails throw on failure instead of using expect().
+					expect: { requireAssertions: false },
+					include: ['tests/rules/**/*.test.ts'],
+					testTimeout: 15_000
 				}
 			}
 		]
