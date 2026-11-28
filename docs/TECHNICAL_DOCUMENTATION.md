@@ -611,6 +611,13 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
   - **Link preview:** when a link is added or changed, the function fetches the page and stores `preview: { title, image, siteName, fetchedAt }` from Open Graph / Twitter tags, `<title>` or the first `<img>`. An empty result is stored too, so it isn't retried. SSRF protection: http(s) only, hosts resolving to private, loopback, link-local or metadata addresses are refused, at most 3 checked redirects, 6 s timeout, 512 KB max.
 - Admin task `backfill-previews` fills previews for existing wishes (e.g. migrated ones).
 
+### Taking gifts and the current event (implemented)
+
+- `groups/{gid}.currentEventId` points at this season's event. Cloud Function `ensureCurrentEvent` creates it on first use (`sint-{year}`, "Sinterklaas {year}", 5 December 19:00 Brussels time) and after pakjesavond (from 7 December) archives it and moves on to next year. The v2 archive event stays separate, so old "taken" markers no longer block anything.
+- **Take** ("Ik koop dit"): one batch creates `claims/{wishId}` (visible to everyone except the recipient household) and `gifts/{wishId}` (visible only to the buying household). The rules require both together; the claim id = wish id, so a wish can be taken once. **Untake** deletes both together.
+- **Gifts added by hand**: `gifts/{auto id}` with `manual: true`; name and recipient can be edited.
+- Function `wishWritten` also keeps gifts in sync: a renamed wish renames the gift. A deleted wish that someone took keeps the gift with `deletedByOwner: true` (the buyer sees "… heeft deze wens verwijderd") and removes the claim.
+
 ### Privacy
 
 - The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.

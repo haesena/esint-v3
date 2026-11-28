@@ -79,7 +79,7 @@ export const en: Record<MessageKey, string> = {
 	'gifts.for': 'For {name}',
 	'gifts.manual': 'added yourself',
 	'gifts.title': 'Our gifts',
-	'group.archiveGifts': 'Our gifts (eSint v2 archive)',
+	'group.archiveGifts': 'Our gifts',
 	'group.description': 'Description',
 	'group.manageLink': 'Manage group and invite',
 	'group.name': 'Name',
@@ -259,5 +259,23 @@ export const en: Record<MessageKey, string> = {
 	'wish.delete': 'Delete',
 	'wish.confirmDelete':
 		'Delete "{name}"? Someone may already have taken this wish, or even bought the gift!',
-	'wish.deleteFailed': 'Deleting failed. Please try again.'
+	'wish.deleteFailed': 'Deleting failed. Please try again.',
+	'gift.take': 'I’ll buy this',
+	'gift.untake': 'I won’t buy this after all',
+	'gift.youBuy': 'you’re buying this',
+	'gift.takeFailed': 'That didn’t work. Maybe someone else just took this wish.',
+	'gift.addManual': 'Add a gift yourself',
+	'gift.editManual': 'Edit gift',
+	'gift.name': 'Gift',
+	'gift.for': 'For',
+	'gift.chooseRecipient': 'Choose for whom…',
+	'gift.add': 'Add',
+	'gift.none':
+		'No gifts yet this year. Pick something from the others’ wishlists, or add a gift yourself.',
+	'gift.wishDeleted': '{name} deleted this wish. Hopefully you hadn’t bought the gift yet…',
+	'gift.confirmUntake':
+		'Not buy "{name}" after all? The wish becomes available again for the others.',
+	'gift.confirmDelete': 'Delete "{name}"?',
+	'gifts.privateHint': 'Only your household sees this list.',
+	'gifts.archiveTitle': 'eSint v2 archive ({count})'
 };

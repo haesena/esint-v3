@@ -11,8 +11,11 @@
 	import { addWish, deleteWish, updateWish, type WishInput } from '#lib/wishes.js';
 	import { createHouseholdInvite, householdErrorMessage, leaveHousehold } from '#lib/households.js';
 	import { inviteUrl } from '#lib/membership.js';
+	import { ensureCurrentEvent, takeWish, untakeWish } from '#lib/gifts.js';
 	import {
 		watchClaims,
+		watchGroup,
+		watchOurGifts,
 		watchHistory,
 		wishesWithHistory,
 		watchHouseholds,
@@ -20,7 +23,7 @@
 		watchWishes
 	} from '#lib/groups.js';
 	import {
-		ARCHIVE_EVENT_ID,
+		type Group,
 		type Household,
 		type Member,
 		type Wish,
@@ -99,18 +102,57 @@
 			.filter((m) => m !== undefined)
 	);
 
+	// This season's event: gifts and "taken" markers live there.
+	let group = $state<Group | null>(null);
+	$effect(() => watchGroup(gid, (g) => (group = g)));
+	const eventId = $derived(group?.currentEventId ?? null);
+	$effect(() => {
+		// Creates the event on first use, and moves on to next year after pakjesavond.
+		if (me) ensureCurrentEvent(gid).catch((e: unknown) => console.error('No current event', e));
+	});
+
 	// "Taken" markers are only loaded for other households (never for your own list).
 	$effect(() => {
 		taken = new Set();
-		if (!me || ours) return;
+		if (!me || ours || !eventId) return;
 		return watchClaims(
 			gid,
-			ARCHIVE_EVENT_ID,
+			eventId,
 			hid,
 			(t) => (taken = t),
 			(e) => (error = e)
 		);
 	});
+
+	// Which wishes on this list did *our* household take (so we can undo it)?
+	let ourTaken = $state(new Set<string>());
+	$effect(() => {
+		ourTaken = new Set();
+		if (!me || ours || !eventId) return;
+		return watchOurGifts(gid, eventId, me.householdId, (gifts) => {
+			ourTaken = new Set(
+				gifts
+					.filter((g) => g.recipientHouseholdId === hid && g.wishId)
+					.map((g) => g.wishId as string)
+			);
+		});
+	});
+
+	let takeBusy = $state<string | null>(null);
+	async function toggleTake(w: Wish) {
+		if (!me || !eventId) return;
+		takeBusy = w.id;
+		editError = '';
+		try {
+			if (ourTaken.has(w.id)) await untakeWish(gid, eventId, w.id);
+			else await takeWish(gid, eventId, hid, w, { householdId: me.householdId, memberId: me.id });
+		} catch (e) {
+			console.error(e);
+			editError = t('gift.takeFailed');
+		} finally {
+			takeBusy = null;
+		}
+	}
 
 	$effect(() => {
 		if (!openHistory) return;
@@ -241,7 +283,11 @@
 				{:else}
 					<div class="wish">
 						<strong>{w.name}</strong>
-						{#if taken.has(w.id)}<span class="badge">{t('list.taken')}</span>{/if}
+						{#if ourTaken.has(w.id)}
+							<span class="badge ours">{t('gift.youBuy')}</span>
+						{:else if taken.has(w.id)}
+							<span class="badge">{t('list.taken')}</span>
+						{/if}
 					</div>
 					{#if w.url}
 						<LinkCard url={w.url} title={w.urlTitle} preview={w.preview} />
@@ -278,6 +324,21 @@
 								</ul>
 							{/if}
 						{/if}
+					{/if}
+					{#if !ours && me && eventId && (!taken.has(w.id) || ourTaken.has(w.id))}
+						<button
+							type="button"
+							class:secondary={ourTaken.has(w.id)}
+							class="take"
+							disabled={takeBusy !== null}
+							onclick={() => toggleTake(w)}
+						>
+							{takeBusy === w.id
+								? t('common.busy')
+								: ourTaken.has(w.id)
+									? t('gift.untake')
+									: t('gift.take')}
+						</button>
 					{/if}
 					{#if ours}
 						<div class="actions">
@@ -409,6 +470,15 @@
 	.member button {
 		padding: 0.5rem 0.8rem;
 		font-size: 0.85rem;
+	}
+	.badge.ours {
+		background: var(--red);
+	}
+	.take {
+		align-self: flex-start;
+		padding: 0.45rem 0.9rem;
+		font-size: 0.9rem;
+		margin-top: 0.25rem;
 	}
 	.actions {
 		display: flex;

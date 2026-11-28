@@ -6,6 +6,8 @@ export interface Group {
 	description: string;
 	accounts: Record<string, string>;
 	legacy?: boolean;
+	/** This season's event (gifts and claims live there); set by the ensureCurrentEvent function. */
+	currentEventId?: string;
 }
 
 export interface Member {

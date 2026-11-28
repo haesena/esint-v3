@@ -2,7 +2,7 @@
  * Firestore trigger on wishes: keeps the edit history (as eSint v2 did) and fills link previews.
  * Runs with the Admin SDK; the app itself may not write `preview` or `history` (see rules).
  */
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { fetchPreview } from './linkPreview.js';
 
@@ -66,4 +66,43 @@ export async function onWishWritten(
 	}
 
 	if (Object.keys(updates).length > 0) await ref.update(updates);
+}
+
+/**
+ * Gifts and claims follow their wish (gift and claim ids = wish id):
+ * - renamed wish: the buyer's gift gets the new name;
+ * - deleted wish that someone had taken: the gift stays with the buyer, marked "wish deleted"
+ *   (as eSint v2 did), and the claim is removed.
+ */
+export async function syncGiftsWithWish(
+	db: Firestore,
+	path: { gid: string; hid: string; wid: string },
+	before: WishData | undefined,
+	after: WishData | undefined
+): Promise<number> {
+	const nameChanged = before && after && before.name !== after.name;
+	const deleted = before && !after;
+	if (!nameChanged && !deleted) return 0;
+
+	const events = await db.collection(`groups/${path.gid}/events`).get();
+	let touched = 0;
+	for (const event of events.docs) {
+		const giftRef = event.ref.collection('gifts').doc(path.wid);
+		const gift = await giftRef.get();
+		if (!gift.exists || gift.data()?.recipientHouseholdId !== path.hid) continue;
+		if (deleted) {
+			const batch = db.batch();
+			batch.update(giftRef, {
+				deletedByOwner: true,
+				wishId: null,
+				name: before?.name ?? gift.data()?.name
+			});
+			batch.delete(event.ref.collection('claims').doc(path.wid));
+			await batch.commit();
+		} else {
+			await giftRef.update({ name: after?.name ?? '' });
+		}
+		touched++;
+	}
+	return touched;
 }

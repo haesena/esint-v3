@@ -83,7 +83,7 @@ export const de: Record<MessageKey, string> = {
 	'gifts.for': 'Für {name}',
 	'gifts.manual': 'selbst hinzugefügt',
 	'gifts.title': 'Unsere Geschenke',
-	'group.archiveGifts': 'Unsere Geschenke (Archiv eSint v2)',
+	'group.archiveGifts': 'Unsere Geschenke',
 	'group.description': 'Beschreibung',
 	'group.manageLink': 'Gruppe verwalten und einladen',
 	'group.name': 'Name',
@@ -268,5 +268,24 @@ export const de: Record<MessageKey, string> = {
 	'wish.delete': 'Löschen',
 	'wish.confirmDelete':
 		'„{name}“ löschen? Vielleicht hat jemand diesen Wunsch schon vergeben oder das Geschenk sogar schon gekauft!',
-	'wish.deleteFailed': 'Löschen ist fehlgeschlagen. Bitte versuche es erneut.'
+	'wish.deleteFailed': 'Löschen ist fehlgeschlagen. Bitte versuche es erneut.',
+	'gift.take': 'Ich kaufe das',
+	'gift.untake': 'Ich kaufe das doch nicht',
+	'gift.youBuy': 'ihr kauft das',
+	'gift.takeFailed':
+		'Das hat nicht geklappt. Vielleicht hat gerade jemand anderes diesen Wunsch vergeben.',
+	'gift.addManual': 'Selbst ein Geschenk hinzufügen',
+	'gift.editManual': 'Geschenk bearbeiten',
+	'gift.name': 'Geschenk',
+	'gift.for': 'Für',
+	'gift.chooseRecipient': 'Für wen…',
+	'gift.add': 'Hinzufügen',
+	'gift.none':
+		'Dieses Jahr noch keine Geschenke. Such dir etwas auf den Wunschlisten der anderen aus oder füge selbst ein Geschenk hinzu.',
+	'gift.wishDeleted':
+		'{name} hat diesen Wunsch gelöscht. Hoffentlich hattest du das Geschenk noch nicht gekauft…',
+	'gift.confirmUntake': '„{name}“ doch nicht kaufen? Der Wunsch wird für die anderen wieder frei.',
+	'gift.confirmDelete': '„{name}“ löschen?',
+	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.',
+	'gifts.archiveTitle': 'Archiv eSint v2 ({count})'
 };
