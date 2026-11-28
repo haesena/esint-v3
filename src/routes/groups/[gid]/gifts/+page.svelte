@@ -1,5 +1,6 @@
 <script lang="ts">
 	import IconButton from '#lib/IconButton.svelte';
+	import ForWhom from '#lib/ForWhom.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
@@ -66,6 +67,7 @@
 	// --- add / edit gifts added by hand ---
 	let name = $state('');
 	let recipient = $state('');
+	let forWhom = $state('');
 	let editingId = $state<string | null>(null);
 	let busy = $state(false);
 	let formError = $state('');
@@ -74,12 +76,14 @@
 		editingId = g.id;
 		name = g.name;
 		recipient = g.recipientHouseholdId;
+		forWhom = g.forWhom ?? '';
 	}
 
 	function resetForm() {
 		editingId = null;
 		name = '';
 		recipient = '';
+		forWhom = '';
 		formError = '';
 	}
 
@@ -89,9 +93,9 @@
 		busy = true;
 		formError = '';
 		try {
-			if (editingId) await updateManualGift(gid, eventId, editingId, name, recipient);
+			if (editingId) await updateManualGift(gid, eventId, editingId, name, recipient, forWhom);
 			else
-				await addManualGift(gid, eventId, name, recipient, {
+				await addManualGift(gid, eventId, name, recipient, forWhom, {
 					householdId: me.householdId,
 					memberId: me.id
 				});
@@ -151,6 +155,10 @@
 			{/each}
 		</select>
 	</label>
+	<label>
+		{t('gift.forWhom')}
+		<input maxlength="60" placeholder={t('wish.forWhomPlaceholder')} bind:value={forWhom} />
+	</label>
 	{#if formError}<p class="error" role="alert">{formError}</p>{/if}
 	<div class="buttons">
 		<IconButton
@@ -179,6 +187,7 @@
 				<li class="card row">
 					<div class="grow">
 						<strong>{g.name}</strong>
+						{#if g.forWhom}<ForWhom name={g.forWhom} />{/if}
 						{#if g.manual}<span class="info small"> · {t('gifts.manual')}</span>{/if}
 						{#if g.deletedByOwner}
 							<p class="warn small">{t('gift.wishDeleted', { name: householdName(rid) })}</p>

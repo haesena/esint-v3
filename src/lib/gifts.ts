@@ -49,6 +49,7 @@ export function takeWish(
 		recipientHouseholdId,
 		wishId: wish.id,
 		name: wish.name,
+		forWhom: wish.forWhom ?? null,
 		manual: false,
 		deletedByOwner: false,
 		createdBy: buyer.memberId,
@@ -69,6 +70,7 @@ export function addManualGift(
 	eid: string,
 	name: string,
 	recipientHouseholdId: string,
+	forWhom: string,
 	buyer: Buyer
 ) {
 	return addDoc(collection(eventDoc(gid, eid), 'gifts'), {
@@ -76,6 +78,7 @@ export function addManualGift(
 		recipientHouseholdId,
 		wishId: null,
 		name: name.trim().slice(0, 200),
+		forWhom: forWhom.trim().slice(0, 60) || null,
 		manual: true,
 		deletedByOwner: false,
 		createdBy: buyer.memberId,
@@ -88,11 +91,13 @@ export function updateManualGift(
 	eid: string,
 	giftId: string,
 	name: string,
-	recipientHouseholdId: string
+	recipientHouseholdId: string,
+	forWhom: string
 ) {
 	return updateDoc(doc(eventDoc(gid, eid), 'gifts', giftId), {
 		name: name.trim().slice(0, 200),
-		recipientHouseholdId
+		recipientHouseholdId,
+		forWhom: forWhom.trim().slice(0, 60) || null
 	});
 }
 

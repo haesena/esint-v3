@@ -625,6 +625,10 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - Members of a household rename their list (pencil next to the title; rules: only `listName`, 1–100 characters). New lists get "Verlanglijst van {name}" in the creator's language.
 - **Leave group** (button on the group page, callable `leaveGroup`): on a shared list you just step off it. Alone on your list: list, wishes and history are deleted, the gifts your household bought are removed (their wishes become free again), gifts others bought for you stay with them as "wish deleted". The last admin leaving makes another member admin; the last member leaving deletes the group and its invite links.
 
+### "For whom" on wishes and gifts (implemented)
+
+- Optional free text `forWhom` (max. 60) on wishes and manual gifts: for a child without an account, or one of a couple. Shown as a small label with a person icon. Taking a wish copies it to the gift; the `wishWritten` function keeps it in sync and counts a change as an edit (history, buyer notification).
+
 ### Notifications (implemented)
 
 - Web Push via Firebase Cloud Messaging, per device: _Profiel → Meldingen op dit toestel_. Turning it on asks the browser for permission, subscribes through the app's own service worker (VAPID key `PUBLIC_FIREBASE_VAPID_KEY`, public) and stores `users/{uid}/devices/{sha256(token)} { token, updatedAt }` (rules: only the user). The token is refreshed on app start; signing out removes the device.

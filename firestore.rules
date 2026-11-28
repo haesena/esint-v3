@@ -55,6 +55,12 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    // Optional note on a wish or gift: for whom it really is (a child, one of a couple).
+    function validForWhom(d) {
+      return !('forWhom' in d) || d.forWhom == null
+        || (d.forWhom is string && d.forWhom.size() <= 60);
+    }
+
     function validName(name) {
       return name is string && name.trim().size() > 0 && name.size() <= 50;
     }
@@ -213,7 +219,8 @@ service cloud.firestore {
           function validWish(w) {
             return w.name is string && w.name.trim().size() > 0 && w.name.size() <= 200
               && (w.url == null || (w.url is string && w.url.size() <= 2048 && w.url.matches('https?://.+')))
-              && (w.urlTitle == null || (w.urlTitle is string && w.urlTitle.size() <= 200));
+              && (w.urlTitle == null || (w.urlTitle is string && w.urlTitle.size() <= 200))
+              && validForWhom(w);
           }
 
           allow read: if isMember(gid);
@@ -221,13 +228,13 @@ service cloud.firestore {
           // Your own (shared) list: add, edit, delete. Link previews and history are written by
           // Cloud Functions (preview, history), never by the app.
           allow create: if ownList()
-            && request.resource.data.keys().hasOnly(['name', 'url', 'urlTitle', 'createdBy', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['name', 'url', 'urlTitle', 'forWhom', 'createdBy', 'createdAt', 'updatedAt'])
             && validWish(request.resource.data)
             && request.resource.data.createdBy == groupData(gid).accounts[request.auth.uid]
             && request.resource.data.createdAt == request.time
             && request.resource.data.updatedAt == request.time;
           allow update: if ownList()
-            && onlyChanges(['name', 'url', 'urlTitle', 'updatedAt'])
+            && onlyChanges(['name', 'url', 'urlTitle', 'forWhom', 'updatedAt'])
             && validWish(request.resource.data)
             && request.resource.data.updatedAt == request.time;
           allow delete: if ownList();
@@ -274,7 +281,8 @@ service cloud.firestore {
           }
 
           function validGift(g) {
-            return g.keys().hasOnly(['buyerHouseholdId', 'recipientHouseholdId', 'wishId', 'name', 'manual', 'deletedByOwner', 'createdBy', 'createdAt'])
+            return g.keys().hasOnly(['buyerHouseholdId', 'recipientHouseholdId', 'wishId', 'name', 'forWhom', 'manual', 'deletedByOwner', 'createdBy', 'createdAt'])
+              && validForWhom(g)
               && g.buyerHouseholdId == myHousehold(gid)
               && g.recipientHouseholdId is string && g.recipientHouseholdId != myHousehold(gid)
               && exists(/databases/$(database)/documents/groups/$(gid)/households/$(g.recipientHouseholdId))
@@ -298,7 +306,8 @@ service cloud.firestore {
 
           // Only gifts added by hand can be edited (name, recipient).
           allow update: if ours() && resource.data.manual == true
-            && onlyChanges(['name', 'recipientHouseholdId'])
+            && onlyChanges(['name', 'recipientHouseholdId', 'forWhom'])
+            && validForWhom(request.resource.data)
             && request.resource.data.name is string && request.resource.data.name.trim().size() > 0
             && request.resource.data.name.size() <= 200
             && request.resource.data.recipientHouseholdId != myHousehold(gid)

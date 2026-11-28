@@ -5,6 +5,8 @@ export interface WishInput {
 	name: string;
 	url: string;
 	urlTitle: string;
+	/** Optional: for whom it really is (a child, one of a couple). */
+	forWhom: string;
 }
 
 /** "bol.com/abc" → "https://bol.com/abc"; empty → null; anything that isn't a web link → null. */
@@ -27,7 +29,8 @@ function clean(input: WishInput) {
 	return {
 		name: input.name.trim().slice(0, 200),
 		url,
-		urlTitle: url ? input.urlTitle.trim().slice(0, 200) || null : null
+		urlTitle: url ? input.urlTitle.trim().slice(0, 200) || null : null,
+		forWhom: input.forWhom.trim().slice(0, 60) || null
 	};
 }
 

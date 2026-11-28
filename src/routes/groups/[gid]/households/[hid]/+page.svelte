@@ -8,6 +8,7 @@
 	import IconButton from '#lib/IconButton.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
 	import LinkCard from '#lib/LinkCard.svelte';
+	import ForWhom from '#lib/ForWhom.svelte';
 	import ShareLink from '#lib/ShareLink.svelte';
 	import WishForm from '#lib/WishForm.svelte';
 	import { addWish, deleteWish, updateWish, type WishInput } from '#lib/wishes.js';
@@ -336,7 +337,12 @@
 			<li class="card" class:taken={taken.has(w.id)}>
 				{#if editing === w.id}
 					<WishForm
-						initial={{ name: w.name, url: w.url ?? '', urlTitle: w.urlTitle ?? '' }}
+						initial={{
+							name: w.name,
+							url: w.url ?? '',
+							urlTitle: w.urlTitle ?? '',
+							forWhom: w.forWhom ?? ''
+						}}
 						submitLabel={t('common.save')}
 						onsave={(input: WishInput) => saveEdit(w.id, input)}
 						oncancel={() => (editing = null)}
@@ -345,6 +351,7 @@
 					<div class="wish">
 						<div class="grow">
 							<strong>{w.name}</strong>
+							{#if w.forWhom}<ForWhom name={w.forWhom} />{/if}
 							{#if ourTaken.has(w.id)}
 								<span class="badge ours">{t('gift.youBuy')}</span>
 							{:else if taken.has(w.id)}

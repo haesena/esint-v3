@@ -210,3 +210,38 @@ describe('renaming a list', () => {
 		);
 	});
 });
+
+describe('for whom (optional note)', () => {
+	it('is allowed on wishes and manual gifts, up to 60 characters', async () => {
+		const wish = (forWhom: unknown) => ({
+			name: 'Lego',
+			url: null,
+			urlTitle: null,
+			forWhom,
+			createdBy: 'anna',
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp()
+		});
+		await assertSucceeds(
+			setDoc(doc(as('uAnna'), 'groups/g1/households/hA/wishes/n1'), wish('Lucas'))
+		);
+		await assertFails(
+			setDoc(doc(as('uAnna'), 'groups/g1/households/hA/wishes/n2'), wish('x'.repeat(61)))
+		);
+		await assertFails(setDoc(doc(as('uAnna'), 'groups/g1/households/hA/wishes/n3'), wish(42)));
+		await assertSucceeds(
+			updateDoc(doc(as('uAnna'), 'groups/g1/households/hA/wishes/n1'), {
+				forWhom: null,
+				updatedAt: serverTimestamp()
+			})
+		);
+		await assertSucceeds(
+			setDoc(
+				doc(as('uAnna'), `${E}/gifts/m2`),
+				gift({ wishId: null, manual: true, name: 'Bloemen', forWhom: 'Lucas' })
+			)
+		);
+		await assertSucceeds(updateDoc(doc(as('uAnna'), `${E}/gifts/m2`), { forWhom: 'Mila' }));
+		await assertFails(updateDoc(doc(as('uAnna'), `${E}/gifts/m2`), { forWhom: 'x'.repeat(61) }));
+	});
+});
