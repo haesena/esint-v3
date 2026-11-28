@@ -159,6 +159,21 @@ export async function wishesWithHistory(
 	return new Set(counts.filter(([, n]) => n > 0).map(([wid]) => wid));
 }
 
+/** Number of wishes on a list (count query: one read per 1000 wishes). */
+export async function countWishes(gid: string, hid: string): Promise<number> {
+	const snap = await getCountFromServer(collection(db, 'groups', gid, 'households', hid, 'wishes'));
+	return snap.data().count;
+}
+
+/** Number of gifts your household buys in this event (count query). */
+export async function countOurGifts(gid: string, eventId: string, myHousehold: string) {
+	const q = query(
+		collection(db, 'groups', gid, 'events', eventId, 'gifts'),
+		where('buyerHouseholdId', '==', myHousehold)
+	);
+	return (await getCountFromServer(q)).data().count;
+}
+
 /** Wish ids that are taken in this event. Only allowed for households that are not yours. */
 export function watchClaims(
 	gid: string,

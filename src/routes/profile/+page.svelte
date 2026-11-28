@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { LOCALES, LOCALE_NAMES, i18n, isLocale, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import Avatar from '#lib/Avatar.svelte';
 	import { MAX_NAME_LENGTH, updateDisplayName, updateLanguage } from '#lib/profile.js';
@@ -97,7 +98,8 @@
 			</select>
 		</label>
 
-		<button class="secondary" type="button" onclick={() => signOut()}>
+		<button class="secondary with-icon" type="button" onclick={() => signOut()}>
+			<Icon name="logout" />
 			{t('profile.signOut')}
 		</button>
 	</div>

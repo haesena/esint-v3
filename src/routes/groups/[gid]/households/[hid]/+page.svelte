@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Avatar from '#lib/Avatar.svelte';
+	import Icon from '#lib/Icon.svelte';
+	import IconButton from '#lib/IconButton.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
 	import LinkCard from '#lib/LinkCard.svelte';
 	import ShareLink from '#lib/ShareLink.svelte';
@@ -243,10 +245,29 @@
 
 <svelte:head><title>{household?.listName ?? t('list.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/groups/[gid]', { gid })}>‹ {t('group.title')}</a></p>
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/groups/[gid]', { gid })}
+		aria-label={t('group.title')}
+		title={t('group.title')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 
 {#if household}
-	<h1>{household.listName}</h1>
+	<div class="title-row">
+		<h1>{household.listName}</h1>
+		{#if ours && me && !adding}
+			<IconButton
+				icon="plus"
+				variant="primary"
+				label={t('wish.add')}
+				onclick={() => (adding = true)}
+			/>
+		{/if}
+	</div>
 	<p class="who">
 		<MemberAvatars members={listMembers} /> <span class="info">{household.name}</span>
 	</p>
@@ -257,8 +278,6 @@
 		<div class="card">
 			<WishForm submitLabel={t('wish.add')} onsave={saveNew} oncancel={() => (adding = false)} />
 		</div>
-	{:else}
-		<p><button type="button" onclick={() => (adding = true)}>+ {t('wish.add')}</button></p>
 	{/if}
 {/if}
 {#if editError}<p class="error" role="alert">{editError}</p>{/if}
@@ -282,12 +301,37 @@
 					/>
 				{:else}
 					<div class="wish">
-						<strong>{w.name}</strong>
-						{#if ourTaken.has(w.id)}
-							<span class="badge ours">{t('gift.youBuy')}</span>
-						{:else if taken.has(w.id)}
-							<span class="badge">{t('list.taken')}</span>
-						{/if}
+						<div class="grow">
+							<strong>{w.name}</strong>
+							{#if ourTaken.has(w.id)}
+								<span class="badge ours">{t('gift.youBuy')}</span>
+							{:else if taken.has(w.id)}
+								<span class="badge">{t('list.taken')}</span>
+							{/if}
+						</div>
+						<div class="actions">
+							{#if (w.historyCount ?? 0) > 0 || withHistory.has(w.id)}
+								<IconButton
+									icon="history"
+									label={openHistory === w.id ? t('list.hideHistory') : t('list.showHistory')}
+									aria-expanded={openHistory === w.id}
+									onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
+								/>
+							{/if}
+							{#if ours}
+								<IconButton icon="pencil" label={t('wish.edit')} onclick={() => (editing = w.id)} />
+								<IconButton icon="trash" label={t('wish.delete')} onclick={() => remove(w)} />
+							{:else if me && eventId && (!taken.has(w.id) || ourTaken.has(w.id))}
+								<IconButton
+									icon={ourTaken.has(w.id) ? 'gift-off' : 'gift'}
+									variant={ourTaken.has(w.id) ? 'secondary' : 'primary'}
+									label={ourTaken.has(w.id) ? t('gift.untake') : t('gift.take')}
+									disabled={takeBusy !== null}
+									aria-busy={takeBusy === w.id}
+									onclick={() => toggleTake(w)}
+								/>
+							{/if}
+						</div>
 					</div>
 					{#if w.url}
 						<LinkCard url={w.url} title={w.urlTitle} preview={w.preview} />
@@ -295,60 +339,26 @@
 					{#if listMembers.length > 1 && nameOf(w.createdBy)}
 						<p class="info small">{t('list.addedBy', { name: nameOf(w.createdBy) })}</p>
 					{/if}
-					{#if (w.historyCount ?? 0) > 0 || withHistory.has(w.id)}
-						<button
-							type="button"
-							class="link small"
-							onclick={() => (openHistory = openHistory === w.id ? null : w.id)}
-						>
-							{openHistory === w.id ? t('list.hideHistory') : t('list.showHistory')}
-						</button>
-						{#if openHistory === w.id}
-							{#if history.length === 0}
-								<p class="info small">{t('list.unchanged')}</p>
-							{:else}
-								<ul class="history">
-									{#each history as v (v.id)}
-										<li class="small">
-											<span class="info">{t('list.until', { date: date(v.changedAt) })}</span>
-											{v.name}
-											{#if v.url}
-												·
-												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-												<a href={v.url} target="_blank" rel="noopener noreferrer">
-													{v.urlTitle || t('share.link')}
-												</a>
-											{/if}
-										</li>
-									{/each}
-								</ul>
-							{/if}
+					{#if openHistory === w.id}
+						{#if history.length === 0}
+							<p class="info small">{t('list.unchanged')}</p>
+						{:else}
+							<ul class="history">
+								{#each history as v (v.id)}
+									<li class="small">
+										<span class="info">{t('list.until', { date: date(v.changedAt) })}</span>
+										{v.name}
+										{#if v.url}
+											·
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+											<a href={v.url} target="_blank" rel="noopener noreferrer">
+												{v.urlTitle || t('share.link')}
+											</a>
+										{/if}
+									</li>
+								{/each}
+							</ul>
 						{/if}
-					{/if}
-					{#if !ours && me && eventId && (!taken.has(w.id) || ourTaken.has(w.id))}
-						<button
-							type="button"
-							class:secondary={ourTaken.has(w.id)}
-							class="take"
-							disabled={takeBusy !== null}
-							onclick={() => toggleTake(w)}
-						>
-							{takeBusy === w.id
-								? t('common.busy')
-								: ourTaken.has(w.id)
-									? t('gift.untake')
-									: t('gift.take')}
-						</button>
-					{/if}
-					{#if ours}
-						<div class="actions">
-							<button type="button" class="link small" onclick={() => (editing = w.id)}>
-								{t('wish.edit')}
-							</button>
-							<button type="button" class="link small" onclick={() => remove(w)}>
-								{t('wish.delete')}
-							</button>
-						</div>
 					{/if}
 				{/if}
 			</li>
@@ -365,9 +375,16 @@
 	<h2>{t('household.shareTitle')}</h2>
 	<div class="card stack">
 		<p class="small">{t('household.shareExplain')}</p>
-		<button type="button" disabled={shareBusy !== null} onclick={inviteToList}>
-			{shareBusy === 'invite' ? t('common.busy') : t('household.inviteButton')}
-		</button>
+		<div>
+			<IconButton
+				icon="user-plus"
+				variant="primary"
+				label={t('household.inviteButton')}
+				disabled={shareBusy !== null}
+				aria-busy={shareBusy === 'invite'}
+				onclick={inviteToList}
+			/>
+		</div>
 		{#if inviteLink}
 			<ShareLink
 				url={inviteLink}
@@ -382,18 +399,15 @@
 				<li class="card member">
 					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
 					<span class="grow">{m.displayName}</span>
-					<button
-						type="button"
-						class="secondary"
+					<IconButton
+						icon={m.id === me?.id ? 'door-exit' : 'user-minus'}
+						label={m.id === me?.id
+							? t('household.leave')
+							: `${t('household.remove')}: ${m.displayName}`}
 						disabled={shareBusy !== null}
+						aria-busy={shareBusy === m.id}
 						onclick={() => removeFromList(m.id)}
-					>
-						{shareBusy === m.id
-							? t('common.busy')
-							: m.id === me?.id
-								? t('household.leave')
-								: t('household.remove')}
-					</button>
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -425,10 +439,27 @@
 		gap: 0.25rem;
 		word-break: break-word;
 	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	.title-row h1 {
+		margin: 0.25rem 0;
+	}
 	.wish {
 		display: flex;
-		justify-content: space-between;
+		align-items: flex-start;
 		gap: 0.5rem;
+	}
+	.wish .grow {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
 	}
 	.taken strong {
 		text-decoration: line-through;
@@ -448,13 +479,6 @@
 		font-size: 0.85rem;
 		margin: 0;
 	}
-	button.link {
-		all: unset;
-		cursor: pointer;
-		color: var(--red);
-		text-decoration: underline;
-		align-self: flex-start;
-	}
 	h2 {
 		font-size: 1.1rem;
 		margin-top: 1.5rem;
@@ -467,23 +491,13 @@
 	.member .grow {
 		flex: 1;
 	}
-	.member button {
-		padding: 0.5rem 0.8rem;
-		font-size: 0.85rem;
-	}
 	.badge.ours {
 		background: var(--red);
 	}
-	.take {
-		align-self: flex-start;
-		padding: 0.45rem 0.9rem;
-		font-size: 0.9rem;
-		margin-top: 0.25rem;
-	}
 	.actions {
 		display: flex;
-		gap: 1rem;
-		margin-top: 0.25rem;
+		gap: 0.25rem;
+		margin: -0.35rem -0.35rem 0 0;
 	}
 	.history {
 		margin: 0;

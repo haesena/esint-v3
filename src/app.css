@@ -143,3 +143,25 @@ select {
 	border-radius: 8px;
 	background: #fff;
 }
+
+/* Link with only an icon (e.g. back arrow); give it aria-label and title. */
+.icon-link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	margin-left: -0.5rem;
+	border-radius: 50%;
+	color: var(--text);
+}
+.icon-link:hover {
+	background: var(--border);
+}
+
+/* Button or button-like link with an icon before a short text. */
+.with-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
@@ -38,7 +39,11 @@
 
 <svelte:head><title>{t('home.admin')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
+<p>
+	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 <h1>{t('home.admin')}</h1>
 
 <AdminGuard>

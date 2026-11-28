@@ -1,4 +1,6 @@
 <script lang="ts">
+	import IconButton from '#lib/IconButton.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -119,7 +121,16 @@
 
 <svelte:head><title>{t('gifts.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/groups/[gid]', { gid })}>‹ {t('group.title')}</a></p>
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/groups/[gid]', { gid })}
+		aria-label={t('group.title')}
+		title={t('group.title')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 <h1>{t('gifts.title')}</h1>
 <p class="info">{t('gifts.privateHint')}</p>
 
@@ -142,11 +153,16 @@
 	</label>
 	{#if formError}<p class="error" role="alert">{formError}</p>{/if}
 	<div class="buttons">
-		<button type="submit" disabled={busy || !eventId}>
-			{busy ? t('common.saving') : editingId ? t('common.save') : t('gift.add')}
-		</button>
+		<IconButton
+			type="submit"
+			variant="primary"
+			icon={editingId ? 'check' : 'plus'}
+			label={editingId ? t('common.save') : t('gift.add')}
+			disabled={busy || !eventId}
+			aria-busy={busy}
+		/>
 		{#if editingId}
-			<button type="button" class="secondary" onclick={resetForm}>{t('common.cancel')}</button>
+			<IconButton variant="secondary" icon="x" label={t('common.cancel')} onclick={resetForm} />
 		{/if}
 	</div>
 </form>
@@ -170,11 +186,9 @@
 					</div>
 					<div class="actions">
 						{#if g.manual}
-							<button type="button" class="link" onclick={() => startEdit(g)}>
-								{t('wish.edit')}
-							</button>
+							<IconButton icon="pencil" label={t('wish.edit')} onclick={() => startEdit(g)} />
 						{/if}
-						<button type="button" class="link" onclick={() => remove(g)}>{t('wish.delete')}</button>
+						<IconButton icon="trash" label={t('wish.delete')} onclick={() => remove(g)} />
 					</div>
 				</li>
 			{/each}
@@ -210,7 +224,7 @@
 	}
 	.actions {
 		display: flex;
-		gap: 0.75rem;
+		gap: 0.25rem;
 	}
 	.small {
 		font-size: 0.85rem;
@@ -221,16 +235,7 @@
 	}
 	.buttons {
 		display: flex;
+		justify-content: flex-end;
 		gap: 0.5rem;
-	}
-	.buttons button {
-		flex: 1;
-	}
-	button.link {
-		all: unset;
-		cursor: pointer;
-		color: var(--red);
-		text-decoration: underline;
-		font-size: 0.9rem;
 	}
 </style>

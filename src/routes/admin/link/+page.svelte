@@ -1,4 +1,6 @@
 <script lang="ts">
+	import IconButton from '#lib/IconButton.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/Avatar.svelte';
@@ -69,7 +71,16 @@
 
 <svelte:head><title>{t('admin.linkMembers')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/admin')}>‹ {t('home.admin')}</a></p>
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/admin')}
+		aria-label={t('home.admin')}
+		title={t('home.admin')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 <h1>{t('admin.linkMembers')}</h1>
 
 {#if !session.isSuper}
@@ -109,9 +120,16 @@
 							{/each}
 						</select>
 					</label>
-					<button type="button" disabled={busy !== null} onclick={() => link(p)}>
-						{busy === p.legacyUid ? t('admin.linking') : t('admin.link')}
-					</button>
+					<div>
+						<IconButton
+							variant="primary"
+							icon="link"
+							label={t('admin.link')}
+							disabled={busy !== null || !choice[p.legacyUid]}
+							aria-busy={busy === p.legacyUid}
+							onclick={() => link(p)}
+						/>
+					</div>
 				</li>
 			{/each}
 		</ul>
@@ -130,14 +148,12 @@
 						<strong>{p.displayName}</strong>
 						<p class="info small">→ {accountLabel(accounts.find((a) => a.uid === p.linkedUid))}</p>
 					</div>
-					<button
-						type="button"
-						class="secondary"
+					<IconButton
+						icon="link-off"
+						label={t('admin.unlink')}
 						disabled={busy !== null}
 						onclick={() => run(p.legacyUid, () => unlinkPerson(p))}
-					>
-						{t('admin.unlink')}
-					</button>
+					/>
 				</li>
 			{/each}
 		</ul>

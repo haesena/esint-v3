@@ -75,10 +75,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      // Only name, photo and language may change; createdAt is fixed.
+      // Only name, photo, language and the active group (shown on the start page) may change;
+      // createdAt is fixed.
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoUrl', 'language', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoUrl', 'language', 'activeGroupId', 'updatedAt'])
         && (!('language' in request.resource.data) || request.resource.data.language in ['nl', 'en', 'de', 'fr'])
+        && (!('activeGroupId' in request.resource.data)
+          || (request.resource.data.activeGroupId is string && request.resource.data.activeGroupId.size() <= 128))
         && validName(request.resource.data.displayName)
         && validPhoto(request.resource.data.photoUrl)
         && request.resource.data.updatedAt == request.time;

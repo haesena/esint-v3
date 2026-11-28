@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IconButton from './IconButton.svelte';
 	import { t } from './i18n/index.svelte';
 	let { url, title, text }: { url: string; title: string; text: string } = $props();
 	let copied = $state(false);
@@ -28,30 +29,34 @@
 		aria-label={t('share.link')}
 		onfocus={(e) => e.currentTarget.select()}
 	/>
-	<div class="buttons">
-		{#if canShare}
-			<button type="button" onclick={share}>{t('share.share')}</button>
-		{/if}
-		<button type="button" class="secondary" onclick={copy}>
-			{copied ? t('share.copied') : t('share.copy')}
-		</button>
-	</div>
+	{#if canShare}
+		<IconButton variant="primary" icon="share" label={t('share.share')} onclick={share} />
+	{/if}
+	<IconButton
+		variant="secondary"
+		icon={copied ? 'check' : 'copy'}
+		label={copied ? t('share.copied') : t('share.copy')}
+		onclick={copy}
+	/>
+	<span class="sr-only" role="status">{copied ? t('share.copied') : ''}</span>
 </div>
 
 <style>
 	.share {
 		display: flex;
-		flex-direction: column;
+		align-items: center;
 		gap: 0.5rem;
 	}
 	input {
 		font-size: 0.85rem;
-	}
-	.buttons {
-		display: flex;
-		gap: 0.5rem;
-	}
-	.buttons button {
 		flex: 1;
+		min-width: 0;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
 	}
 </style>

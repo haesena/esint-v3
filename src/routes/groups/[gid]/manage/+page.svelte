@@ -1,4 +1,6 @@
 <script lang="ts">
+	import IconButton from '#lib/IconButton.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -116,7 +118,16 @@
 
 <svelte:head><title>{t('manage.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/groups/[gid]', { gid })}>‹ {t('group.title')}</a></p>
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/groups/[gid]', { gid })}
+		aria-label={t('group.title')}
+		title={t('group.title')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 <h1>{t('manage.title')}</h1>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -133,9 +144,16 @@
 		<p>
 			{t('manage.inviteExplain', { days: INVITE_DAYS })}
 		</p>
-		<button type="button" disabled={busy !== null} onclick={() => makeInvite(null)}>
-			{busy === 'group' ? t('common.busy') : t('manage.newLink')}
-		</button>
+		<div>
+			<IconButton
+				variant="primary"
+				icon="link"
+				label={t('manage.newLink')}
+				disabled={busy !== null}
+				aria-busy={busy === 'group'}
+				onclick={() => makeInvite(null)}
+			/>
+		</div>
 		{#if fresh}
 			<p class="small">
 				{fresh.forName
@@ -156,14 +174,14 @@
 				<li class="card row">
 					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
 					<span class="grow">{m.displayName}</span>
-					<button
-						type="button"
-						class="secondary"
+					<IconButton
+						variant="secondary"
+						icon="link"
+						label={`${t('manage.personalLink')}: ${m.displayName}`}
 						disabled={busy !== null}
+						aria-busy={busy === m.id}
 						onclick={() => makeInvite(m)}
-					>
-						{busy === m.id ? t('common.busy') : t('manage.personalLink')}
-					</button>
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -186,9 +204,7 @@
 						{t('manage.validUntil', { date: date(i.expiresAt), name: i.createdByName })}
 					</p>
 				</div>
-				<button type="button" class="secondary" onclick={() => revokeInvite(i.id)}>
-					{t('manage.revoke')}
-				</button>
+				<IconButton icon="link-off" label={t('manage.revoke')} onclick={() => revokeInvite(i.id)} />
 			</li>
 		{/each}
 	</ul>
@@ -241,9 +257,5 @@
 	}
 	p {
 		margin: 0;
-	}
-	.list button {
-		padding: 0.5rem 0.8rem;
-		font-size: 0.85rem;
 	}
 </style>

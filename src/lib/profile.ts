@@ -17,6 +17,8 @@ export interface Profile {
 	photoUrl: string | null;
 	/** Preferred app language; null = follow the device. */
 	language: Locale | null;
+	/** Group shown on the start page: the one opened last. */
+	activeGroupId: string | null;
 }
 
 export const MAX_NAME_LENGTH = 50;
@@ -69,6 +71,10 @@ export function updateLanguage(uid: string, language: Locale) {
 	return updateDoc(userDoc(uid), { language, updatedAt: serverTimestamp() });
 }
 
+export function setActiveGroup(uid: string, activeGroupId: string) {
+	return updateDoc(userDoc(uid), { activeGroupId, updatedAt: serverTimestamp() });
+}
+
 export function updateDisplayName(uid: string, displayName: string) {
 	return updateDoc(userDoc(uid), { displayName, updatedAt: serverTimestamp() });
 }
@@ -81,7 +87,8 @@ export function watchProfile(uid: string, onChange: (p: Profile | null) => void)
 				? {
 						displayName: String(data.displayName ?? ''),
 						photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : null,
-						language: isLocale(data.language) ? data.language : null
+						language: isLocale(data.language) ? data.language : null,
+						activeGroupId: typeof data.activeGroupId === 'string' ? data.activeGroupId : null
 					}
 				: null
 		);
