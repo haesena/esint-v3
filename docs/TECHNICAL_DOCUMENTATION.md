@@ -620,6 +620,12 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - **Gifts added by hand**: `gifts/{auto id}` with `manual: true`; name and recipient can be edited.
 - Function `wishWritten` also keeps gifts in sync: a renamed wish renames the gift. A deleted wish that someone took keeps the gift with `deletedByOwner: true` (the buyer sees "… heeft deze wens verwijderd") and removes the claim.
 
+### Notifications (implemented)
+
+- Web Push via Firebase Cloud Messaging, per device: _Profiel → Meldingen op dit toestel_. Turning it on asks the browser for permission, subscribes through the app's own service worker (VAPID key `PUBLIC_FIREBASE_VAPID_KEY`, public) and stores `users/{uid}/devices/{sha256(token)} { token, updatedAt }` (rules: only the user). The token is refreshed on app start; signing out removes the device.
+- Function `wishWritten`: for a **new wish** (created less than 5 minutes ago, so migrated or merged wishes don't count) it sends a data message to every device of every group member outside the list's household, in the recipient's language ("Nieuwe wens op {lijst}", body = wish name, tag per list so new wishes replace the previous notification). Dead tokens are deleted. The service worker shows the notification and opens the list on tap.
+- In the emulator nothing is sent (only logged).
+
 ### Privacy
 
 - The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.

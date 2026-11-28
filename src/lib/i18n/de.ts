@@ -225,6 +225,15 @@ export const de: Record<MessageKey, string> = {
 	'profile.language': 'Sprache',
 	'profile.loadFailed': 'Dein Profil konnte nicht geladen werden. Bitte versuche es später erneut.',
 	'profile.name': 'Name, den die Familie sieht',
+	'profile.notifications': 'Benachrichtigungen',
+	'profile.notificationsExplain':
+		'Erhalte eine Benachrichtigung auf diesem Gerät, wenn jemand in deinen Gruppen einen neuen Wunsch hinzufügt.',
+	'profile.notificationsOn': 'Benachrichtigungen auf diesem Gerät',
+	'profile.notificationsDenied':
+		'Benachrichtigungen sind blockiert. Erlaube sie in den Browser-Einstellungen für diese Seite.',
+	'profile.notificationsUnsupported':
+		'Dieses Gerät oder dieser Browser unterstützt keine Benachrichtigungen. Auf Android: öffne eSint in Chrome oder installiere die App.',
+	'profile.notificationsFailed': 'Benachrichtigungen konnten nicht geändert werden.',
 	'profile.signOut': 'Abmelden',
 	'reset.back': 'Zurück zur Anmeldung',
 	'reset.sent':

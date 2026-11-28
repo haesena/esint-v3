@@ -217,6 +217,15 @@ export const en: Record<MessageKey, string> = {
 	'profile.language': 'Language',
 	'profile.loadFailed': 'Your profile could not be loaded. Please try again later.',
 	'profile.name': 'Name the family sees',
+	'profile.notifications': 'Notifications',
+	'profile.notificationsExplain':
+		'Get a notification on this device when someone in your groups adds a new wish.',
+	'profile.notificationsOn': 'Notifications on this device',
+	'profile.notificationsDenied':
+		'Notifications are blocked. Allow them for this site in your browser settings.',
+	'profile.notificationsUnsupported':
+		'This device or browser doesn’t support notifications. On Android: open eSint in Chrome or install the app.',
+	'profile.notificationsFailed': 'Notifications could not be changed.',
 	'profile.signOut': 'Sign out',
 	'reset.back': 'Back to sign in',
 	'reset.sent':

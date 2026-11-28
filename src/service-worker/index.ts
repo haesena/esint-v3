@@ -39,3 +39,49 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(caches.match(event.request).then((cached) => cached ?? fetch(event.request)));
 	}
 });
+
+// --- Push notifications (sent by the wishWritten Cloud Function as FCM data messages) ---
+
+interface PushData {
+	title?: string;
+	body?: string;
+	url?: string;
+	tag?: string;
+}
+
+sw.addEventListener('push', (event) => {
+	let data: PushData = {};
+	try {
+		const json = event.data?.json() as { data?: PushData } | undefined;
+		data = json?.data ?? {};
+	} catch {
+		// not JSON: ignore
+	}
+	if (!data.title) return;
+	event.waitUntil(
+		sw.registration.showNotification(data.title, {
+			body: data.body,
+			tag: data.tag,
+			icon: '/icons/android-chrome-192x192.png',
+			data: { url: data.url ?? '/' }
+		})
+	);
+});
+
+sw.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const url = new URL(
+		(event.notification.data as { url?: string } | null)?.url ?? '/',
+		sw.location.origin
+	).href;
+	event.waitUntil(
+		sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+			const client = clients.find((c) => new URL(c.url).origin === sw.location.origin);
+			if (client) {
+				await client.focus();
+				return client.navigate(url);
+			}
+			return sw.clients.openWindow(url);
+		})
+	);
+});

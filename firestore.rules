@@ -88,6 +88,17 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      // Devices that get push notifications (one per browser/phone), only for the user. The
+      // Cloud Function that sends notifications reads them with the Admin SDK.
+      match /devices/{deviceId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 4096
+          && request.resource.data.updatedAt == request.time;
+      }
+
       // E-mail address, only for the user and the superadmin (to recognise accounts when linking).
       match /private/account {
         allow read: if signedIn() && (request.auth.uid == uid || isSuper());

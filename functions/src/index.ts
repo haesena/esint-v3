@@ -6,10 +6,28 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as events from './events.js';
 import * as households from './households.js';
 import { onWishWritten, syncGiftsWithWish } from './wishes.js';
+import { notifyNewWish, type Sender } from './notifications.js';
+import { getMessaging } from 'firebase-admin/messaging';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
 const db = getFirestore();
+
+/** FCM; not available in the emulator, there it only logs. */
+const sendPush: Sender = async (messages) => {
+	if (process.env.FUNCTIONS_EMULATOR === 'true') {
+		console.log(`(emulator) would send ${messages.length} notification(s)`);
+		return { errors: messages.map(() => undefined) };
+	}
+	const res = await getMessaging().sendEach(
+		messages.map((m) => ({
+			token: m.token,
+			data: m.data,
+			webpush: { headers: { Urgency: 'normal', TTL: String(24 * 3600) } }
+		}))
+	);
+	return { errors: res.responses.map((r) => r.error?.code) };
+};
 
 function uidOf(request: CallableRequest): string {
 	if (!request.auth) throw new HttpsError('unauthenticated', 'login-required');
@@ -28,14 +46,21 @@ export const leaveHousehold = onCall<Record<string, unknown>>((request) =>
 	households.leaveHousehold(db, uidOf(request), request.data ?? {})
 );
 
-/** Edit history + link previews for wishes. */
+/** Edit history + link previews for wishes; notification for new wishes. */
 export const wishWritten = onDocumentWritten(
 	{ document: 'groups/{gid}/households/{hid}/wishes/{wid}', timeoutSeconds: 30 },
 	async (event) => {
 		const change = event.data;
 		if (!change) return;
-		await syncGiftsWithWish(db, event.params, change.before.data(), change.after.data());
-		await onWishWritten(change.after.ref, change.before.data(), change.after.data(), {
+		const before = change.before.data();
+		const after = change.after.data();
+		if (!before && after) {
+			await notifyNewWish(db, sendPush, event.params, after).catch((err: unknown) =>
+				console.error('Wish notification failed', err)
+			);
+		}
+		await syncGiftsWithWish(db, event.params, before, after);
+		await onWishWritten(change.after.ref, before, after, {
 			// The emulator tests serve pages from localhost.
 			allowPrivate: process.env.FUNCTIONS_EMULATOR === 'true'
 		});

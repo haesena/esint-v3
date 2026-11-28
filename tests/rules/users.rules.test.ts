@@ -129,6 +129,30 @@ describe('users/{uid}/private/account', () => {
 	const annaWithEmail = () =>
 		env.authenticatedContext('anna', { email: 'anna@example.com' }).firestore();
 
+	it('lets a user register and remove their own devices for notifications only', async () => {
+		await seedAnna();
+		const dev = 'users/anna/devices/d1';
+		await assertSucceeds(
+			setDoc(doc(anna(), dev), { token: 'tok-123', updatedAt: serverTimestamp() })
+		);
+		await assertSucceeds(getDoc(doc(anna(), dev)));
+		await assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(), dev)));
+		await assertFails(
+			setDoc(doc(env.authenticatedContext('bob').firestore(), 'users/anna/devices/d2'), {
+				token: 'x',
+				updatedAt: serverTimestamp()
+			})
+		);
+		await assertFails(
+			setDoc(doc(anna(), 'users/anna/devices/d3'), {
+				token: 'x',
+				updatedAt: serverTimestamp(),
+				extra: true
+			})
+		);
+		await assertSucceeds(deleteDoc(doc(anna(), dev)));
+	});
+
 	it('lets a user store their own login e-mail', async () => {
 		await assertSucceeds(setDoc(doc(annaWithEmail(), path), { email: 'anna@example.com' }));
 	});
