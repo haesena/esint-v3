@@ -24,7 +24,6 @@ export const de: Record<MessageKey, string> = {
 		'Daten konnten nicht geladen werden. Bist du Superadmin? Melde dich ab und wieder an.',
 	'admin.linkMembers': 'Mitglieder verknüpfen',
 	'admin.linkedCount': 'Verknüpft ({count})',
-	'admin.linking': 'Verknüpfen…',
 	'admin.loadFailed': 'Übersicht konnte nicht geladen werden.',
 	'admin.membersCount': 'Mitglieder ({count})',
 	'admin.migration': 'Migration',

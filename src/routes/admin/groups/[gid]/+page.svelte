@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -42,7 +43,16 @@
 	<title>{group?.name ?? t('group.title')} · {t('home.admin')} · eSint</title>
 </svelte:head>
 
-<p><a href={resolve('/admin/groups')}>‹ {t('admin.allGroups')}</a></p>
+<p>
+	<a
+		class="icon-link"
+		href={resolve('/admin/groups')}
+		aria-label={t('admin.allGroups')}
+		title={t('admin.allGroups')}
+	>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 
 <AdminGuard>
 	{#if error}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -29,7 +30,11 @@
 
 <svelte:head><title>{t('home.newGroup')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
+<p>
+	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 <h1>{t('home.newGroup')}</h1>
 
 <form class="card stack" onsubmit={submit}>

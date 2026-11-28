@@ -23,7 +23,6 @@ export const fr: Record<MessageKey, string> = {
 		'Les données n’ont pas pu être chargées. Es-tu superadmin ? Déconnecte-toi et reconnecte-toi.',
 	'admin.linkMembers': 'Associer des membres',
 	'admin.linkedCount': 'Associés ({count})',
-	'admin.linking': 'Association…',
 	'admin.loadFailed': 'L’aperçu n’a pas pu être chargé.',
 	'admin.membersCount': 'Membres ({count})',
 	'admin.migration': 'Migration',

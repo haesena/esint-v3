@@ -22,7 +22,6 @@ export const nl = {
 		'Gegevens konden niet geladen worden. Ben je superadmin? Meld je af en weer aan.',
 	'admin.linkMembers': 'Leden koppelen',
 	'admin.linkedCount': 'Gekoppeld ({count})',
-	'admin.linking': 'Koppelen…',
 	'admin.loadFailed': 'Overzicht kon niet geladen worden.',
 	'admin.membersCount': 'Leden ({count})',
 	'admin.migration': 'Migratie',

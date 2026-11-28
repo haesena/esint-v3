@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IconButton from './IconButton.svelte';
 	import { t } from './i18n/index.svelte';
 	import { normalizeUrl, type WishInput } from './wishes';
 
@@ -67,19 +68,28 @@
 	{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 	<div class="buttons">
-		<button type="submit" disabled={busy}>{busy ? t('common.saving') : submitLabel}</button>
-		<button type="button" class="secondary" disabled={busy} onclick={oncancel}>
-			{t('common.cancel')}
-		</button>
+		<IconButton
+			type="submit"
+			variant="primary"
+			icon="check"
+			label={submitLabel}
+			disabled={busy}
+			aria-busy={busy}
+		/>
+		<IconButton
+			variant="secondary"
+			icon="x"
+			label={t('common.cancel')}
+			disabled={busy}
+			onclick={oncancel}
+		/>
 	</div>
 </form>
 
 <style>
 	.buttons {
 		display: flex;
+		justify-content: flex-end;
 		gap: 0.5rem;
-	}
-	.buttons button {
-		flex: 1;
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -50,7 +51,11 @@
 
 <svelte:head><title>{group?.name ?? t('group.title')} · eSint</title></svelte:head>
 
-<p><a href={resolve('/')}>‹ {t('nav.start')}</a></p>
+<p>
+	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
+		<Icon name="arrow-left" />
+	</a>
+</p>
 
 {#if error}
 	<p class="error">{error}</p>
@@ -59,11 +64,20 @@
 {:else if group === null}
 	<p class="card">{t('group.notFound')}</p>
 {:else}
-	<h1>{group.name}</h1>
+	<div class="title-row">
+		<h1>{group.name}</h1>
+		{#if me?.role === 'admin'}
+			<a
+				class="icon-link"
+				href={resolve('/groups/[gid]/manage', { gid })}
+				aria-label={t('group.manageLink')}
+				title={t('group.manageLink')}
+			>
+				<Icon name="settings" />
+			</a>
+		{/if}
+	</div>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
-	{#if me?.role === 'admin'}
-		<p><a href={resolve('/groups/[gid]/manage', { gid })}>{t('group.manageLink')} ›</a></p>
-	{/if}
 
 	<h2>{t('group.wishlists')}</h2>
 	<ul class="list">
@@ -85,7 +99,8 @@
 
 	{#if me}
 		<p>
-			<a class="button secondary" href={resolve('/groups/[gid]/gifts', { gid })}>
+			<a class="button secondary with-icon" href={resolve('/groups/[gid]/gifts', { gid })}>
+				<Icon name="gift" />
 				{t('group.archiveGifts')}
 			</a>
 		</p>
@@ -95,7 +110,13 @@
 <style>
 	h1 {
 		color: var(--red);
-		margin-bottom: 0.25rem;
+		margin: 0.25rem 0;
+	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
 	}
 	h2 {
 		font-size: 1.1rem;

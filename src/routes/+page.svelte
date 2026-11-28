@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -49,7 +50,29 @@
 	{/if}
 </div>
 
-<h2>{t('home.myGroups')}</h2>
+<div class="title-row">
+	<h2>{t('home.myGroups')}</h2>
+	<span class="tools">
+		{#if session.isSuper}
+			<a
+				class="icon-link"
+				href={resolve('/admin')}
+				aria-label={t('home.admin')}
+				title={t('home.admin')}
+			>
+				<Icon name="shield" />
+			</a>
+		{/if}
+		<a
+			class="icon-link"
+			href={resolve('/groups/new')}
+			aria-label={t('home.newGroup')}
+			title={t('home.newGroup')}
+		>
+			<Icon name="plus" />
+		</a>
+	</span>
+</div>
 {#if error}
 	<p class="error">{error}</p>
 {:else if memberships === null}
@@ -71,19 +94,26 @@
 	</ul>
 {/if}
 
-<p><a class="button secondary" href={resolve('/groups/new')}>+ {t('home.newGroup')}</a></p>
-
-{#if session.isSuper}
-	<p><a class="button secondary" href={resolve('/admin')}>{t('home.admin')}</a></p>
-{/if}
-
 <style>
 	h1 {
 		color: var(--red);
 	}
 	h2 {
 		font-size: 1.1rem;
-		margin-top: 2rem;
+		margin: 0;
+	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin: 1.5rem 0 0.5rem;
+	}
+	.tools {
+		display: flex;
+		gap: 0.25rem;
+	}
+	.tools .icon-link {
+		margin: 0;
 	}
 	.countdown {
 		text-align: center;

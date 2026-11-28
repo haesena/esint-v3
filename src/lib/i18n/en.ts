@@ -22,7 +22,6 @@ export const en: Record<MessageKey, string> = {
 	'admin.linkLoadFailed': 'Data could not be loaded. Are you a superadmin? Sign out and in again.',
 	'admin.linkMembers': 'Link members',
 	'admin.linkedCount': 'Linked ({count})',
-	'admin.linking': 'Linking…',
 	'admin.loadFailed': 'Overview could not be loaded.',
 	'admin.membersCount': 'Members ({count})',
 	'admin.migration': 'Migration',
