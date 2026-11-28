@@ -26,18 +26,40 @@ const toMember = (snap: QueryDocumentSnapshot<DocumentData>): Member => ({
 function report(onError: OnError | undefined, what: string) {
 	return (err: unknown) => {
 		console.error(`Could not load ${what}`, err);
-		onError?.(`${what[0].toUpperCase()}${what.slice(1)} kon niet geladen worden.`);
+		const code = (err as { code?: string } | null)?.code ?? '';
+		const reason =
+			code === 'failed-precondition'
+				? ' De database mist nog een index (die wordt mogelijk nog aangemaakt, probeer het over een paar minuten opnieuw).'
+				: code === 'permission-denied'
+					? ' Je hebt hier geen toegang toe.'
+					: code === 'unavailable'
+						? ' Geen verbinding.'
+						: '';
+		onError?.(`${what[0].toUpperCase()}${what.slice(1)} kon niet geladen worden.${reason}`);
 	};
 }
 
-/** All memberships linked to this account, across groups. */
+/**
+ * All memberships linked to this account, across groups (collection-group query; needs the
+ * members.uid collection-group index from firestore.indexes.json).
+ * Cached results are only shown when offline: the cache can contain stale member documents
+ * (e.g. after visiting the admin pages), which made groups flash and then disappear.
+ */
 export function watchMyMemberships(
 	uid: string,
 	next: (m: Member[]) => void,
 	onError?: OnError
 ): Unsubscribe {
 	const q = query(collectionGroup(db, 'members'), where('uid', '==', uid));
-	return onSnapshot(q, (s) => next(s.docs.map(toMember)), report(onError, 'je groepen'));
+	return onSnapshot(
+		q,
+		{ includeMetadataChanges: true },
+		(s) => {
+			if (s.metadata.fromCache && navigator.onLine) return;
+			next(s.docs.map(toMember));
+		},
+		report(onError, 'je groepen')
+	);
 }
 
 export function watchGroup(
