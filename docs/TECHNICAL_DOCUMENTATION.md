@@ -603,6 +603,14 @@ All changes run in one Firestore transaction with the Admin SDK. Known limitatio
 
 Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also in CI. Live deploys include `functions`. That needs the Blaze plan and the deploy service account roles _Cloud Functions Admin_ and _Artifact Registry Administrator_.
 
+### Wishes: editing, history and link previews (implemented)
+
+- Members of a household add, edit and delete wishes on their own (shared) list (`name`, `url`, `urlTitle`, `createdBy`, timestamps). The rules allow nothing else, in particular not `preview`, `historyCount` or `history`.
+- Cloud Function `wishWritten` (Firestore trigger on `groups/{gid}/households/{hid}/wishes/{wid}`):
+  - **History:** when name, link or link title changes, the previous version goes to `history/` and `historyCount` is incremented. The app shows "Eerdere versies" from that field; it only uses count queries for migrated v2 wishes without it.
+  - **Link preview:** when a link is added or changed, the function fetches the page and stores `preview: { title, image, siteName, fetchedAt }` from Open Graph / Twitter tags, `<title>` or the first `<img>`. An empty result is stored too, so it isn't retried. SSRF protection: http(s) only, hosts resolving to private, loopback, link-local or metadata addresses are refused, at most 3 checked redirects, 6 s timeout, 512 KB max.
+- Admin task `backfill-previews` fills previews for existing wishes (e.g. migrated ones).
+
 ### Privacy
 
 - The superadmin can read groups and members (to link them) but **not** wishes, gifts or claims.

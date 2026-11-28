@@ -26,12 +26,22 @@ export interface Household {
 	memberIds: string[];
 }
 
+export interface LinkPreview {
+	title: string | null;
+	image: string | null;
+	siteName: string | null;
+}
+
 export interface Wish {
 	id: string;
 	name: string;
 	url: string | null;
 	urlTitle: string | null;
 	createdBy: string;
+	/** Filled in by the wishWritten Cloud Function; missing while it's being fetched. */
+	preview?: LinkPreview;
+	/** Number of earlier versions (kept by the function); missing on migrated v2 wishes. */
+	historyCount?: number;
 }
 
 export interface WishVersion {

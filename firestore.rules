@@ -186,7 +186,31 @@ service cloud.firestore {
           && getAfter(memberPath(gid, request.resource.data.memberIds[0])).data.householdId == hid;
 
         match /wishes/{wid} {
+          function ownList() {
+            return isMember(gid) && myHousehold(gid) == hid;
+          }
+
+          function validWish(w) {
+            return w.name is string && w.name.trim().size() > 0 && w.name.size() <= 200
+              && (w.url == null || (w.url is string && w.url.size() <= 2048 && w.url.matches('https?://.+')))
+              && (w.urlTitle == null || (w.urlTitle is string && w.urlTitle.size() <= 200));
+          }
+
           allow read: if isMember(gid);
+
+          // Your own (shared) list: add, edit, delete. Link previews and history are written by
+          // Cloud Functions (preview, history), never by the app.
+          allow create: if ownList()
+            && request.resource.data.keys().hasOnly(['name', 'url', 'urlTitle', 'createdBy', 'createdAt', 'updatedAt'])
+            && validWish(request.resource.data)
+            && request.resource.data.createdBy == groupData(gid).accounts[request.auth.uid]
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.updatedAt == request.time;
+          allow update: if ownList()
+            && onlyChanges(['name', 'url', 'urlTitle', 'updatedAt'])
+            && validWish(request.resource.data)
+            && request.resource.data.updatedAt == request.time;
+          allow delete: if ownList();
 
           match /history/{entry} {
             allow read: if isMember(gid);

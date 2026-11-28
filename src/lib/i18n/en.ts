@@ -247,5 +247,17 @@ export const en: Record<MessageKey, string> = {
 	'household.error.gone': 'This wishlist no longer exists.',
 	'household.error.notMember': 'You are not a member of this group.',
 	'household.error.notYours': 'You can only remove people from your own list.',
-	'household.error.lastMember': 'You are the last one on this list.'
+	'household.error.lastMember': 'You are the last one on this list.',
+	'common.cancel': 'Cancel',
+	'wish.add': 'Add a wish',
+	'wish.name': 'Wish',
+	'wish.link': 'Link (optional)',
+	'wish.linkTitle': 'Link title (optional)',
+	'wish.linkTitlePlaceholder': 'Otherwise filled in automatically',
+	'wish.invalidLink': 'That is not a valid link.',
+	'wish.edit': 'Edit',
+	'wish.delete': 'Delete',
+	'wish.confirmDelete':
+		'Delete "{name}"? Someone may already have taken this wish, or even bought the gift!',
+	'wish.deleteFailed': 'Deleting failed. Please try again.'
 };
