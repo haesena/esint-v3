@@ -20,7 +20,7 @@
 </script>
 
 <!-- External shop link, not an app route. -->
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
 	class="link-card"
 	class:with-image={showImage}
@@ -42,6 +42,8 @@
 		<span class="site">{preview?.siteName || host}</span>
 	</span>
 </a>
+
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 <style>
 	.link-card {

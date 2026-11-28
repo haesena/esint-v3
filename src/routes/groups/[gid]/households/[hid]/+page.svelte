@@ -235,7 +235,7 @@
 					<WishForm
 						initial={{ name: w.name, url: w.url ?? '', urlTitle: w.urlTitle ?? '' }}
 						submitLabel={t('common.save')}
-						onsave={(input) => saveEdit(w.id, input)}
+						onsave={(input: WishInput) => saveEdit(w.id, input)}
 						oncancel={() => (editing = null)}
 					/>
 				{:else}

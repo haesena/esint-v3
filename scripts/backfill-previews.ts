@@ -28,12 +28,7 @@ let withTitleOnly = 0;
 let failed = 0;
 
 async function handle(doc: QueryDocumentSnapshot) {
-	let preview = null;
-	try {
-		preview = await fetchPreview(String(doc.data().url));
-	} catch {
-		preview = null;
-	}
+	const preview = await fetchPreview(String(doc.data().url)).catch(() => null);
 	if (preview?.image) withImage++;
 	else if (preview?.title) withTitleOnly++;
 	else failed++;
