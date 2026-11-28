@@ -77,8 +77,6 @@ export const de: Record<MessageKey, string> = {
 	'common.saveFailed': 'Speichern ist fehlgeschlagen. Bitte versuche es erneut.',
 	'common.saved': 'Gespeichert.',
 	'common.saving': 'Speichern…',
-	'gifts.archiveExplain': 'Archiv aus eSint v2. Nur euer Haushalt sieht diese Liste.',
-	'gifts.deleted': 'Wunsch später gelöscht',
 	'gifts.empty': 'Keine Geschenke im Archiv.',
 	'gifts.for': 'Für {name}',
 	'gifts.manual': 'selbst hinzugefügt',
@@ -286,6 +284,5 @@ export const de: Record<MessageKey, string> = {
 		'{name} hat diesen Wunsch gelöscht. Hoffentlich hattest du das Geschenk noch nicht gekauft…',
 	'gift.confirmUntake': '„{name}“ doch nicht kaufen? Der Wunsch wird für die anderen wieder frei.',
 	'gift.confirmDelete': '„{name}“ löschen?',
-	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.',
-	'gifts.archiveTitle': 'Archiv eSint v2 ({count})'
+	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.'
 };

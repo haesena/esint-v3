@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHIVE_EVENT_ID, transformV2, type V2Data } from './transform';
+import { EVENT_ID, transformV2, type V2Data } from './transform';
 
 // Made-up family in the exact shape of the v2 Realtime Database.
 const v2: V2Data = {
@@ -38,7 +38,8 @@ const v2: V2Data = {
 		g1: {
 			alex: {
 				gA: { wish: 'w1', user: 'mama' },
-				gB: { name: 'Bloemen', user: 'papa', manualAdd: true }
+				gB: { name: 'Bloemen', user: 'papa', manualAdd: true },
+				gF: { wish: 'w1', user: 'mama' }
 			},
 			papa: {
 				gC: { wish: 'w3', user: 'alex' },
@@ -58,7 +59,8 @@ describe('transformV2', () => {
 			name: 'Familie',
 			description: 'Sint 2017',
 			accounts: {},
-			legacy: true
+			legacy: true,
+			currentEventId: 'sint'
 		});
 		expect(doc('groups/g1/members/mama')).toMatchObject({
 			role: 'admin',
@@ -105,10 +107,13 @@ describe('transformV2', () => {
 		});
 	});
 
-	it('puts gifts in the archive event, owned by the buyer household', () => {
-		const base = `groups/g1/events/${ARCHIVE_EVENT_ID}`;
-		expect(doc(base)).toMatchObject({ status: 'archived' });
-		expect(doc(`${base}/gifts/gA`)).toEqual({
+	it("puts gifts in the group's event, owned by the buyer household", () => {
+		const base = `groups/g1/events/${EVENT_ID}`;
+		expect(doc('groups/g1')).toMatchObject({ currentEventId: EVENT_ID });
+		expect(doc(base)).toMatchObject({ status: 'active', celebrationAt: null });
+		// Gifts for a wish get the wish id, as in v3.
+		expect(doc(`${base}/gifts/gA`)).toBeUndefined();
+		expect(doc(`${base}/gifts/w1`)).toEqual({
 			buyerHouseholdId: 'alex',
 			recipientHouseholdId: 'mama',
 			wishId: 'w1',
@@ -117,7 +122,9 @@ describe('transformV2', () => {
 			deletedByOwner: false
 		});
 		// Papa's gifts now belong to the Mama & Papa household.
-		expect(doc(`${base}/gifts/gC`)).toMatchObject({
+		// Same wish bought twice: kept under its own id, no longer tied to the wish.
+		expect(doc(`${base}/gifts/gF`)).toMatchObject({ wishId: null, name: 'Boek' });
+		expect(doc(`${base}/gifts/w3`)).toMatchObject({
 			buyerHouseholdId: 'mama',
 			recipientHouseholdId: 'alex'
 		});
@@ -135,7 +142,7 @@ describe('transformV2', () => {
 	});
 
 	it('keeps taken flags only for existing wishes', () => {
-		const base = `groups/g1/events/${ARCHIVE_EVENT_ID}/claims`;
+		const base = `groups/g1/events/${EVENT_ID}/claims`;
 		expect(doc(`${base}/w1`)).toEqual({ recipientHouseholdId: 'mama', wishId: 'w1' });
 		expect(doc(`${base}/w3`)).toEqual({ recipientHouseholdId: 'alex', wishId: 'w3' });
 		expect(doc(`${base}/gone`)).toBeUndefined();
@@ -175,7 +182,7 @@ describe('transformV2', () => {
 
 	it('summarises each migrated group', () => {
 		expect(plan.groups).toEqual([
-			{ groupId: 'g1', name: 'Familie', members: 3, households: 2, wishes: 3, gifts: 4 }
+			{ groupId: 'g1', name: 'Familie', members: 3, households: 2, wishes: 3, gifts: 5 }
 		]);
 	});
 

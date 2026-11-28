@@ -76,8 +76,6 @@ export const fr: Record<MessageKey, string> = {
 	'common.saveFailed': 'L’enregistrement a échoué. Réessaie.',
 	'common.saved': 'Enregistré.',
 	'common.saving': 'Enregistrement…',
-	'gifts.archiveExplain': 'Archive d’eSint v2. Seul votre foyer voit cette liste.',
-	'gifts.deleted': 'souhait supprimé plus tard',
 	'gifts.empty': 'Aucun cadeau dans l’archive.',
 	'gifts.for': 'Pour {name}',
 	'gifts.manual': 'ajouté soi-même',
@@ -284,6 +282,5 @@ export const fr: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Ne plus acheter « {name} » ? Le souhait redevient disponible pour les autres.',
 	'gift.confirmDelete': 'Supprimer « {name} » ?',
-	'gifts.privateHint': 'Seul votre foyer voit cette liste.',
-	'gifts.archiveTitle': 'Archive eSint v2 ({count})'
+	'gifts.privateHint': 'Seul votre foyer voit cette liste.'
 };

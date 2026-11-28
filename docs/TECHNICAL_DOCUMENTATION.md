@@ -551,18 +551,18 @@ groups/{gid}/events/{eid}/claims/{wishId}    recipientHouseholdId, wishId
 
 ### v2 → v3 mapping (`scripts/migrate/transform.ts`)
 
-| v2 (Realtime Database)                                             | v3                                                                         | ID        |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------- | --------- |
-| `groups/{gid}`                                                     | `groups/{gid}`                                                             | same      |
-| `groups/{gid}/users {uid: creator\|invite}`                        | `members/{uid}` with role admin\|member, `uid: null`, `legacyUid`          | v2 uid    |
-| `users/{uid}` (name, photo)                                        | copied onto each member (relative default image dropped)                   | –         |
-| `wishlists/{gid}/{owner}` + co-owners (`referenceId`/`sharedWith`) | one **household** (owner first)                                            | owner uid |
-| people without a shared list                                       | household of one                                                           | their uid |
-| `wishes/{wid}` (`linkURL`, `linkTitle`, `userId`)                  | `households/{hid}/wishes/{wid}` (`url` normalised to http(s), `createdBy`) | same      |
-| `wishHistory/{wid}/{id}`                                           | `wishes/{wid}/history/{id}`                                                | same      |
-| `gifts/{gid}/{buyer}/{id}`                                         | `events/v2-archive/gifts/{id}`, owned by the buyer's **household**         | same      |
-| `takenFlag/{gid}/{owner}/{wid}`                                    | `events/v2-archive/claims/{wid}` (only for wishes that still exist)        | wish id   |
-| `invites`, `notifications`, `fcmTokens`, `subscriptions`           | not migrated                                                               | –         |
+| v2 (Realtime Database)                                             | v3                                                                                                                                                     | ID             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `groups/{gid}`                                                     | `groups/{gid}`                                                                                                                                         | same           |
+| `groups/{gid}/users {uid: creator\|invite}`                        | `members/{uid}` with role admin\|member, `uid: null`, `legacyUid`                                                                                      | v2 uid         |
+| `users/{uid}` (name, photo)                                        | copied onto each member (relative default image dropped)                                                                                               | –              |
+| `wishlists/{gid}/{owner}` + co-owners (`referenceId`/`sharedWith`) | one **household** (owner first)                                                                                                                        | owner uid      |
+| people without a shared list                                       | household of one                                                                                                                                       | their uid      |
+| `wishes/{wid}` (`linkURL`, `linkTitle`, `userId`)                  | `households/{hid}/wishes/{wid}` (`url` normalised to http(s), `createdBy`)                                                                             | same           |
+| `wishHistory/{wid}/{id}`                                           | `wishes/{wid}/history/{id}`                                                                                                                            | same           |
+| `gifts/{gid}/{buyer}/{id}`                                         | `events/sint/gifts/{wishId}` (gift for a wish; bought twice → second keeps `{id}`, not tied to the wish) or `{id}`, owned by the buyer's **household** | wish id / same |
+| `takenFlag/{gid}/{owner}/{wid}`                                    | `events/sint/claims/{wid}` (only for wishes that still exist)                                                                                          | wish id        |
+| `invites`, `notifications`, `fcmTokens`, `subscriptions`           | not migrated                                                                                                                                           | –              |
 
 Data problems are reported as warnings with ids only (hidden wishes on joined lists, lists or gifts of people who left a group, gifts with an unknown recipient).
 
@@ -613,7 +613,8 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 
 ### Taking gifts and the current event (implemented)
 
-- `groups/{gid}.currentEventId` points at this season's event. Cloud Function `ensureCurrentEvent` creates it on first use (`sint-{year}`, "Sinterklaas {year}", 5 December 19:00 Brussels time) and after pakjesavond (from 7 December) archives it and moves on to next year. The v2 archive event stays separate, so old "taken" markers no longer block anything.
+- **A group is one edition** (as in v2: next year the family creates a new group), so a group has exactly one event, no archive. `groups/{gid}.currentEventId` points at it. The migration writes it for v2 groups (`sint`, "Sinterklaas", date unknown); for new groups Cloud Function `ensureCurrentEvent` creates it on first use (`sint`, "Sinterklaas {year}", 5 December 19:00 Brussels time). It never moves on to a next year.
+- Admin task `reset-data` (with a dry run) deletes `groups`, `invites` and `admin` but keeps `users` and login accounts, so the migration can be run again from scratch; accounts then have to be linked again.
 - **Take** ("Ik koop dit"): one batch creates `claims/{wishId}` (visible to everyone except the recipient household) and `gifts/{wishId}` (visible only to the buying household). The rules require both together; the claim id = wish id, so a wish can be taken once. **Untake** deletes both together.
 - **Gifts added by hand**: `gifts/{auto id}` with `manual: true`; name and recipient can be edited.
 - Function `wishWritten` also keeps gifts in sync: a renamed wish renames the gift. A deleted wish that someone took keeps the gift with `deletedByOwner: true` (the buyer sees "… heeft deze wens verwijderd") and removes the claim.

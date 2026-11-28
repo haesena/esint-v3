@@ -14,8 +14,14 @@ on:
           - migrate-dry-run
           - migrate-write
           - backfill-previews
+          - reset-data-dry-run
+          - reset-data
       email:
         description: E-mail of the account (only for set/remove superadmin)
+        type: string
+        required: false
+      confirm:
+        description: Type DELETE to confirm reset-data (deletes all groups, wishes and gifts; keeps accounts)
         type: string
         required: false
 
@@ -79,3 +85,15 @@ jobs:
       - name: Backfill link previews
         if: inputs.task == 'backfill-previews'
         run: node scripts/backfill-previews.ts
+
+      - name: Reset data (dry run, deletes nothing)
+        if: inputs.task == 'reset-data-dry-run'
+        run: node scripts/reset-data.ts
+
+      - name: Reset data (delete)
+        if: inputs.task == 'reset-data'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "DELETE" ]; then echo "::error::Type DELETE in the confirm field to reset the data"; exit 1; fi
+          node scripts/reset-data.ts --write

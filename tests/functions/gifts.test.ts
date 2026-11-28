@@ -55,20 +55,29 @@ afterAll(async () => {
 });
 
 describe('ensureCurrentEvent', () => {
-	it("creates this season's event once and points the group at it", async () => {
+	it("creates the group's event once and points the group at it", async () => {
 		const first = await call('ensureCurrentEvent', { groupId: 'gg' });
 		const year =
 			new Date().getUTCMonth() === 11 && new Date().getUTCDate() > 6
 				? new Date().getUTCFullYear() + 1
 				: new Date().getUTCFullYear();
-		expect(first).toEqual({ eventId: `sint-${year}`, created: true });
-		expect((await db.doc('groups/gg').get()).data()?.currentEventId).toBe(`sint-${year}`);
-		expect((await db.doc(`groups/gg/events/sint-${year}`).get()).data()).toMatchObject({
+		expect(first).toEqual({ eventId: 'sint', created: true });
+		expect((await db.doc('groups/gg').get()).data()?.currentEventId).toBe('sint');
+		expect((await db.doc('groups/gg/events/sint').get()).data()).toMatchObject({
 			title: `Sinterklaas ${year}`,
 			status: 'active'
 		});
 		expect(await call('ensureCurrentEvent', { groupId: 'gg' })).toEqual({
-			eventId: `sint-${year}`,
+			eventId: 'sint',
+			created: false
+		});
+	});
+
+	it('keeps using an existing current event, also after pakjesavond', async () => {
+		await db.doc('groups/gg/events/sint-2026').set({ title: 'Sinterklaas 2026', status: 'active' });
+		await db.doc('groups/gg').update({ currentEventId: 'sint-2026' });
+		expect(await call('ensureCurrentEvent', { groupId: 'gg' })).toEqual({
+			eventId: 'sint-2026',
 			created: false
 		});
 	});

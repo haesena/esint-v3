@@ -4,13 +4,7 @@
 	import { page } from '$app/state';
 	import { addManualGift, ensureCurrentEvent, removeGift, updateManualGift } from '#lib/gifts.js';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
-	import {
-		ARCHIVE_EVENT_ID,
-		type Gift,
-		type Group,
-		type Household,
-		type Member
-	} from '#lib/model.js';
+	import type { Gift, Group, Household, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -18,7 +12,6 @@
 	let members = $state<Member[]>([]);
 	let households = $state<Household[]>([]);
 	let gifts = $state<Gift[] | null>(null);
-	let archive = $state<Gift[]>([]);
 	let error = $state('');
 
 	$effect(() =>
@@ -58,10 +51,6 @@
 			(e) => (error = e)
 		);
 	});
-	$effect(() => {
-		if (!me || !group?.legacy) return;
-		return watchOurGifts(gid, ARCHIVE_EVENT_ID, me.householdId, (g) => (archive = g));
-	});
 
 	const others = $derived(
 		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
@@ -78,7 +67,6 @@
 	let editingId = $state<string | null>(null);
 	let busy = $state(false);
 	let formError = $state('');
-	let showArchive = $state(false);
 
 	function startEdit(g: Gift) {
 		editingId = g.id;
@@ -194,29 +182,6 @@
 	{/each}
 {/if}
 
-{#if archive.length > 0}
-	<h2>
-		<button type="button" class="link" onclick={() => (showArchive = !showArchive)}>
-			{showArchive ? '▾' : '▸'}
-			{t('gifts.archiveTitle', { count: archive.length })}
-		</button>
-	</h2>
-	{#if showArchive}
-		{#each byRecipient(archive) as [rid, list] (rid)}
-			<h3>{t('gifts.for', { name: householdName(rid) })}</h3>
-			<ul class="card plain">
-				{#each list ?? [] as g (g.id)}
-					<li>
-						{g.name}
-						{#if g.manual}<span class="info small"> ({t('gifts.manual')})</span>{/if}
-						{#if g.deletedByOwner}<span class="info small"> ({t('gifts.deleted')})</span>{/if}
-					</li>
-				{/each}
-			</ul>
-		{/each}
-	{/if}
-{/if}
-
 <style>
 	h1 {
 		color: var(--red);
@@ -224,10 +189,6 @@
 	h2 {
 		font-size: 1rem;
 		margin: 1.25rem 0 0.5rem;
-	}
-	h3 {
-		font-size: 0.95rem;
-		margin: 1rem 0 0.4rem;
 	}
 	.list {
 		list-style: none;
@@ -258,10 +219,6 @@
 		color: var(--red-dark);
 		margin: 0.2rem 0 0;
 	}
-	.plain {
-		margin: 0;
-		padding-left: 2rem;
-	}
 	.buttons {
 		display: flex;
 		gap: 0.5rem;
@@ -275,11 +232,5 @@
 		color: var(--red);
 		text-decoration: underline;
 		font-size: 0.9rem;
-	}
-	h2 button.link {
-		font-size: 1rem;
-		font-weight: 700;
-		color: var(--text);
-		text-decoration: none;
 	}
 </style>

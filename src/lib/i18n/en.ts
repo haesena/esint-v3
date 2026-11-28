@@ -73,8 +73,6 @@ export const en: Record<MessageKey, string> = {
 	'common.saveFailed': 'Saving failed. Please try again.',
 	'common.saved': 'Saved.',
 	'common.saving': 'Saving…',
-	'gifts.archiveExplain': 'Archive from eSint v2. Only your household sees this list.',
-	'gifts.deleted': 'wish deleted later',
 	'gifts.empty': 'No gifts in the archive.',
 	'gifts.for': 'For {name}',
 	'gifts.manual': 'added yourself',
@@ -276,6 +274,5 @@ export const en: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Not buy "{name}" after all? The wish becomes available again for the others.',
 	'gift.confirmDelete': 'Delete "{name}"?',
-	'gifts.privateHint': 'Only your household sees this list.',
-	'gifts.archiveTitle': 'eSint v2 archive ({count})'
+	'gifts.privateHint': 'Only your household sees this list.'
 };

@@ -1,11 +1,14 @@
 /**
- * Events: one per Sinterklaas season ("Sinterklaas 2026"), holding that year's gifts and claims.
- * `groups/{gid}.currentEventId` points at the active one. Until there's a screen to plan the
- * evening, the event is created automatically for 5 December, 19:00 (Brussels time), and after
- * that evening the next year's event takes over.
+ * Events: a group is one Sinterklaas edition (as in eSint v2: next year gets a new group), so a
+ * group has exactly one event holding its gifts and claims. `groups/{gid}.currentEventId` points
+ * at it. The event is created on first use; until there's a screen to plan the evening it's set
+ * for 5 December, 19:00 (Brussels time).
+ * Groups migrated from v2 get this event from the migration, with their gifts and "taken" markers.
  */
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
+
+export const EVENT_ID = 'sint';
 
 /** 5 December of `year`, 19:00 in Brussels (CET = UTC+1 in December). */
 export function defaultCelebration(year: number): Date {
@@ -36,30 +39,25 @@ export async function ensureCurrentEvent(
 		if (!accounts[uid]) throw new HttpsError('permission-denied', 'not-a-member');
 
 		const currentId = group.data()?.currentEventId as string | undefined;
-		const current = currentId ? await tx.get(groupRef.collection('events').doc(currentId)) : null;
-		const celebration = current?.data()?.celebrationAt as Timestamp | undefined;
-		const stillCurrent =
-			current?.exists &&
-			current.data()?.status === 'active' &&
-			(!celebration || celebration.toMillis() + 30 * 3_600_000 > now.getTime());
-		if (stillCurrent && currentId) return { eventId: currentId, created: false };
+		if (currentId) {
+			const current = await tx.get(groupRef.collection('events').doc(currentId));
+			if (current.exists) return { eventId: currentId, created: false };
+		}
 
-		const year = seasonYear(now);
-		const eventId = `sint-${year}`;
-		const eventRef = groupRef.collection('events').doc(eventId);
+		const eventRef = groupRef.collection('events').doc(EVENT_ID);
 		const existing = await tx.get(eventRef);
-		if (current?.exists && currentId !== eventId) tx.update(current.ref, { status: 'archived' });
 		if (!existing.exists) {
+			const legacy = group.data()?.legacy === true;
+			const year = seasonYear(now);
 			tx.set(eventRef, {
-				title: `Sinterklaas ${year}`,
+				title: legacy ? 'Sinterklaas' : `Sinterklaas ${year}`,
 				status: 'active',
-				celebrationAt: Timestamp.fromDate(defaultCelebration(year)),
+				// Old v2 groups: the date isn't known; it's set when planning the evening.
+				celebrationAt: legacy ? null : Timestamp.fromDate(defaultCelebration(year)),
 				createdAt: FieldValue.serverTimestamp()
 			});
-		} else if (existing.data()?.status !== 'active') {
-			tx.update(eventRef, { status: 'active' });
 		}
-		tx.update(groupRef, { currentEventId: eventId });
-		return { eventId, created: !existing.exists };
+		tx.update(groupRef, { currentEventId: EVENT_ID });
+		return { eventId: EVENT_ID, created: !existing.exists };
 	});
 }
