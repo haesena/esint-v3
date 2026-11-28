@@ -6,15 +6,15 @@
  *   node scripts/migrate/run.ts --write --overwrite   also replace existing migrated documents
  *   --from-json <file>                          read a v2 JSON export instead of the live database
  *
- * Source (live): V2_CREDENTIALS = path to a service-account key of project esint-v2.
+ * Source (live): V2_CREDENTIALS = path to a service-account key of project esint-v2
+ * (read via the REST API; FIREBASE_DATABASE_EMULATOR_HOST for local tests).
  * Target: Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS) for FIREBASE_PROJECT
  * (default esint-4cc67), or the Firestore emulator when FIRESTORE_EMULATOR_HOST is set.
  *
  * Output contains counts and ids only, never names or wishes (Actions logs can be visible).
  */
 import { appendFileSync, readFileSync } from 'node:fs';
-import { cert, initializeApp } from 'firebase-admin/app';
-import { getDatabase } from 'firebase-admin/database';
+import { cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { transformV2, type V2Data } from './transform.ts';
 
@@ -26,17 +26,46 @@ const jsonFile = jsonIndex >= 0 ? args[jsonIndex + 1] : undefined;
 
 const V2_DATABASE_URL = 'https://esint-v2.firebaseio.com';
 const V2_PATHS = ['users', 'groups', 'wishlists', 'takenFlag', 'gifts'] as const;
+const READ_TIMEOUT_MS = 60_000;
 
+/**
+ * Read v2 through the Realtime Database REST API. (The realtime SDK retries forever on
+ * auth or network problems, which made the workflow hang instead of failing.)
+ */
 async function readV2(): Promise<V2Data> {
 	if (jsonFile) return JSON.parse(readFileSync(jsonFile, 'utf8')) as V2Data;
 
-	const keyFile = process.env.V2_CREDENTIALS;
-	if (!keyFile) throw new Error('Set V2_CREDENTIALS to the esint-v2 service-account key file');
-	const v2App = initializeApp({ credential: cert(keyFile), databaseURL: V2_DATABASE_URL }, 'v2');
-	const db = getDatabase(v2App);
+	const emulator = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+	let base: string;
+	let authorization: string;
+	if (emulator) {
+		base = `http://${emulator}`;
+		authorization = 'Bearer owner';
+	} else {
+		const keyFile = process.env.V2_CREDENTIALS;
+		if (!keyFile) throw new Error('Set V2_CREDENTIALS to the esint-v2 service-account key file');
+		const { access_token } = await cert(keyFile).getAccessToken();
+		base = V2_DATABASE_URL;
+		authorization = `Bearer ${access_token}`;
+	}
+
 	const data: Record<string, unknown> = {};
 	for (const path of V2_PATHS) {
-		data[path] = (await db.ref(path).get()).val() ?? undefined;
+		const url = `${base}/${path}.json${emulator ? '?ns=esint-v2' : ''}`;
+		const res = await fetch(url, {
+			headers: { Authorization: authorization },
+			signal: AbortSignal.timeout(READ_TIMEOUT_MS)
+		});
+		if (!res.ok) {
+			const hint =
+				res.status === 401 || res.status === 403
+					? ' The V2_SERVICE_ACCOUNT key has no read access to the esint-v2 Realtime Database' +
+						' (role "Firebase Realtime Database Viewer" on project esint-v2).'
+					: '';
+			throw new Error(`Reading v2 "${path}" failed: HTTP ${res.status}.${hint}`);
+		}
+		data[path] = (await res.json()) ?? undefined;
+		console.log(`Read v2 ${path}`);
 	}
 	return data;
 }
@@ -95,7 +124,10 @@ async function main() {
 	report(lines);
 }
 
-main().catch((err: unknown) => {
-	console.error(err);
-	process.exit(1);
-});
+main()
+	.then(() => Promise.all(getApps().map((a) => deleteApp(a))))
+	.then(() => process.exit(0))
+	.catch((err: unknown) => {
+		console.error(err instanceof Error ? err.message : err);
+		process.exit(1);
+	});

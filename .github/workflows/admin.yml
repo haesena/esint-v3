@@ -29,6 +29,7 @@ jobs:
   run:
     name: ${{ inputs.task }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       FIREBASE_PROJECT: esint-4cc67
     steps:
