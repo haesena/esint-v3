@@ -284,3 +284,64 @@ describe('leaving a household', () => {
 		);
 	});
 });
+
+describe('leaving a group', () => {
+	it('alone on your list: list, wishes and your gifts go; gifts for you stay with the buyers', async () => {
+		await tom.call('leaveGroup', { groupId: g });
+		expect((await db.doc(`groups/${g}`).get()).data()?.accounts).not.toHaveProperty(tom.uid);
+		expect(await data('members/tom')).toBeUndefined();
+		expect(await data('households/hT')).toBeUndefined();
+		expect(await data('households/hT/wishes/t1')).toBeUndefined();
+		expect(await data('households/hT/wishes/t1/history/h1')).toBeUndefined();
+		// Tom's gifts are gone and those wishes are free again.
+		expect(await data('events/e1/gifts/tomForAnna')).toBeUndefined();
+		expect(await data('events/e1/claims/a1')).toBeUndefined();
+		expect(await data('events/e1/claims/l1')).toBeUndefined();
+		// What others bought for Tom stays, marked as deleted.
+		expect(await data('events/e1/gifts/annaForTom')).toMatchObject({
+			deletedByOwner: true,
+			wishId: null
+		});
+		expect(await data('events/e1/claims/t2')).toBeUndefined();
+		expect(await errorCode(tom.call('leaveGroup', { groupId: g }))).toBe(
+			'functions/permission-denied'
+		);
+	});
+
+	it('on a shared list: the list stays with your partner', async () => {
+		const { inviteId } = await anna.call<{ inviteId: string }>('createHouseholdInvite', {
+			groupId: g
+		});
+		await tom.call('joinHousehold', { inviteId });
+		await tom.call('leaveGroup', { groupId: g });
+		expect(await data('households/hA')).toMatchObject({ memberIds: ['anna'], name: 'Anna' });
+		expect(await data('households/hA/wishes/t1')).toMatchObject({ name: 'Fiets' });
+		expect(await data('members/tom')).toBeUndefined();
+	});
+
+	it('the last admin leaving makes someone else admin', async () => {
+		await doc('members/anna').update({ role: 'admin' });
+		await anna.call('leaveGroup', { groupId: g });
+		const roles = await Promise.all(
+			['tom', 'lies'].map(async (m) => String((await data(`members/${m}`))?.role))
+		);
+		expect(roles).toContain('admin');
+	});
+
+	it('the last member leaving deletes the group', async () => {
+		await db
+			.doc('groups/solo')
+			.set({ name: 'Solo', description: '', accounts: { [lies.uid]: 'lies' } });
+		await db
+			.doc('groups/solo/members/lies')
+			.set({ displayName: 'Lies', role: 'admin', householdId: 'hL', uid: lies.uid });
+		await db
+			.doc('groups/solo/households/hL')
+			.set({ name: 'Lies', listName: 'L', memberIds: ['lies'] });
+		await db.doc('invites/soloInvite').set({ groupId: 'solo', groupName: 'Solo' });
+		expect(await lies.call('leaveGroup', { groupId: 'solo' })).toEqual({ status: 'deleted' });
+		expect((await db.doc('groups/solo').get()).exists).toBe(false);
+		expect((await db.doc('groups/solo/households/hL').get()).exists).toBe(false);
+		expect((await db.doc('invites/soloInvite').get()).exists).toBe(false);
+	});
+});

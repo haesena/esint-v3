@@ -41,7 +41,7 @@ export interface Me {
 }
 
 const httpsOrNull = (url: string | null) => (url && url.startsWith('https://') ? url : null);
-const listNameFor = (name: string) => `Verlanglijst van ${name}`.slice(0, 100);
+const listNameFor = (name: string) => t('list.defaultName', { name }).slice(0, 100);
 
 export function inviteUrl(id: string): string {
 	return `${location.origin}/invite/${id}`;

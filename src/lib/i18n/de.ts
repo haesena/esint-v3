@@ -85,6 +85,11 @@ export const de: Record<MessageKey, string> = {
 	'group.manageLink': 'Gruppe verwalten und einladen',
 	'group.name': 'Name',
 	'group.notFound': 'Diese Gruppe gibt es nicht (mehr).',
+	'group.leave': 'Gruppe verlassen',
+	'group.confirmLeave':
+		'{group} verlassen? Dein Wunschzettel und die Geschenke, die du gekauft hast, werden gelöscht.',
+	'group.confirmLeaveShared':
+		'{group} verlassen? Euer gemeinsamer Wunschzettel bleibt bei den anderen.',
 	'group.title': 'Gruppe',
 	'group.unknown': 'Unbekannte Gruppe',
 	'group.wishlists': 'Wunschlisten',
@@ -134,6 +139,9 @@ export const de: Record<MessageKey, string> = {
 		'Auf deiner eigenen Liste siehst du nicht, was schon vergeben ist. Das bleibt eine Überraschung!',
 	'list.showHistory': 'Frühere Versionen',
 	'list.taken': 'vergeben',
+	'list.defaultName': 'Wunschzettel von {name}',
+	'list.name': 'Name der Liste',
+	'list.rename': 'Liste umbenennen',
 	'list.title': 'Wunschliste',
 	'list.unchanged': 'Nicht geändert.',
 	'list.until': 'bis {date}:',

@@ -5,8 +5,9 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as events from './events.js';
 import * as households from './households.js';
-import { onWishWritten, syncGiftsWithWish } from './wishes.js';
-import { notifyNewWish, type Sender } from './notifications.js';
+import * as groups from './groups.js';
+import { changed, onWishWritten, syncGiftsWithWish } from './wishes.js';
+import { notifyBuyers, notifyNewWish, type Sender } from './notifications.js';
 import { getMessaging } from 'firebase-admin/messaging';
 
 initializeApp();
@@ -54,9 +55,16 @@ export const wishWritten = onDocumentWritten(
 		if (!change) return;
 		const before = change.before.data();
 		const after = change.after.data();
+		const notifyFailed = (err: unknown) => console.error('Wish notification failed', err);
 		if (!before && after) {
-			await notifyNewWish(db, sendPush, event.params, after).catch((err: unknown) =>
-				console.error('Wish notification failed', err)
+			await notifyNewWish(db, sendPush, event.params, after).catch(notifyFailed);
+		} else if (before && !after) {
+			await notifyBuyers(db, sendPush, event.params, 'deleted', String(before.name ?? '')).catch(
+				notifyFailed
+			);
+		} else if (before && after && changed(before, after)) {
+			await notifyBuyers(db, sendPush, event.params, 'changed', String(after.name ?? '')).catch(
+				notifyFailed
 			);
 		}
 		await syncGiftsWithWish(db, event.params, before, after);
@@ -65,6 +73,10 @@ export const wishWritten = onDocumentWritten(
 			allowPrivate: process.env.FUNCTIONS_EMULATOR === 'true'
 		});
 	}
+);
+
+export const leaveGroup = onCall<Record<string, unknown>>((request) =>
+	groups.leaveGroup(db, uidOf(request), request.data ?? {})
 );
 
 export const ensureCurrentEvent = onCall<Record<string, unknown>>((request) =>

@@ -199,6 +199,12 @@ service cloud.firestore {
           && getAfter(memberPath(gid, request.resource.data.memberIds[0])).data.uid == request.auth.uid
           && getAfter(memberPath(gid, request.resource.data.memberIds[0])).data.householdId == hid;
 
+        // Members of the household may rename their list.
+        allow update: if isMember(gid) && myHousehold(gid) == hid && onlyChanges(['listName'])
+          && request.resource.data.listName is string
+          && request.resource.data.listName.trim().size() > 0
+          && request.resource.data.listName.size() <= 100;
+
         match /wishes/{wid} {
           function ownList() {
             return isMember(gid) && myHousehold(gid) == hid;

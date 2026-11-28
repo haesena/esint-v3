@@ -198,3 +198,15 @@ describe('date of pakjesavond', () => {
 		await assertFails(updateDoc(doc(as('uAnna'), E), { status: 'archived' }));
 	});
 });
+
+describe('renaming a list', () => {
+	it('is allowed for your own household, only the list name', async () => {
+		const hA = 'groups/g1/households/hA';
+		await assertSucceeds(updateDoc(doc(as('uAnna'), hA), { listName: 'Anna & Bob' }));
+		await assertFails(updateDoc(doc(as('uAnna'), hA), { listName: '  ' }));
+		await assertFails(updateDoc(doc(as('uAnna'), hA), { memberIds: ['anna', 'lies'] }));
+		await assertFails(
+			updateDoc(doc(as('uAnna'), 'groups/g1/households/hL'), { listName: 'Van Anna' })
+		);
+	});
+});
