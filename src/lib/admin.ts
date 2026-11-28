@@ -8,7 +8,7 @@ import {
 	writeBatch
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Account, Member } from './model';
+import type { Account, Group, Household, Member } from './model';
 
 /** One v2 person, who can be a member of several groups (same legacy uid in each). */
 export interface LegacyPerson {
@@ -112,4 +112,73 @@ export async function unlinkPerson(person: LegacyPerson) {
 export async function loadGroupAccounts(): Promise<Map<string, Record<string, string>>> {
 	const snap = await getDocs(collection(db, 'groups'));
 	return new Map(snap.docs.map((g) => [g.id, (g.data().accounts ?? {}) as Record<string, string>]));
+}
+
+// ---------- Overview for the superadmin (no wishes, gifts or claims) ----------
+
+export interface AdminAccount extends Account {
+	email: string | null;
+	memberships: { groupId: string; groupName: string; memberName: string }[];
+}
+
+export interface AdminGroup extends Group {
+	members: Member[];
+}
+
+function toMember(snap: {
+	id: string;
+	data(): unknown;
+	ref: { parent: { parent: { id: string } | null } };
+}): Member {
+	return {
+		...(snap.data() as Omit<Member, 'id' | 'groupId'>),
+		id: snap.id,
+		groupId: snap.ref.parent.parent?.id ?? ''
+	};
+}
+
+export async function loadOverview(): Promise<{ accounts: AdminAccount[]; groups: AdminGroup[] }> {
+	const [memberSnap, groupSnap, userSnap] = await Promise.all([
+		getDocs(collectionGroup(db, 'members')),
+		getDocs(collection(db, 'groups')),
+		getDocs(collection(db, 'users'))
+	]);
+	const members = memberSnap.docs.map(toMember);
+	const groups: AdminGroup[] = groupSnap.docs
+		.map((g) => ({
+			...(g.data() as Omit<Group, 'id'>),
+			id: g.id,
+			members: members.filter((m) => m.groupId === g.id)
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name));
+	const groupName = new Map(groups.map((g) => [g.id, g.name]));
+
+	const accounts = await Promise.all(
+		userSnap.docs.map(async (u): Promise<AdminAccount> => {
+			const priv = await getDoc(doc(db, 'users', u.id, 'private', 'account')).catch(() => null);
+			const email: unknown = priv?.data()?.email;
+			return {
+				uid: u.id,
+				displayName: String(u.data().displayName ?? ''),
+				photoUrl: (u.data().photoUrl as string | null) ?? null,
+				email: typeof email === 'string' ? email : null,
+				memberships: members
+					.filter((m) => m.uid === u.id)
+					.map((m) => ({
+						groupId: m.groupId,
+						groupName: groupName.get(m.groupId) ?? m.groupId,
+						memberName: m.displayName
+					}))
+			};
+		})
+	);
+	accounts.sort((a, b) => a.displayName.localeCompare(b.displayName));
+	return { accounts, groups };
+}
+
+export async function loadHouseholds(gid: string): Promise<Household[]> {
+	const snap = await getDocs(collection(db, 'groups', gid, 'households'));
+	return snap.docs
+		.map((d) => ({ ...(d.data() as Omit<Household, 'id'>), id: d.id }))
+		.sort((a, b) => a.name.localeCompare(b.name));
 }

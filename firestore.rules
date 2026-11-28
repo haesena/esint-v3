@@ -84,7 +84,8 @@ service cloud.firestore {
       }
 
       match /households/{hid} {
-        allow read: if isMember(gid);
+        // The superadmin sees who is in which household (admin overview), not the wishes.
+        allow read: if isMember(gid) || isSuper();
 
         match /wishes/{wid} {
           allow read: if isMember(gid);
