@@ -77,15 +77,30 @@
 		pid !== 'new' && !!remote && (!fields.giftId || !gifts.some((g) => g.id === fields.giftId))
 	);
 
-	function chooseGift(event: Event) {
-		const id = (event.currentTarget as HTMLSelectElement).value;
-		const g = gifts.find((x) => x.id === id);
-		if (!g) return;
+	function applyGift(g: Gift) {
 		fields.giftId = g.id;
 		fields.recipientHouseholdId = g.recipientHouseholdId;
 		if (!fields.forWhom.trim() && g.forWhom) fields.forWhom = g.forWhom;
+	}
+
+	function chooseGift(event: Event) {
+		const g = gifts.find((x) => x.id === (event.currentTarget as HTMLSelectElement).value);
+		if (!g) return;
+		applyGift(g);
 		changed();
 	}
+
+	// Coming from a gift in Onze cadeaus (?gift=…): the new poem starts with that gift chosen.
+	// Not saved yet: that happens once you start writing.
+	let presetDone = false;
+	$effect(() => {
+		const wanted = page.url.searchParams.get('gift');
+		if (presetDone || pid !== 'new' || !wanted) return;
+		const g = gifts.find((x) => x.id === wanted);
+		if (!g) return;
+		presetDone = true;
+		applyGift(g);
+	});
 
 	$effect(() => {
 		if (!eventId || pid === 'new') return;

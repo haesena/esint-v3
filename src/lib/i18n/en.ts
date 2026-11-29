@@ -241,6 +241,8 @@ export const en: Record<MessageKey, string> = {
 	'poems.language': 'Language of the poem',
 	'poems.languageAuto': 'Recognise automatically',
 	'poems.languageAutoDetected': 'Automatic ({language})',
+	'poems.openForGift': 'Poem for this gift',
+	'poems.writeForGift': 'Write a poem for this gift',
 	'poems.title': 'Poems',
 	'poems.new': 'New poem',
 	'poems.edit': 'Poem',
