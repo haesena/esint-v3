@@ -126,7 +126,10 @@
 	let busy = $state(false);
 	let formError = $state('');
 
+	let formEl = $state<HTMLFormElement>();
 	function startEdit(g: Gift) {
+		// The form is below the list: bring it into view.
+		setTimeout(() => formEl?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
 		editingId = g.id;
 		name = g.name;
 		recipient = g.secret ? SECRET : g.recipientHouseholdId;
@@ -212,66 +215,10 @@
 
 <svelte:head><title>{t('gifts.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]', { gid })}
-		aria-label={t('group.title')}
-		title={t('group.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
 <h1>{t('gifts.title')}</h1>
 <p class="info">{t('gifts.privateHint')}</p>
 
 {#if error}<p class="error">{error}</p>{/if}
-
-<form class="card stack" onsubmit={save}>
-	<strong>{editingId ? t('gift.editManual') : t('gift.addManual')}</strong>
-	<label>
-		{t('gift.name')}
-		<input required maxlength="200" bind:value={name} />
-	</label>
-	<label>
-		{t('gift.for')}
-		<select required bind:value={recipient} onchange={recipientChanged}>
-			<option value="" disabled>{t('gift.chooseRecipient')}</option>
-			{#if !editingId || !isSecret}
-				{#each others as h (h.id)}
-					<option value={h.id}>{h.name}</option>
-				{/each}
-			{/if}
-			{#if !editingId || isSecret}
-				<optgroup label={t('gift.secretGroup')}>
-					{#each housemates as m (m.id)}
-						<option value={SECRET + m.id}>{t('gift.secretFor', { name: m.displayName })}</option>
-					{/each}
-					<option value={SECRET}>{t('gift.secretOther')}</option>
-				</optgroup>
-			{/if}
-		</select>
-	</label>
-	<label>
-		{t('gift.forWhom')}
-		<input maxlength="60" placeholder={t('wish.forWhomPlaceholder')} bind:value={forWhom} />
-	</label>
-	{#if isSecret}<p class="info small">{t('gift.secretExplain')}</p>{/if}
-	{#if formError}<p class="error" role="alert">{formError}</p>{/if}
-	<div class="buttons">
-		<IconButton
-			type="submit"
-			variant="primary"
-			icon={editingId ? 'check' : 'plus'}
-			label={editingId ? t('common.save') : t('gift.add')}
-			disabled={busy || !eventId}
-			aria-busy={busy}
-		/>
-		{#if editingId}
-			<IconButton variant="secondary" icon="x" label={t('common.cancel')} onclick={resetForm} />
-		{/if}
-	</div>
-</form>
 
 {#if gifts === null}
 	<p class="info">{t('common.loading')}</p>
@@ -333,9 +280,58 @@
 	</ul>
 {/if}
 
+<form class="card stack add-form" onsubmit={save} bind:this={formEl}>
+	<strong>{editingId ? t('gift.editManual') : t('gift.addManual')}</strong>
+	<label>
+		{t('gift.name')}
+		<input required maxlength="200" bind:value={name} />
+	</label>
+	<label>
+		{t('gift.for')}
+		<select required bind:value={recipient} onchange={recipientChanged}>
+			<option value="" disabled>{t('gift.chooseRecipient')}</option>
+			{#if !editingId || !isSecret}
+				{#each others as h (h.id)}
+					<option value={h.id}>{h.name}</option>
+				{/each}
+			{/if}
+			{#if !editingId || isSecret}
+				<optgroup label={t('gift.secretGroup')}>
+					{#each housemates as m (m.id)}
+						<option value={SECRET + m.id}>{t('gift.secretFor', { name: m.displayName })}</option>
+					{/each}
+					<option value={SECRET}>{t('gift.secretOther')}</option>
+				</optgroup>
+			{/if}
+		</select>
+	</label>
+	<label>
+		{t('gift.forWhom')}
+		<input maxlength="60" placeholder={t('wish.forWhomPlaceholder')} bind:value={forWhom} />
+	</label>
+	{#if isSecret}<p class="info small">{t('gift.secretExplain')}</p>{/if}
+	{#if formError}<p class="error" role="alert">{formError}</p>{/if}
+	<div class="buttons">
+		<IconButton
+			type="submit"
+			variant="primary"
+			icon={editingId ? 'check' : 'plus'}
+			label={editingId ? t('common.save') : t('gift.add')}
+			disabled={busy || !eventId}
+			aria-busy={busy}
+		/>
+		{#if editingId}
+			<IconButton variant="secondary" icon="x" label={t('common.cancel')} onclick={resetForm} />
+		{/if}
+	</div>
+</form>
+
 <style>
 	h1 {
 		color: var(--red);
+	}
+	.add-form {
+		margin-top: 1.5rem;
 	}
 	h2 {
 		font-size: 1rem;

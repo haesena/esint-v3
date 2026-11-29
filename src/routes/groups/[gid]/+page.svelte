@@ -110,12 +110,6 @@
 
 <svelte:head><title>{group?.name ?? t('group.title')} · eSint</title></svelte:head>
 
-<p>
-	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 {#if error}
 	<p class="error">{error}</p>
 {:else if group === undefined}
