@@ -262,6 +262,7 @@ export const fr: Record<MessageKey, string> = {
 	'poems.languageAutoDetected': 'Automatique ({language})',
 	'poems.openForGift': 'Poème de ce cadeau',
 	'poems.writeForGift': 'Écrire un poème pour ce cadeau',
+	'poems.all': 'Tous les poèmes',
 	'poems.title': 'Poèmes',
 	'poems.new': 'Nouveau poème',
 	'poems.edit': 'Poème',
@@ -272,7 +273,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.lastEdited': 'Modifié en dernier par {name}, {date}',
 	'poems.ready': 'prêt',
 	'poems.draft': 'brouillon',
-	'poems.fromSint': 'Poèmes de saint Nicolas',
 	'poems.fromSintLater':
 		'Après la soirée de la Saint-Nicolas, un admin peut partager ici tous les poèmes terminés (Gérer le groupe → Poèmes).',
 	'poems.noneFromSint': 'Pas encore de poèmes terminés.',

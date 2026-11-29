@@ -258,6 +258,7 @@ export const nl = {
 	'poems.languageAutoDetected': 'Automatisch ({language})',
 	'poems.openForGift': 'Gedicht bij dit cadeau',
 	'poems.writeForGift': 'Gedicht schrijven voor dit cadeau',
+	'poems.all': 'Alle gedichten',
 	'poems.title': 'Gedichten',
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',
@@ -268,7 +269,6 @@ export const nl = {
 	'poems.lastEdited': 'Laatst aangepast door {name}, {date}',
 	'poems.ready': 'klaar',
 	'poems.draft': 'concept',
-	'poems.fromSint': 'Gedichten van de Sint',
 	'poems.fromSintLater':
 		'Na pakjesavond kan een beheerder hier alle gedichten die klaar zijn delen (Groep beheren → Gedichten).',
 	'poems.noneFromSint': 'Nog geen gedichten die klaar zijn.',

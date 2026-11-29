@@ -264,6 +264,7 @@ export const de: Record<MessageKey, string> = {
 	'poems.languageAutoDetected': 'Automatisch ({language})',
 	'poems.openForGift': 'Gedicht zu diesem Geschenk',
 	'poems.writeForGift': 'Gedicht für dieses Geschenk schreiben',
+	'poems.all': 'Alle Gedichte',
 	'poems.title': 'Gedichte',
 	'poems.new': 'Neues Gedicht',
 	'poems.edit': 'Gedicht',
@@ -274,7 +275,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.lastEdited': 'Zuletzt bearbeitet von {name}, {date}',
 	'poems.ready': 'fertig',
 	'poems.draft': 'Entwurf',
-	'poems.fromSint': 'Gedichte vom Nikolaus',
 	'poems.fromSintLater':
 		'Nach dem Nikolausabend kann ein Admin hier alle fertigen Gedichte teilen (Gruppe verwalten → Gedichte).',
 	'poems.noneFromSint': 'Noch keine fertigen Gedichte.',
