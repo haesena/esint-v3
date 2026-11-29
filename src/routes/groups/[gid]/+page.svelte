@@ -7,7 +7,7 @@
 	import { watchEvent, watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
 	import type { Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
-	import { setActiveGroup } from '#lib/profile.js';
+	import { activeGroup, makeActive } from '#lib/activeGroup.svelte.js';
 	import { householdErrorMessage, leaveGroup } from '#lib/households.js';
 	import { goto } from '$app/navigation';
 
@@ -83,12 +83,19 @@
 			: null
 	);
 
-	// Opening a group makes it the active one on the start page.
-	$effect(() => {
-		const uid = session.user?.uid;
-		if (!uid || !me || !session.profile || session.profile.activeGroupId === gid) return;
-		setActiveGroup(uid, gid).catch((e: unknown) => console.error('Could not set active group', e));
-	});
+	// Active group (start page and bottom navigation): chosen explicitly.
+	const isActive = $derived(activeGroup.groupId === gid);
+	let activating = $state(false);
+	async function activate() {
+		activating = true;
+		try {
+			await makeActive(gid);
+		} catch (e) {
+			console.error(e);
+		} finally {
+			activating = false;
+		}
+	}
 	const membersOf = (h: Household) =>
 		h.memberIds.map((id) => members.find((m) => m.id === id)).filter((m) => m !== undefined);
 	// Own household first, then alphabetical.
@@ -130,6 +137,22 @@
 		{/if}
 	</div>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
+	{#if me}
+		<p class="active-row">
+			{#if isActive}
+				<span class="badge-active">{t('groups.active')}</span>
+			{:else}
+				<button
+					type="button"
+					class="secondary small-button"
+					disabled={activating}
+					onclick={activate}
+				>
+					{t('groups.makeActive')}
+				</button>
+			{/if}
+		</p>
+	{/if}
 	{#if eventDate}<p class="when">{t('event.on', { date: eventDate })}</p>{/if}
 
 	<h2>{t('group.wishlists')}</h2>
@@ -184,6 +207,21 @@
 	}
 	.leave {
 		margin-top: 2rem;
+	}
+	.active-row {
+		margin: 0.25rem 0;
+	}
+	.badge-active {
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: #fff;
+		background: var(--red);
+		border-radius: 999px;
+		padding: 0.15rem 0.6rem;
+	}
+	.small-button {
+		padding: 0.4rem 0.8rem;
+		font-size: 0.85rem;
 	}
 	.when {
 		margin: 0.25rem 0;
