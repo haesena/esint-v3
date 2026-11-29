@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -103,29 +104,18 @@
 
 <svelte:head><title>{t('poems.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]', { gid })}
-		aria-label={t('group.title')}
-		title={t('group.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
-<div class="title-row">
-	<h1>{t('poems.title')}</h1>
-	{#if me && eventId}
-		<IconButton
-			icon="plus"
-			variant="primary"
-			label={t('poems.new')}
-			onclick={() => goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' }))}
-		/>
-	{/if}
-</div>
-<p class="info">{t('poems.privateHint')}</p>
+<PageHeader {gid} title={t('poems.title')} subtitle={t('poems.privateHint')}>
+	{#snippet actions()}
+		{#if me && eventId}
+			<IconButton
+				icon="plus"
+				variant="primary"
+				label={t('poems.new')}
+				onclick={() => goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' }))}
+			/>
+		{/if}
+	{/snippet}
+</PageHeader>
 {#if error}<p class="error">{error}</p>{/if}
 
 <h2>{t('poems.ours')}</h2>
@@ -238,19 +228,9 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
 	h2 {
 		font-size: 1.1rem;
 		margin: 1.5rem 0 0.5rem;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
 	}
 	.list {
 		list-style: none;

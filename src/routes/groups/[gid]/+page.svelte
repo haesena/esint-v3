@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
@@ -118,42 +119,42 @@
 {:else if group === null}
 	<p class="card">{t('group.notFound')}</p>
 {:else}
-	<div class="title-row">
-		<h1>{group.name}</h1>
-		{#if me}
-			{#if isActive}
-				<span
-					class="active-star"
-					role="img"
-					aria-label={t('groups.active')}
-					title={t('groups.active')}
-				>
-					<Icon name="star" />
-				</span>
-			{:else}
-				<IconButton
-					icon="star"
-					label={t('groups.makeActive')}
-					disabled={activating}
-					onclick={activate}
-				/>
+	<PageHeader {gid} title={t('group.wishlists')}>
+		{#snippet actions()}
+			{#if me}
+				{#if isActive}
+					<span
+						class="active-star"
+						role="img"
+						aria-label={t('groups.active')}
+						title={t('groups.active')}
+					>
+						<Icon name="star" />
+					</span>
+				{:else}
+					<IconButton
+						icon="star"
+						label={t('groups.makeActive')}
+						disabled={activating}
+						onclick={activate}
+					/>
+				{/if}
 			{/if}
-		{/if}
-		{#if me?.role === 'admin'}
-			<a
-				class="icon-link"
-				href={resolve('/groups/[gid]/manage', { gid })}
-				aria-label={t('group.manageLink')}
-				title={t('group.manageLink')}
-			>
-				<Icon name="settings" />
-			</a>
-		{/if}
-	</div>
+			{#if me?.role === 'admin'}
+				<a
+					class="icon-link"
+					href={resolve('/groups/[gid]/manage', { gid })}
+					aria-label={t('group.manageLink')}
+					title={t('group.manageLink')}
+				>
+					<Icon name="settings" />
+				</a>
+			{/if}
+		{/snippet}
+	</PageHeader>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
 	{#if eventDate}<p class="when">{t('event.on', { date: eventDate })}</p>{/if}
 
-	<h2>{t('group.wishlists')}</h2>
 	<ul class="list">
 		{#each sorted as h (h.id)}
 			<li>
@@ -172,17 +173,6 @@
 	</ul>
 
 	{#if me}
-		<p class="buttons-row">
-			<a class="button secondary with-icon" href={resolve('/groups/[gid]/gifts', { gid })}>
-				<Icon name="gift" />
-				{t('group.archiveGifts')}
-			</a>
-			<a class="button secondary with-icon" href={resolve('/groups/[gid]/poems', { gid })}>
-				<Icon name="feather" />
-				{t('poems.title')}
-			</a>
-		</p>
-
 		<p class="leave">
 			<button type="button" class="secondary with-icon" disabled={leaving} onclick={leave}>
 				<Icon name="door-exit" />
@@ -194,31 +184,12 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
-	.buttons-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
 	.leave {
 		margin-top: 2rem;
 	}
 	.when {
 		margin: 0.25rem 0;
 		font-weight: 600;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	h2 {
-		font-size: 1.1rem;
-		margin-top: 1.5rem;
 	}
 	.list {
 		list-style: none;
@@ -253,8 +224,5 @@
 		background: var(--red);
 		color: #fff;
 		flex-shrink: 0;
-	}
-	h1 {
-		flex: 1;
 	}
 </style>

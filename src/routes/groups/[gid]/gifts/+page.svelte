@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import ForWhom from '#lib/ForWhom.svelte';
 	import Icon from '#lib/Icon.svelte';
@@ -215,8 +216,7 @@
 
 <svelte:head><title>{t('gifts.title')} · eSint</title></svelte:head>
 
-<h1>{t('gifts.title')}</h1>
-<p class="info">{t('gifts.privateHint')}</p>
+<PageHeader {gid} title={t('gifts.title')} subtitle={t('gifts.privateHint')} />
 
 {#if error}<p class="error">{error}</p>{/if}
 
@@ -327,9 +327,6 @@
 </form>
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	.add-form {
 		margin-top: 1.5rem;
 	}
