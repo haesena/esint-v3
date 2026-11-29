@@ -14,6 +14,7 @@ on:
           - migrate-dry-run
           - migrate-write
           - backfill-previews
+          - set-anthropic-key
           - reset-data-dry-run
           - reset-data
       email:
@@ -97,3 +98,20 @@ jobs:
         run: |
           if [ "$CONFIRM" != "DELETE" ]; then echo "::error::Type DELETE in the confirm field to reset the data"; exit 1; fi
           node scripts/reset-data.ts --write
+
+      # Stores the GitHub secret ANTHROPIC_API_KEY in Secret Manager for the rhyme helper
+      # (Cloud Function poemHint). Uses the deploy service account (role: Secret Manager Admin).
+      - name: Set Anthropic API key
+        if: inputs.task == 'set-anthropic-key'
+        env:
+          DEPLOY_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_KEY" ]; then echo "::error::Secret ANTHROPIC_API_KEY is missing"; exit 1; fi
+          printf '%s' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy.json"
+          printf '%s' "$ANTHROPIC_KEY" > "$RUNNER_TEMP/anthropic.txt"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/deploy.json" npx --yes firebase-tools@latest \
+            functions:secrets:set ANTHROPIC_API_KEY --data-file "$RUNNER_TEMP/anthropic.txt" \
+            --project "$FIREBASE_PROJECT" --non-interactive --force
+          rm -f "$RUNNER_TEMP/anthropic.txt" "$RUNNER_TEMP/deploy.json"
+          echo "Anthropic API key stored in Secret Manager. Re-run the last deploy so poemHint picks it up." >> "$GITHUB_STEP_SUMMARY"

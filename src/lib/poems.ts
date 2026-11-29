@@ -163,3 +163,37 @@ export function stanzas(text: string): string[] {
 		.map((s) => s.replace(/^\n+|\s+$/g, ''))
 		.filter((s) => s.trim().length > 0);
 }
+
+/** The stanza around position `pos` (where the cursor is), for the rhyme helper. */
+export function stanzaAt(text: string, pos: number): string {
+	const t = text.replace(/\r\n/g, '\n');
+	const p = Math.max(0, Math.min(pos, t.length));
+	const start = t.lastIndexOf('\n\n', p - 1);
+	const end = t.indexOf('\n\n', p);
+	return t.slice(start < 0 ? 0 : start + 2, end < 0 ? t.length : end).trim();
+}
+
+/** The last word before `pos` on a line that has text (to look for rhymes on). */
+export function lastWordBefore(text: string, pos: number): string {
+	const before = text.slice(0, Math.max(0, pos)).replace(/\r\n/g, '\n');
+	const words = before.match(/[\p{L}\p{M}'’-]+/gu);
+	return words?.at(-1)?.replace(/^['’-]+|['’-]+$/g, '') ?? '';
+}
+
+export type HintKind = 'rhymes' | 'nudge' | 'start';
+
+/** Rhyme helper (Cloud Function `poemHint`): clues only, never whole lines. */
+export async function askHint(input: {
+	groupId: string;
+	kind: HintKind;
+	word: string;
+	stanza: string;
+	forWhom: string;
+	lang: string;
+}): Promise<{ suggestions: string[]; remaining: number }> {
+	const call = httpsCallable<object, { suggestions: string[]; remaining: number }>(
+		functions,
+		'poemHint'
+	);
+	return (await call(input)).data;
+}

@@ -1,0 +1,161 @@
+/**
+ * Rhyme helper for poems, like clues in a game: the writers ask for help only when stuck, and the
+ * AI never writes lines for them.
+ * - rhymes: words that rhyme with a given word
+ * - nudge:  one to three ideas for what the next line could be about (no poem lines)
+ * - start:  the first few words of a possible next line, to finish yourself
+ * Limited per household per day (HINTS_PER_DAY). Uses Claude Haiku via the Anthropic API.
+ */
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import type { Firestore } from 'firebase-admin/firestore';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { z } from 'zod';
+
+export const HINTS_PER_DAY = 30;
+export const HINT_MODEL = 'claude-haiku-5-5';
+
+export type HintKind = 'rhymes' | 'nudge' | 'start';
+const KINDS: HintKind[] = ['rhymes', 'nudge', 'start'];
+const LANGS = { nl: 'Dutch', en: 'English', de: 'German', fr: 'French' } as const;
+type Lang = keyof typeof LANGS;
+
+export interface HintInput {
+	kind: HintKind;
+	word: string;
+	stanza: string;
+	forWhom: string;
+	lang: Lang;
+}
+
+/** The model call, injectable for tests. Returns the raw suggestions. */
+export type Ask = (system: string, user: string) => Promise<string[]>;
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+export function cleanHintInput(input: Record<string, unknown>): HintInput {
+	const kind = KINDS.find((k) => k === input.kind);
+	if (!kind) throw new HttpsError('invalid-argument', 'kind');
+	const lang = (Object.keys(LANGS) as Lang[]).find((l) => l === input.lang) ?? 'nl';
+	const word = str(input.word, 40);
+	if (kind === 'rhymes' && !word) throw new HttpsError('invalid-argument', 'word-required');
+	return { kind, word, stanza: str(input.stanza, 1200), forWhom: str(input.forWhom, 60), lang };
+}
+
+const COMMON = (lang: Lang) =>
+	`You help a family write Sinterklaas poems (the Dutch/Flemish tradition of funny rhyming poems ` +
+	`signed "Sint" that accompany a gift). The writers want to write the poem themselves; you only ` +
+	`give small clues when they are stuck, like hints in a game. Never write complete poem lines ` +
+	`or stanzas. Answer in the language the poem is written in; if that is unclear, in ${LANGS[lang]}. ` +
+	`Keep it warm and light-hearted; nothing hurtful.`;
+
+/** System and user prompt for one hint request. */
+export function buildPrompt(input: HintInput): { system: string; user: string } {
+	const context = [
+		input.forWhom ? `The poem is for: ${input.forWhom}.` : '',
+		input.stanza ? `The stanza they are working on:\n"""\n${input.stanza}\n"""` : ''
+	]
+		.filter(Boolean)
+		.join('\n\n');
+	if (input.kind === 'rhymes') {
+		return {
+			system:
+				COMMON(input.lang) +
+				` Task: give 8 to 12 words or very short expressions (max 3 words) that rhyme with the ` +
+				`given word (end rhyme, as in a Sinterklaas poem), most usable first. Prefer everyday ` +
+				`words; include a few funny ones. Only the words, no explanations.`,
+			user: `Word: "${input.word}"${context ? `\n\n${context}` : ''}`
+		};
+	}
+	if (input.kind === 'nudge') {
+		return {
+			system:
+				COMMON(input.lang) +
+				` Task: give 2 or 3 short ideas (max 15 words each) for what the next line or stanza ` +
+				`could be about: a theme, an image, a funny angle. Phrase them as an idea or a question ` +
+				`("Something about …?"), never as a poem line and without rhyme.`,
+			user: context || 'They have not written anything yet. Give ideas for how to begin.'
+		};
+	}
+	return {
+		system:
+			COMMON(input.lang) +
+			` Task: give 3 different possible beginnings for the next line: only the first 3 or 4 ` +
+			`words each, so the writers finish the line themselves. Never more than 4 words.`,
+		user: context || 'They have not written anything yet. Give possible first words.'
+	};
+}
+
+/** Enforce the clue rules on what the model returned. */
+export function postProcess(kind: HintKind, raw: string[]): string[] {
+	const clean = raw.map((s) => s.trim().replace(/^["“'«]+|["”'»]+$/g, '')).filter(Boolean);
+	const seen = new Set<string>();
+	const unique = clean.filter((s) => !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
+	if (kind === 'rhymes') return unique.filter((s) => s.length <= 30).slice(0, 12);
+	if (kind === 'nudge') return unique.map((s) => s.slice(0, 160)).slice(0, 3);
+	return unique
+		.map((s) => {
+			const words = s.split(/\s+/);
+			return (
+				words
+					.slice(0, 4)
+					.join(' ')
+					.replace(/[.…,;:!?]+$/, '') + ' …'
+			);
+		})
+		.slice(0, 3);
+}
+
+/** Real model call (Claude Haiku), structured output = a list of strings. */
+export function anthropicAsk(apiKey: string): Ask {
+	const client = new Anthropic({ apiKey });
+	const format = zodOutputFormat(z.object({ suggestions: z.array(z.string()) }));
+	return async (system, user) => {
+		const res = await client.messages.parse({
+			model: HINT_MODEL,
+			max_tokens: 1024,
+			// Short answers; thinking adds latency here.
+			thinking: { type: 'disabled' },
+			system,
+			messages: [{ role: 'user', content: user }],
+			output_config: { format }
+		});
+		if (res.stop_reason === 'refusal') return [];
+		return res.parsed_output?.suggestions ?? [];
+	};
+}
+
+const today = (now: Date) => now.toISOString().slice(0, 10);
+
+export async function poemHint(
+	db: Firestore,
+	ask: Ask | null,
+	uid: string,
+	input: Record<string, unknown>,
+	now = new Date()
+): Promise<{ suggestions: string[]; remaining: number }> {
+	const gid = str(input.groupId, 100);
+	if (!gid) throw new HttpsError('invalid-argument', 'group-required');
+	const hint = cleanHintInput(input);
+	if (!ask) throw new HttpsError('failed-precondition', 'hints-unavailable');
+
+	const groupRef = db.doc(`groups/${gid}`);
+	const group = await groupRef.get();
+	const mid = (group.data()?.accounts as Record<string, string> | undefined)?.[uid];
+	if (!group.exists || !mid) throw new HttpsError('permission-denied', 'not-a-member');
+	const member = await groupRef.collection('members').doc(mid).get();
+	const hid = String(member.data()?.householdId ?? mid);
+
+	// Count first (also failed calls count: keeps it a game, and the costs predictable).
+	const usageRef = groupRef.collection('hintUsage').doc(`${hid}-${today(now)}`);
+	const used = await db.runTransaction(async (tx) => {
+		const n = Number((await tx.get(usageRef)).data()?.count ?? 0);
+		if (n >= HINTS_PER_DAY) throw new HttpsError('resource-exhausted', 'hint-limit');
+		tx.set(usageRef, { count: n + 1, day: today(now) });
+		return n + 1;
+	});
+
+	const { system, user } = buildPrompt(hint);
+	const suggestions = postProcess(hint.kind, await ask(system, user));
+	return { suggestions, remaining: HINTS_PER_DAY - used };
+}
