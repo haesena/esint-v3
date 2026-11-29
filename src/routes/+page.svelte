@@ -80,9 +80,12 @@
 
 <h1>{t('home.greeting', { name: session.name })}</h1>
 
-{#if active && sintEvent}
+{#if active}
+	<!-- Always the same place and height, also while loading, so nothing jumps. -->
 	<div class="card countdown">
-		{#if !target || !left}
+		{#if !sintEvent}
+			<p class="info">…</p>
+		{:else if !target || !left}
 			<p>{t('event.noDate')}</p>
 			{#if active.role === 'admin'}
 				<p>
@@ -109,7 +112,7 @@
 
 {#if error}
 	<p class="error">{error}</p>
-{:else if memberships === null}
+{:else if memberships === null || !active$.ready}
 	<p class="info">{t('common.loading')}</p>
 {:else if active}
 	<div class="group-row">
@@ -216,6 +219,11 @@
 	}
 	.countdown {
 		text-align: center;
+		min-height: 8.5rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		box-sizing: border-box;
 	}
 	.countdown p {
 		margin: 0.25rem 0;

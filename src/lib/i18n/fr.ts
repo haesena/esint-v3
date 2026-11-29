@@ -145,7 +145,6 @@ export const fr: Record<MessageKey, string> = {
 	'list.ownListHint':
 		'Sur ta propre liste, tu ne vois pas ce qui est déjà pris. Ça reste une surprise !',
 	'list.showHistory': 'Versions précédentes',
-	'list.taken': 'pris',
 	'list.defaultName': 'Liste de souhaits de {name}',
 	'list.name': 'Nom de la liste',
 	'list.rename': 'Renommer la liste',
@@ -270,7 +269,6 @@ export const fr: Record<MessageKey, string> = {
 		'Seul votre foyer voit vos poèmes. Après la soirée de la Saint-Nicolas, un admin peut partager les poèmes terminés avec tout le groupe, signés par saint Nicolas.',
 	'poems.ours': 'Nos poèmes',
 	'poems.none': 'Pas encore de poèmes. Commence-en un avec le +.',
-	'poems.untitled': 'Sans titre',
 	'poems.lastEdited': 'Modifié en dernier par {name}, {date}',
 	'poems.ready': 'prêt',
 	'poems.draft': 'brouillon',
@@ -375,7 +373,6 @@ export const fr: Record<MessageKey, string> = {
 	'wish.deleteFailed': 'La suppression a échoué. Réessaie.',
 	'gift.take': 'Je l’achète',
 	'gift.untake': 'Je ne l’achète plus',
-	'gift.youBuy': 'vous l’achetez',
 	'gift.takeFailed': 'Ça n’a pas marché. Quelqu’un d’autre vient peut-être de prendre ce souhait.',
 	'gift.addManual': 'Ajouter un cadeau soi-même',
 	'gift.editManual': 'Modifier le cadeau',

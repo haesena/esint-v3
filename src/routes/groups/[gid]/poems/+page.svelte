@@ -129,7 +129,7 @@
 			<li>
 				<a class="card poem" href={resolve('/groups/[gid]/poems/[pid]', { gid, pid: p.id })}>
 					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
+						{#if p.title}<strong>{p.title}</strong>{/if}
 						<span class="meta">
 							{#if giftName(p.giftId)}
 								<span class="gift"><Icon name="gift" size={14} /> {giftName(p.giftId)}</span>
@@ -165,7 +165,7 @@
 					href={`${resolve('/groups/[gid]/poems/[pid]', { gid, pid: p.id })}?secret=1`}
 				>
 					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
+						{#if p.title}<strong>{p.title}</strong>{/if}
 						<span class="meta">
 							{#if secretGiftName(p.giftId)}
 								<span class="gift"><Icon name="gift" size={14} /> {secretGiftName(p.giftId)}</span>
@@ -194,7 +194,7 @@
 			<li>
 				<button type="button" class="card poem" onclick={() => (reading = p)}>
 					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
+						{#if p.title}<strong>{p.title}</strong>{/if}
 						<span class="meta">
 							{#if p.giftName}
 								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>

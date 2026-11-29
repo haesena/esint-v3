@@ -12,10 +12,18 @@ class ActiveGroup {
 	memberships = $state<Member[] | null>(null);
 	error = $state('');
 
+	/**
+	 * Groups and profile are both loaded. Until then the active group is unknown: picking the
+	 * first group too early made the start page jump to another group after a refresh.
+	 */
+	get ready(): boolean {
+		return this.memberships !== null && (session.profile !== null || !!session.profileError);
+	}
+
 	/** My membership in the active group. */
 	get member(): Member | undefined {
 		const all = this.memberships;
-		if (!all?.length) return undefined;
+		if (!this.ready || !all?.length) return undefined;
 		return all.find((m) => m.groupId === session.profile?.activeGroupId) ?? all[0];
 	}
 

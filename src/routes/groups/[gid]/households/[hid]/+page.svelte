@@ -352,11 +352,6 @@
 						<div class="grow">
 							<strong>{w.name}</strong>
 							{#if w.forWhom}<ForWhom name={w.forWhom} />{/if}
-							{#if ourTaken.has(w.id)}
-								<span class="badge ours">{t('gift.youBuy')}</span>
-							{:else if taken.has(w.id)}
-								<span class="badge">{t('list.taken')}</span>
-							{/if}
 						</div>
 						<div class="actions">
 							{#if (w.historyCount ?? 0) > 0 || withHistory.has(w.id)}
@@ -531,16 +526,6 @@
 		text-decoration: line-through;
 		color: var(--muted);
 	}
-	.badge {
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: #fff;
-		background: var(--muted);
-		border-radius: 999px;
-		padding: 0.1rem 0.5rem;
-		white-space: nowrap;
-		align-self: flex-start;
-	}
 	.small {
 		font-size: 0.85rem;
 		margin: 0;
@@ -556,9 +541,6 @@
 	}
 	.member .grow {
 		flex: 1;
-	}
-	.badge.ours {
-		background: var(--red);
 	}
 	.actions {
 		display: flex;
