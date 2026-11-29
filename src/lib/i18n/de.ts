@@ -4,6 +4,14 @@ export const de: Record<MessageKey, string> = {
 	'admin.account': 'Konto',
 	'admin.accountLabel': 'Konto',
 	'admin.accountsShown': '{shown} von {total} Konten',
+	'admin.ai': 'KI-Nutzung',
+	'admin.aiHint': 'Reimhilfe pro Nutzer',
+	'admin.aiNone': 'Noch niemand hat die Reimhilfe benutzt.',
+	'admin.aiTotal': '{count} Hinweise insgesamt, geschätzt {cost}',
+	'admin.aiTokens': '{input} Tokens rein, {output} Tokens raus · {cost}',
+	'admin.aiLast': 'Zuletzt benutzt: {date}',
+	'admin.aiExplain':
+		'Gezählt pro Konto, seit es diese Seite gibt. Kosten geschätzt mit dem Preis von Claude Haiku 5.5 (0,10 $ / 0,50 $ pro Million Tokens); die echte Rechnung steht in der Anthropic Console. Nur Zahlen, keine Gedichtinhalte.',
 	'admin.allGroups': 'Alle Gruppen',
 	'admin.allLinked': 'Alle sind verknüpft.',
 	'admin.alreadyLinked':

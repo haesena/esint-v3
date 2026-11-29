@@ -396,6 +396,11 @@ service cloud.firestore {
       allow read: if isSuper();
     }
 
+    // Rhyme helper usage per account (written by the poemHint function), for the superadmin.
+    match /aiUsage/{uid} {
+      allow read: if isSuper();
+    }
+
     // "Which groups am I in?" (collection-group query on members where uid == me),
     // and the superadmin's list of members to link.
     match /{path=**}/members/{mid} {

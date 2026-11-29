@@ -28,8 +28,11 @@ export interface HintInput {
 	lang: Lang;
 }
 
-/** The model call, injectable for tests. Returns the raw suggestions. */
-export type Ask = (system: string, user: string) => Promise<string[]>;
+/** The model call, injectable for tests. Returns the raw suggestions and the tokens used. */
+export type Ask = (
+	system: string,
+	user: string
+) => Promise<{ suggestions: string[]; inputTokens: number; outputTokens: number }>;
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -120,8 +123,9 @@ export function anthropicAsk(apiKey: string): Ask {
 			messages: [{ role: 'user', content: user }],
 			output_config: { format }
 		});
-		if (res.stop_reason === 'refusal') return [];
-		return res.parsed_output?.suggestions ?? [];
+		const tokens = { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens };
+		if (res.stop_reason === 'refusal') return { suggestions: [], ...tokens };
+		return { suggestions: res.parsed_output?.suggestions ?? [], ...tokens };
 	};
 }
 
@@ -147,15 +151,36 @@ export async function poemHint(
 	const hid = String(member.data()?.householdId ?? mid);
 
 	// Count first (also failed calls count: keeps it a game, and the costs predictable).
+	// Per household per day (the limit) and per account (admin overview, aiUsage/{uid}).
 	const usageRef = groupRef.collection('hintUsage').doc(`${hid}-${today(now)}`);
+	const userRef = db.doc(`aiUsage/${uid}`);
 	const used = await db.runTransaction(async (tx) => {
-		const n = Number((await tx.get(usageRef)).data()?.count ?? 0);
+		const [usage, mine] = await Promise.all([tx.get(usageRef), tx.get(userRef)]);
+		const n = Number(usage.data()?.count ?? 0);
 		if (n >= HINTS_PER_DAY) throw new HttpsError('resource-exhausted', 'hint-limit');
 		tx.set(usageRef, { count: n + 1, day: today(now) });
+		const u: Record<string, unknown> = mine.data() ?? {};
+		tx.set(userRef, {
+			...u,
+			count: Number(u.count ?? 0) + 1,
+			[hint.kind]: Number(u[hint.kind] ?? 0) + 1,
+			firstAt: u.firstAt ?? now,
+			lastAt: now
+		});
 		return n + 1;
 	});
 
 	const { system, user } = buildPrompt(hint);
-	const suggestions = postProcess(hint.kind, await ask(system, user));
-	return { suggestions, remaining: HINTS_PER_DAY - used };
+	const answer = await ask(system, user);
+	await db.runTransaction(async (tx) => {
+		const u = (await tx.get(userRef)).data() ?? {};
+		tx.update(userRef, {
+			inputTokens: Number(u.inputTokens ?? 0) + answer.inputTokens,
+			outputTokens: Number(u.outputTokens ?? 0) + answer.outputTokens
+		});
+	});
+	return {
+		suggestions: postProcess(hint.kind, answer.suggestions),
+		remaining: HINTS_PER_DAY - used
+	};
 }
