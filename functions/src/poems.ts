@@ -18,22 +18,29 @@ export async function publishPoems(
 	const groupRef = db.doc(`groups/${gid}`);
 	const group = await groupRef.get();
 	if (!group.exists) throw new HttpsError('not-found', 'group-not-found');
-	const accounts = (group.data()?.accounts ?? {}) as Record<string, string>;
-	if (!accounts[uid]) throw new HttpsError('permission-denied', 'not-a-member');
+	const members = (group.data()?.accounts ?? {}) as Record<string, string>;
+	if (!members[uid]) throw new HttpsError('permission-denied', 'not-a-member');
 
 	const eventId = group.data()?.currentEventId as string | undefined;
 	if (!eventId) return { open: false, published: 0 };
 	const eventRef = groupRef.collection('events').doc(eventId);
 	const open = (await eventRef.get()).data()?.poemsShared === true;
-	const [poems, published] = await Promise.all([
+	const [poems, secretPoems, published] = await Promise.all([
 		open ? eventRef.collection('poems').get() : null,
+		open ? eventRef.collection('secretPoems').get() : null,
 		eventRef.collection('publishedPoems').get()
 	]);
+	const accounts = (group.data()?.accounts ?? {}) as Record<string, string>;
 	const batch = db.batch();
 	const ready = new Set<string>();
-	for (const poem of poems?.docs ?? []) {
+	const sources = [
+		...(poems?.docs ?? []).map((d) => ({ doc: d, secret: false })),
+		...(secretPoems?.docs ?? []).map((d) => ({ doc: d, secret: true }))
+	];
+	for (const { doc: poem, secret } of sources) {
 		const p = poem.data() as {
 			status?: string;
+			ownerUid?: string;
 			recipientHouseholdId?: string;
 			authorHouseholdId?: string;
 			giftId?: string | null;
@@ -43,16 +50,31 @@ export async function publishPoems(
 			revealAuthor?: boolean;
 		};
 		if (p.status !== 'ready') continue;
-		ready.add(poem.id);
-		const gift = p.giftId ? await eventRef.collection('gifts').doc(p.giftId).get() : null;
+		// Secret poems get their own ids, so they never clash with household poems.
+		const id = secret ? `secret-${poem.id}` : poem.id;
+		ready.add(id);
+		const gift = p.giftId
+			? await eventRef
+					.collection(secret ? 'secretGifts' : 'gifts')
+					.doc(p.giftId)
+					.get()
+			: null;
 		const giftName: unknown = gift?.data()?.name;
-		batch.set(eventRef.collection('publishedPoems').doc(poem.id), {
+		// A revealed secret poem is from one person (e.g. "Mama"), not from the household.
+		let authorName: string | null = null;
+		if (secret && p.revealAuthor === true && p.ownerUid && accounts[p.ownerUid]) {
+			const writer = await groupRef.collection('members').doc(accounts[p.ownerUid]).get();
+			const name: unknown = writer.data()?.displayName;
+			authorName = typeof name === 'string' ? name : null;
+		}
+		batch.set(eventRef.collection('publishedPoems').doc(id), {
 			recipientHouseholdId: p.recipientHouseholdId,
 			giftName: typeof giftName === 'string' ? giftName : null,
 			forWhom: p.forWhom ?? null,
 			title: p.title ?? '',
 			text: p.text ?? '',
-			authorHouseholdId: p.revealAuthor === true ? p.authorHouseholdId : null,
+			authorHouseholdId: !secret && p.revealAuthor === true ? p.authorHouseholdId : null,
+			authorName,
 			publishedAt: now
 		});
 	}

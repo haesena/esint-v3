@@ -11,7 +11,13 @@
 	import { ensureCurrentEvent } from '#lib/gifts.js';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
 	import type { Gift, Group, Household, Member, Poem, PublishedPoem } from '#lib/model.js';
-	import { publishPoems, watchOurPoems, watchPublishedPoems } from '#lib/poems.js';
+	import {
+		publishPoems,
+		watchOurPoems,
+		watchPublishedPoems,
+		watchSecretPoems
+	} from '#lib/poems.js';
+	import { watchSecretGifts } from '#lib/gifts.js';
 	import { session } from '#lib/session.svelte.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -49,6 +55,22 @@
 			}
 		);
 	});
+
+	// My secret poems (for secret gifts to someone in our own household).
+	let secretPoems = $state<Poem[]>([]);
+	let secretGifts = $state<Gift[]>([]);
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!me || !eventId || !uid) return;
+		const a = watchSecretPoems(gid, eventId, uid, (p) => (secretPoems = p));
+		const b = watchSecretGifts(gid, eventId, uid, (g) => (secretGifts = g));
+		return () => {
+			a();
+			b();
+		};
+	});
+	const secretGiftName = (id: string | null) =>
+		id ? secretGifts.find((g) => g.id === id)?.name : undefined;
 
 	// From pakjesavond on: publish the finished poems, then show them.
 	onMount(() => {
@@ -141,6 +163,36 @@
 	</ul>
 {/if}
 
+{#if secretPoems.length > 0}
+	<h2 class="secret-title"><Icon name="eye-off" size={18} /> {t('poems.secretSection')}</h2>
+	<ul class="list">
+		{#each secretPoems as p (p.id)}
+			<li>
+				<!-- Resolved route plus ?secret=1. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
+				<a
+					class="card poem secret"
+					href={`${resolve('/groups/[gid]/poems/[pid]', { gid, pid: p.id })}?secret=1`}
+				>
+					<span class="grow">
+						<strong>{p.title || t('poems.untitled')}</strong>
+						<span class="meta">
+							{#if secretGiftName(p.giftId)}
+								<span class="gift"><Icon name="gift" size={14} /> {secretGiftName(p.giftId)}</span>
+							{/if}
+							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
+						</span>
+					</span>
+					<span class="badge" class:ready={p.status === 'ready'}>
+						{p.status === 'ready' ? t('poems.ready') : t('poems.draft')}
+					</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</li>
+		{/each}
+	</ul>
+{/if}
+
 <h2>{t('poems.fromSint')}</h2>
 {#if open === false}
 	<p class="info">{t('poems.fromSintLater')}</p>
@@ -161,7 +213,8 @@
 							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
 						</span>
 						<span class="info small">
-							{p.authorHouseholdId ? householdName(p.authorHouseholdId) : t('poems.sint')}
+							{p.authorName ??
+								(p.authorHouseholdId ? householdName(p.authorHouseholdId) : t('poems.sint'))}
 						</span>
 					</span>
 					<Icon name="book" />
@@ -178,9 +231,8 @@
 		heading={t('gifts.for', {
 			name: reading.forWhom ?? householdName(reading.recipientHouseholdId)
 		})}
-		signature={reading.authorHouseholdId
-			? householdName(reading.authorHouseholdId)
-			: t('poems.sint')}
+		signature={reading.authorName ??
+			(reading.authorHouseholdId ? householdName(reading.authorHouseholdId) : t('poems.sint'))}
 		onclose={() => (reading = null)}
 	/>
 {/if}
@@ -239,6 +291,14 @@
 	}
 	.small {
 		font-size: 0.8rem;
+	}
+	.secret-title {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.secret {
+		border-style: dashed;
 	}
 	.gift {
 		display: inline-flex;

@@ -647,6 +647,12 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - Usage per account in `aiUsage/{uid}` (`count`, per kind, `inputTokens`, `outputTokens`, `firstAt`, `lastAt`), written by the function, readable by the superadmin only; shown under _Beheer → AI-gebruik_ with an estimated cost (Haiku 5.5 prices). No poem content is stored.
 - API key: GitHub secret `ANTHROPIC_API_KEY` → _Admin tasks → set-anthropic-key_ stores it in Secret Manager (`ANTHROPIC_API_KEY`, bound to the function via `defineSecret`). The deploy service account needs _Secret Manager Admin_; the Secret Manager API must be enabled.
 
+### Secret gifts within a household (implemented)
+
+- A gift from one partner to the other (or to a child) must stay hidden from the rest of the household, while normal gifts are shared by the household. So secret gifts live apart: `events/{eid}/secretGifts/{id} { ownerUid, householdId, name, forWhom, createdBy, createdAt }` and their poems in `events/{eid}/secretPoems/{id}` (poem fields + `ownerUid`). Rules: only the owner's account can read or write them; a secret poem's gift must be one of the owner's secret gifts.
+- Onze cadeaus: the "Voor" list has _Geheim, voor iemand bij ons thuis_ (each housemate, or someone else with "Wie precies" filled in); a separate section _Geheim – alleen jij ziet dit_; the feather opens a secret poem (`?secret=1`).
+- `publishPoems` also shares ready secret poems (ids `secret-…`), signed "Sint" or, when revealed, with the writer's own name (`authorName`). Leaving a group deletes your secret gifts and poems.
+
 ### Notifications (implemented)
 
 - Web Push via Firebase Cloud Messaging, per device: _Profiel → Meldingen op dit toestel_. Turning it on asks the browser for permission, subscribes through the app's own service worker (VAPID key `PUBLIC_FIREBASE_VAPID_KEY`, public) and stores `users/{uid}/devices/{sha256(token)} { token, updatedAt }` (rules: only the user). The token is refreshed on app start; signing out removes the device.

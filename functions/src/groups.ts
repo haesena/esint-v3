@@ -102,6 +102,18 @@ export async function leaveGroup(db: Firestore, uid: string, input: { groupId?: 
 		return { status: 'left' as const };
 	});
 
+	if (result.status === 'left') {
+		// Secret gifts and poems are personal: they go with the person who leaves.
+		const events = await groupRef.collection('events').get();
+		for (const e of events.docs) {
+			const [gifts, poems] = await Promise.all([
+				e.ref.collection('secretGifts').where('ownerUid', '==', uid).get(),
+				e.ref.collection('secretPoems').where('ownerUid', '==', uid).get()
+			]);
+			await Promise.all([...gifts.docs, ...poems.docs].map((d) => d.ref.delete()));
+		}
+	}
+
 	if (result.status === 'deleted') {
 		// Last member: remove the whole group and its invite links.
 		await db.recursiveDelete(groupRef);

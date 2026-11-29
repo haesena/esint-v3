@@ -74,6 +74,8 @@ export interface Gift {
 	name: string;
 	/** Optional: for whom it really is (copied from the wish, or typed for a manual gift). */
 	forWhom?: string | null;
+	/** Secret gift for someone in your own household: only you see it (secretGifts). */
+	secret?: boolean;
 	manual: boolean;
 	deletedByOwner: boolean;
 }
@@ -106,6 +108,8 @@ export interface PublishedPoem {
 	forWhom: string | null;
 	title: string;
 	text: string;
+	/** Writer's name for a revealed secret poem (from one partner to the other). */
+	authorName?: string | null;
 	/** null = signed "Sint". */
 	authorHouseholdId: string | null;
 }

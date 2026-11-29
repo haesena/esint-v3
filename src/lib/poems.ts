@@ -21,7 +21,11 @@ import { POEM_LANGUAGES, type PoemLanguage } from './language';
 const isPoemLanguage = (v: unknown): v is PoemLanguage =>
 	POEM_LANGUAGES.includes(v as PoemLanguage);
 
-const poemsOf = (gid: string, eid: string) => collection(db, 'groups', gid, 'events', eid, 'poems');
+/** 'poems': shared by the household; 'secretPoems': only for the writer (secret gifts). */
+export type PoemStore = 'poems' | 'secretPoems';
+
+const poemsOf = (gid: string, eid: string, store: PoemStore = 'poems') =>
+	collection(db, 'groups', gid, 'events', eid, store);
 
 function toPoem(id: string, d: DocumentData): Poem {
 	return {
@@ -55,15 +59,31 @@ export function watchOurPoems(
 	);
 }
 
+/** My secret poems (for secret gifts) in this event. */
+export function watchSecretPoems(
+	gid: string,
+	eid: string,
+	uid: string,
+	next: (p: Poem[]) => void,
+	onError?: (e: unknown) => void
+): Unsubscribe {
+	return onSnapshot(
+		query(poemsOf(gid, eid, 'secretPoems'), where('ownerUid', '==', uid)),
+		(s) => next(s.docs.map((d) => toPoem(d.id, d.data()))),
+		onError
+	);
+}
+
 export function watchPoem(
 	gid: string,
 	eid: string,
 	pid: string,
 	next: (p: Poem | null) => void,
-	onError?: (e: unknown) => void
+	onError?: (e: unknown) => void,
+	store: PoemStore = 'poems'
 ): Unsubscribe {
 	return onSnapshot(
-		doc(poemsOf(gid, eid), pid),
+		doc(poemsOf(gid, eid, store), pid),
 		// Ignore our own pending writes: the editor already shows what we typed.
 		(s) => {
 			if (s.metadata.hasPendingWrites) return;
@@ -100,10 +120,13 @@ export async function createPoem(
 	eid: string,
 	authorHouseholdId: string,
 	memberId: string,
-	fields: PoemFields
+	fields: PoemFields,
+	/** For a secret poem: the writer's account (only they can read it). */
+	secretOwnerUid?: string
 ): Promise<string> {
-	const ref = await addDoc(poemsOf(gid, eid), {
+	const ref = await addDoc(poemsOf(gid, eid, secretOwnerUid ? 'secretPoems' : 'poems'), {
 		...clean(fields),
+		...(secretOwnerUid ? { ownerUid: secretOwnerUid } : {}),
 		authorHouseholdId,
 		updatedBy: memberId,
 		createdAt: serverTimestamp(),
@@ -117,17 +140,18 @@ export function savePoem(
 	eid: string,
 	pid: string,
 	memberId: string,
-	fields: PoemFields
+	fields: PoemFields,
+	store: PoemStore = 'poems'
 ) {
-	return updateDoc(doc(poemsOf(gid, eid), pid), {
+	return updateDoc(doc(poemsOf(gid, eid, store), pid), {
 		...clean(fields),
 		updatedBy: memberId,
 		updatedAt: serverTimestamp()
 	});
 }
 
-export function deletePoem(gid: string, eid: string, pid: string) {
-	return deleteDoc(doc(poemsOf(gid, eid), pid));
+export function deletePoem(gid: string, eid: string, pid: string, store: PoemStore = 'poems') {
+	return deleteDoc(doc(poemsOf(gid, eid, store), pid));
 }
 
 /** From pakjesavond on: make the finished poems readable for the group (Cloud Function). */
@@ -155,6 +179,7 @@ export function watchPublishedPoems(
 						id: d.id,
 						recipientHouseholdId: String(x.recipientHouseholdId ?? ''),
 						giftName: typeof x.giftName === 'string' ? x.giftName : null,
+						authorName: typeof x.authorName === 'string' ? x.authorName : null,
 						forWhom: typeof x.forWhom === 'string' ? x.forWhom : null,
 						title: String(x.title ?? ''),
 						text: String(x.text ?? ''),

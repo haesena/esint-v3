@@ -371,6 +371,16 @@ export const fr: Record<MessageKey, string> = {
 	'gift.editManual': 'Modifier le cadeau',
 	'gift.name': 'Cadeau',
 	'gift.forWhom': 'Qui exactement ? (facultatif)',
+	'gift.secretGroup': 'Secret, pour quelqu’un de la maison',
+	'gift.secretFor': '{name} (secret)',
+	'gift.secretOther': 'Quelqu’un d’autre à la maison (secret)',
+	'gift.secretExplain':
+		'Toi seul vois ce cadeau et son poème, même pas ton partenaire. Indique dans « Qui exactement » pour qui il est.',
+	'gift.secretNeedsName': 'Indique pour qui est ce cadeau secret.',
+	'gift.secretSection': 'Secret – toi seul le vois',
+	'poems.secretNote':
+		'Poème secret : toi seul le vois, jusqu’au partage des poèmes après la soirée.',
+	'poems.secretSection': 'Poèmes secrets – toi seul les vois',
 	'gift.for': 'Pour',
 	'gift.chooseRecipient': 'Pour qui…',
 	'event.clear': 'Effacer la date',
