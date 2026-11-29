@@ -20,6 +20,21 @@ describe('prompts', () => {
 		expect(p.system).toContain('Never write the poem for them');
 		expect(p.user).toContain('Lucas');
 		expect(p.user).toContain('Sint zat te denken');
+		const de = buildPrompt(
+			cleanHintInput({
+				kind: 'start',
+				lang: 'de',
+				gift: 'Dino',
+				poem: 'Lucio war Garten am graben\nUmringt von Bienen und Raben',
+				stanza: 'Lucio war Garten am graben\nUmringt von Bienen und Raben'
+			})
+		);
+		expect(de.system).toContain('write every hint in German');
+		expect(de.system).toContain('two lines that rhyme');
+		expect(de.user).toContain('Dino');
+		expect(de.user).toContain('Bienen und Raben');
+		// The stanza is not repeated when it is the whole poem.
+		expect(de.user.match(/Bienen und Raben/g)).toHaveLength(1);
 		expect(buildPrompt(cleanHintInput({ kind: 'rhymes', word: 'boek' })).user).toContain('"boek"');
 	});
 });
@@ -33,15 +48,19 @@ describe('postProcess', () => {
 		]);
 	});
 
-	it('gives full example lines, one line each, at most three', () => {
+	it('gives example couplets of two lines, at most three', () => {
 		expect(
 			postProcess('start', [
-				'En toen kwam de Sint binnen met een zak',
-				'Met zijn staf\nen nog een regel',
+				'Er grub ein Loch so tief und breit\nund fand den Dino nach langer Zeit\nnoch eine Zeile',
+				'Zeile eins / Zeile zwei',
 				'c',
 				'd'
 			])
-		).toEqual(['En toen kwam de Sint binnen met een zak', 'Met zijn staf', 'c']);
+		).toEqual([
+			'Er grub ein Loch so tief und breit\nund fand den Dino nach langer Zeit',
+			'Zeile eins\nZeile zwei',
+			'c'
+		]);
 	});
 
 	it('gives at most three nudges', () => {

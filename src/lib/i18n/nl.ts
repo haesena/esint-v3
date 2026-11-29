@@ -244,6 +244,9 @@ export const nl = {
 	'poems.noGifts':
 		'Jullie hebben nog geen cadeaus. Neem eerst een wens of voeg zelf een cadeau toe in',
 	'poems.noGiftYet': 'Nog geen cadeau gekozen',
+	'poems.language': 'Taal van het gedicht',
+	'poems.languageAuto': 'Automatisch herkennen',
+	'poems.languageAutoDetected': 'Automatisch ({language})',
 	'poems.title': 'Gedichten',
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',

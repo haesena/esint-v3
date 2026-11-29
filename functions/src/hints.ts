@@ -3,7 +3,10 @@
  * AI never writes the poem for them.
  * - rhymes: words that rhyme with a given word
  * - nudge:  two or three ideas, in full sentences, for what could come next (no poem lines)
- * - start:  two or three example lines that could come next, as inspiration to rewrite
+ * - start:  two or three example couplets (two lines that rhyme) to continue the poem, as
+ *           inspiration to rewrite
+ * Context: the whole poem so far, the stanza at the cursor, the gift and who it is for, and the
+ * language of the poem (chosen by the writers or recognised by the app).
  * Limited per household per day (HINTS_PER_DAY). Uses Claude Haiku via the Anthropic API.
  */
 import Anthropic from '@anthropic-ai/sdk';
@@ -23,8 +26,14 @@ type Lang = keyof typeof LANGS;
 export interface HintInput {
 	kind: HintKind;
 	word: string;
+	/** The whole poem so far. */
+	poem: string;
+	/** The stanza at the cursor. */
 	stanza: string;
+	/** The gift the poem goes with, e.g. "Dino". */
+	gift: string;
 	forWhom: string;
+	/** Language of the poem: the hints are written in it. */
 	lang: Lang;
 }
 
@@ -42,21 +51,35 @@ export function cleanHintInput(input: Record<string, unknown>): HintInput {
 	const lang = (Object.keys(LANGS) as Lang[]).find((l) => l === input.lang) ?? 'nl';
 	const word = str(input.word, 40);
 	if (kind === 'rhymes' && !word) throw new HttpsError('invalid-argument', 'word-required');
-	return { kind, word, stanza: str(input.stanza, 1200), forWhom: str(input.forWhom, 60), lang };
+	return {
+		kind,
+		word,
+		poem: str(input.poem, 4000),
+		stanza: str(input.stanza, 1200),
+		gift: str(input.gift, 120),
+		forWhom: str(input.forWhom, 60),
+		lang
+	};
 }
 
 const COMMON = (lang: Lang) =>
 	`You help a family write Sinterklaas poems (the Dutch/Flemish tradition of funny rhyming poems ` +
 	`signed "Sint" that accompany a gift). The writers want to write the poem themselves; you only ` +
 	`give hints when they are stuck, like clues in a game. Never write the poem for them: no ` +
-	`stanzas, only the kind of hint asked for below. Answer in the language the poem is written in; if that is unclear, in ${LANGS[lang]}. ` +
-	`Keep it warm and light-hearted; nothing hurtful.`;
+	`stanzas, only the kind of hint asked for below. The poem is written in ${LANGS[lang]}: write ` +
+	`every hint in ${LANGS[lang]}, also when the instructions here are in English. Make the hints ` +
+	`fit this poem: its subject, the gift and the person it is for. Keep it warm and ` +
+	`light-hearted; nothing hurtful.`;
 
 /** System and user prompt for one hint request. */
 export function buildPrompt(input: HintInput): { system: string; user: string } {
 	const context = [
 		input.forWhom ? `The poem is for: ${input.forWhom}.` : '',
-		input.stanza ? `The stanza they are working on:\n"""\n${input.stanza}\n"""` : ''
+		input.gift ? `The gift it comes with: ${input.gift}.` : '',
+		input.poem ? `The poem so far:\n"""\n${input.poem}\n"""` : '',
+		input.stanza && input.stanza !== input.poem
+			? `The stanza they are working on now:\n"""\n${input.stanza}\n"""`
+			: ''
 	]
 		.filter(Boolean)
 		.join('\n\n');
@@ -84,11 +107,12 @@ export function buildPrompt(input: HintInput): { system: string; user: string } 
 	return {
 		system:
 			COMMON(input.lang) +
-			` Task: give 2 or 3 different example lines that could come next in the stanza: each a ` +
-			`complete line that follows on from the text, in the same rhythm, and that rhymes where ` +
-			`the stanza asks for it. They are examples for inspiration: the writers rewrite them in ` +
-			`their own words. One line per example, never a whole stanza.`,
-		user: context || 'They have not written anything yet. Give possible first lines.'
+			` Task: give 2 or 3 different example couplets to continue the poem: each exactly two ` +
+			`lines that rhyme with each other (end rhyme), following on from what is already ` +
+			`written, about the same subject, in the same rhythm, and where it fits, playing on the ` +
+			`gift. Put the two lines of a couplet in one suggestion, separated by a line break. ` +
+			`They are examples for inspiration: the writers rewrite them in their own words.`,
+		user: context || 'They have not written anything yet. Give possible opening couplets.'
 	};
 }
 
@@ -99,9 +123,16 @@ export function postProcess(kind: HintKind, raw: string[]): string[] {
 	const unique = clean.filter((s) => !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
 	if (kind === 'rhymes') return unique.filter((s) => s.length <= 30).slice(0, 12);
 	if (kind === 'nudge') return unique.map((s) => s.slice(0, 240)).slice(0, 3);
-	// Example lines: one line each (never a whole stanza), not too long.
+	// Example couplets: two lines each (never a whole stanza), not too long.
 	return unique
-		.map((s) => s.split('\n')[0].trim().slice(0, 140))
+		.map((s) =>
+			s
+				.split(/\n|\s*\/\s*/)
+				.map((line) => line.trim().slice(0, 120))
+				.filter(Boolean)
+				.slice(0, 2)
+				.join('\n')
+		)
 		.filter(Boolean)
 		.slice(0, 3);
 }

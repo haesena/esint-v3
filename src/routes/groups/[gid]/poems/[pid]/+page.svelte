@@ -6,7 +6,8 @@
 	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import PoemReader from '#lib/PoemReader.svelte';
-	import { formatDate, i18n, t } from '#lib/i18n/index.svelte.js';
+	import { LOCALE_NAMES, formatDate, i18n, t } from '#lib/i18n/index.svelte.js';
+	import { POEM_LANGUAGES, detectLanguage } from '#lib/language.js';
 	import { FunctionsError } from 'firebase/functions';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
 	import type { Gift, Group, Household, Member, Poem } from '#lib/model.js';
@@ -45,7 +46,8 @@
 		title: '',
 		text: '',
 		status: 'draft',
-		revealAuthor: false
+		revealAuthor: false,
+		language: null
 	});
 	let remote = $state<Poem | null>(null);
 	let notFound = $state(false);
@@ -105,7 +107,8 @@
 						title: p.title,
 						text: p.text,
 						status: p.status,
-						revealAuthor: p.revealAuthor
+						revealAuthor: p.revealAuthor,
+						language: p.language
 					};
 				}
 			},
@@ -186,6 +189,10 @@
 						? t('common.saved')
 						: lastEdit
 	);
+	// Language of the poem: chosen, else recognised from the text, else the app language.
+	const detected = $derived(detectLanguage(fields.text));
+	const poemLanguage = $derived(fields.language ?? detected ?? i18n.locale);
+
 	let reading = $state(false);
 
 	// --- rhyme helper: clues when you're stuck, never whole lines ---
@@ -242,9 +249,11 @@
 				groupId: gid,
 				kind,
 				word: hintWord,
+				poem: fields.text.slice(0, 4000),
 				stanza: stanzaAt(fields.text, cursor || fields.text.length),
+				gift: gifts.find((g) => g.id === fields.giftId)?.name ?? '',
 				forWhom: fields.forWhom.trim() || recipientName,
-				lang: i18n.locale
+				lang: poemLanguage
 			});
 			hint = { kind, items: r.suggestions };
 			hintsLeft = r.remaining;
@@ -357,6 +366,26 @@
 		<label>
 			{t('poems.titleLabel')}
 			<input maxlength="100" bind:value={fields.title} oninput={changed} />
+		</label>
+		<label>
+			{t('poems.language')}
+			<select
+				value={fields.language ?? ''}
+				onchange={(e) => {
+					const v = e.currentTarget.value;
+					fields.language = POEM_LANGUAGES.find((l) => l === v) ?? null;
+					changed();
+				}}
+			>
+				<option value="">
+					{detected
+						? t('poems.languageAutoDetected', { language: LOCALE_NAMES[detected] })
+						: t('poems.languageAuto')}
+				</option>
+				{#each POEM_LANGUAGES as l (l)}
+					<option value={l}>{LOCALE_NAMES[l]}</option>
+				{/each}
+			</select>
 		</label>
 		<div
 			class="writer"

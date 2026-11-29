@@ -321,6 +321,12 @@ describe('poems', () => {
 		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/p4`), poem({ giftId: 'missing' })));
 	});
 
+	it('can have a language (nl, en, de, fr) or none (recognised automatically)', async () => {
+		await assertSucceeds(setDoc(doc(as('uAnna'), P), poem({ language: 'de' })));
+		await assertSucceeds(setDoc(doc(as('uAnna'), `${E}/poems/auto`), poem({ language: null })));
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/x`), poem({ language: 'es' })));
+	});
+
 	it('published poems are readable by the group, written by the function only', async () => {
 		await env.withSecurityRulesDisabled((ctx) =>
 			setDoc(doc(ctx.firestore(), `${E}/publishedPoems/p1`), { title: 'x', text: 'y' })

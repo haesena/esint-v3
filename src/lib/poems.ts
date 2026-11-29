@@ -16,6 +16,10 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from './firebase';
 import type { Poem, PublishedPoem } from './model';
+import { POEM_LANGUAGES, type PoemLanguage } from './language';
+
+const isPoemLanguage = (v: unknown): v is PoemLanguage =>
+	POEM_LANGUAGES.includes(v as PoemLanguage);
 
 const poemsOf = (gid: string, eid: string) => collection(db, 'groups', gid, 'events', eid, 'poems');
 
@@ -30,6 +34,7 @@ function toPoem(id: string, d: DocumentData): Poem {
 		text: String(d.text ?? ''),
 		status: d.status === 'ready' ? 'ready' : 'draft',
 		revealAuthor: d.revealAuthor === true,
+		language: isPoemLanguage(d.language) ? d.language : null,
 		updatedBy: String(d.updatedBy ?? ''),
 		updatedAt: (d.updatedAt as Timestamp | null | undefined)?.toDate() ?? null
 	};
@@ -76,6 +81,7 @@ export interface PoemFields {
 	text: string;
 	status: 'draft' | 'ready';
 	revealAuthor: boolean;
+	language: PoemLanguage | null;
 }
 
 const clean = (f: PoemFields) => ({
@@ -85,7 +91,8 @@ const clean = (f: PoemFields) => ({
 	title: f.title.trim().slice(0, 100),
 	text: f.text.slice(0, 20000),
 	status: f.status,
-	revealAuthor: f.revealAuthor
+	revealAuthor: f.revealAuthor,
+	language: f.language
 });
 
 export async function createPoem(
@@ -191,8 +198,13 @@ export async function askHint(input: {
 	groupId: string;
 	kind: HintKind;
 	word: string;
+	/** The whole poem so far, and the stanza at the cursor. */
+	poem: string;
 	stanza: string;
+	/** Name of the gift the poem goes with. */
+	gift: string;
 	forWhom: string;
+	/** Language of the poem: the hints come in this language. */
 	lang: string;
 }): Promise<{ suggestions: string[]; remaining: number }> {
 	const call = httpsCallable<object, { suggestions: string[]; remaining: number }>(
