@@ -1,9 +1,9 @@
 /**
  * Rhyme helper for poems, like clues in a game: the writers ask for help only when stuck, and the
- * AI never writes lines for them.
+ * AI never writes the poem for them.
  * - rhymes: words that rhyme with a given word
- * - nudge:  one to three ideas for what the next line could be about (no poem lines)
- * - start:  the first few words of a possible next line, to finish yourself
+ * - nudge:  two or three ideas, in full sentences, for what could come next (no poem lines)
+ * - start:  two or three example lines that could come next, as inspiration to rewrite
  * Limited per household per day (HINTS_PER_DAY). Uses Claude Haiku via the Anthropic API.
  */
 import Anthropic from '@anthropic-ai/sdk';
@@ -48,8 +48,8 @@ export function cleanHintInput(input: Record<string, unknown>): HintInput {
 const COMMON = (lang: Lang) =>
 	`You help a family write Sinterklaas poems (the Dutch/Flemish tradition of funny rhyming poems ` +
 	`signed "Sint" that accompany a gift). The writers want to write the poem themselves; you only ` +
-	`give small clues when they are stuck, like hints in a game. Never write complete poem lines ` +
-	`or stanzas. Answer in the language the poem is written in; if that is unclear, in ${LANGS[lang]}. ` +
+	`give hints when they are stuck, like clues in a game. Never write the poem for them: no ` +
+	`stanzas, only the kind of hint asked for below. Answer in the language the poem is written in; if that is unclear, in ${LANGS[lang]}. ` +
 	`Keep it warm and light-hearted; nothing hurtful.`;
 
 /** System and user prompt for one hint request. */
@@ -74,18 +74,21 @@ export function buildPrompt(input: HintInput): { system: string; user: string } 
 		return {
 			system:
 				COMMON(input.lang) +
-				` Task: give 2 or 3 short ideas (max 15 words each) for what the next line or stanza ` +
-				`could be about: a theme, an image, a funny angle. Phrase them as an idea or a question ` +
-				`("Something about …?"), never as a poem line and without rhyme.`,
+				` Task: give 2 or 3 ideas for what the next line or stanza could be about: a theme, ` +
+				`an image, a funny angle. Write each idea as one or two full sentences (max 35 words), ` +
+				`as a suggestion or a question ("What if Sint noticed that …?"), never as a poem line ` +
+				`and without rhyme.`,
 			user: context || 'They have not written anything yet. Give ideas for how to begin.'
 		};
 	}
 	return {
 		system:
 			COMMON(input.lang) +
-			` Task: give 3 different possible beginnings for the next line: only the first 3 or 4 ` +
-			`words each, so the writers finish the line themselves. Never more than 4 words.`,
-		user: context || 'They have not written anything yet. Give possible first words.'
+			` Task: give 2 or 3 different example lines that could come next in the stanza: each a ` +
+			`complete line that follows on from the text, in the same rhythm, and that rhymes where ` +
+			`the stanza asks for it. They are examples for inspiration: the writers rewrite them in ` +
+			`their own words. One line per example, never a whole stanza.`,
+		user: context || 'They have not written anything yet. Give possible first lines.'
 	};
 }
 
@@ -95,17 +98,11 @@ export function postProcess(kind: HintKind, raw: string[]): string[] {
 	const seen = new Set<string>();
 	const unique = clean.filter((s) => !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
 	if (kind === 'rhymes') return unique.filter((s) => s.length <= 30).slice(0, 12);
-	if (kind === 'nudge') return unique.map((s) => s.slice(0, 160)).slice(0, 3);
+	if (kind === 'nudge') return unique.map((s) => s.slice(0, 240)).slice(0, 3);
+	// Example lines: one line each (never a whole stanza), not too long.
 	return unique
-		.map((s) => {
-			const words = s.split(/\s+/);
-			return (
-				words
-					.slice(0, 4)
-					.join(' ')
-					.replace(/[.…,;:!?]+$/, '') + ' …'
-			);
-		})
+		.map((s) => s.split('\n')[0].trim().slice(0, 140))
+		.filter(Boolean)
 		.slice(0, 3);
 }
 
