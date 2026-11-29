@@ -5,6 +5,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Avatar from '#lib/Avatar.svelte';
+	import BottomNav from '#lib/BottomNav.svelte';
+	import { watchActiveGroup } from '#lib/activeGroup.svelte.js';
 	import { isPublicPath, safeRedirect } from '#lib/redirect.js';
 	import { session } from '#lib/session.svelte.js';
 	import { refreshNotificationToken } from '#lib/notifications.js';
@@ -22,6 +24,13 @@
 		const uid = session.user?.uid;
 		if (!uid || typeof Notification === 'undefined') return;
 		refreshNotificationToken(uid).catch((e: unknown) => console.warn('Push token refresh', e));
+	});
+
+	// My groups and the active one, for the start page and the bottom navigation.
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!uid) return;
+		return watchActiveGroup(uid);
 	});
 
 	const publicPage = $derived(isPublicPath(page.url.pathname));
@@ -63,6 +72,10 @@
 	{/if}
 </main>
 
+{#if canRender && session.user && !publicPage}
+	<BottomNav />
+{/if}
+
 <style>
 	header {
 		display: flex;
@@ -87,7 +100,8 @@
 	main {
 		max-width: 32rem;
 		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
+		/* Room for the bottom navigation. */
+		padding: 1.5rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
 	}
 	.loading {
 		text-align: center;
