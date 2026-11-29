@@ -376,6 +376,59 @@ service cloud.firestore {
             && request.resource.data.createdAt == resource.data.createdAt;
         }
 
+        // Secret gifts: from one person to someone in their own household (partner, child).
+        // Only the person who added it can read or change it, not even the partner.
+        match /secretGifts/{giftId} {
+          function mySecret(d) {
+            return isMember(gid) && d.ownerUid == request.auth.uid;
+          }
+
+          allow read, delete: if mySecret(resource.data);
+          allow create: if mySecret(request.resource.data)
+            && request.resource.data.keys().hasOnly(['ownerUid', 'householdId', 'name', 'forWhom', 'createdBy', 'createdAt'])
+            && request.resource.data.householdId == myHousehold(gid)
+            && request.resource.data.name is string && request.resource.data.name.trim().size() > 0
+            && request.resource.data.name.size() <= 200
+            && validForWhom(request.resource.data)
+            && request.resource.data.createdBy == groupData(gid).accounts[request.auth.uid]
+            && request.resource.data.createdAt == request.time;
+          allow update: if mySecret(resource.data) && onlyChanges(['name', 'forWhom'])
+            && request.resource.data.name is string && request.resource.data.name.trim().size() > 0
+            && request.resource.data.name.size() <= 200
+            && validForWhom(request.resource.data);
+        }
+
+        // Poems for secret gifts: same as poems, but private to the person who writes them.
+        match /secretPoems/{poemId} {
+          function mySecretPoem(d) {
+            return isMember(gid) && d.ownerUid == request.auth.uid;
+          }
+
+          function validSecretPoem(p) {
+            return p.keys().hasOnly(['ownerUid', 'authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
+              && p.authorHouseholdId == myHousehold(gid)
+              && p.recipientHouseholdId == myHousehold(gid)
+              && (p.giftId == null
+                || get(/databases/$(database)/documents/groups/$(gid)/events/$(eid)/secretGifts/$(p.giftId)).data.ownerUid == request.auth.uid)
+              && p.title is string && p.title.size() <= 100
+              && p.text is string && p.text.size() <= 20000
+              && p.status in ['draft', 'ready']
+              && p.revealAuthor is bool
+              && (!('language' in p) || p.language == null || p.language in ['nl', 'en', 'de', 'fr'])
+              && validForWhom(p)
+              && p.updatedBy == groupData(gid).accounts[request.auth.uid]
+              && p.updatedAt == request.time;
+          }
+
+          allow read, delete: if mySecretPoem(resource.data);
+          allow create: if mySecretPoem(request.resource.data)
+            && validSecretPoem(request.resource.data)
+            && request.resource.data.createdAt == request.time;
+          allow update: if mySecretPoem(resource.data) && mySecretPoem(request.resource.data)
+            && validSecretPoem(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt;
+        }
+
         // Finished poems, readable by the whole group from pakjesavond on. Written by the
         // publishPoems function, signed "Sint" unless the writers chose to reveal themselves.
         match /publishedPoems/{poemId} {

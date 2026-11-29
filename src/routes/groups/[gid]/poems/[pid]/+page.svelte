@@ -10,6 +10,7 @@
 	import { POEM_LANGUAGES, detectLanguage } from '#lib/language.js';
 	import { FunctionsError } from 'firebase/functions';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
+	import { watchSecretGifts } from '#lib/gifts.js';
 	import type { Gift, Group, Household, Member, Poem } from '#lib/model.js';
 	import {
 		askHint,
@@ -26,6 +27,9 @@
 
 	const gid = $derived(page.params.gid ?? '');
 	let pid = $state(page.params.pid ?? 'new');
+	/** Secret poem (for a secret gift to someone in our own household): only for me. */
+	const secret = page.url.searchParams.get('secret') === '1';
+	const store = secret ? 'secretPoems' : 'poems';
 	let group = $state<Group | null>(null);
 	let members = $state<Member[]>([]);
 	let households = $state<Household[]>([]);
@@ -60,6 +64,11 @@
 	let gifts = $state<Gift[]>([]);
 	$effect(() => {
 		if (!me || !eventId) return;
+		const uid = session.user?.uid;
+		if (secret) {
+			if (!uid) return;
+			return watchSecretGifts(gid, eventId, uid, (g) => (gifts = g));
+		}
 		return watchOurGifts(gid, eventId, me.householdId, (g) => (gifts = g));
 	});
 	const giftOptions = $derived(
@@ -127,7 +136,8 @@
 					};
 				}
 			},
-			() => (notFound = true)
+			() => (notFound = true),
+			store
 		);
 	});
 
@@ -151,14 +161,21 @@
 		dirty = false;
 		try {
 			if (pid === 'new') {
-				pid = await createPoem(gid, eventId, me.householdId, me.id, $state.snapshot(fields));
+				pid = await createPoem(
+					gid,
+					eventId,
+					me.householdId,
+					me.id,
+					$state.snapshot(fields),
+					secret ? session.user?.uid : undefined
+				);
 				// Only the URL changes; the editor keeps its state and focus.
-				await goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid }), {
-					shallow: true,
-					replace: true
-				});
+				const url = resolve('/groups/[gid]/poems/[pid]', { gid, pid });
+				// Resolved route plus ?secret=1 for secret poems.
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				await goto(secret ? `${url}?secret=1` : url, { shallow: true, replace: true });
 			} else {
-				await savePoem(gid, eventId, pid, me.id, $state.snapshot(fields));
+				await savePoem(gid, eventId, pid, me.id, $state.snapshot(fields), store);
 			}
 			saved = true;
 		} catch (e) {
@@ -175,7 +192,7 @@
 		if (!eventId || !confirm(t('poems.confirmDelete'))) return;
 		clearTimeout(timer);
 		dirty = false;
-		if (pid !== 'new') await deletePoem(gid, eventId, pid);
+		if (pid !== 'new') await deletePoem(gid, eventId, pid, store);
 		await goto(resolve('/groups/[gid]/poems', { gid }));
 	}
 
@@ -347,6 +364,9 @@
 		</span>
 	</div>
 
+	{#if secret}
+		<p class="secret-note"><Icon name="eye-off" size={16} /> {t('poems.secretNote')}</p>
+	{/if}
 	<form class="card stack" onsubmit={(e) => e.preventDefault()}>
 		{#if needsGift}
 			<p class="warn-box" role="alert">
@@ -594,6 +614,14 @@
 		resize: vertical;
 		background: var(--bg);
 		color: var(--text);
+	}
+	.secret-note {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0 0 0.75rem;
+		font-weight: 600;
+		color: var(--muted);
 	}
 	.warn-box {
 		margin: 0;

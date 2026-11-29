@@ -335,3 +335,76 @@ describe('poems', () => {
 		await assertFails(setDoc(doc(as('uLies'), `${E}/publishedPoems/p2`), { title: 'x' }));
 	});
 });
+
+describe('secret gifts and poems (for someone in your own household)', () => {
+	// Anna and Bob share household hA; Bob must not see Anna's secret gift for him.
+	const addBob = () =>
+		env.withSecurityRulesDisabled(async (ctx) => {
+			const db = ctx.firestore();
+			await updateDoc(doc(db, 'groups/g1'), { 'accounts.uBob': 'bob' });
+			await setDoc(doc(db, 'groups/g1/members/bob'), {
+				displayName: 'bob',
+				photoUrl: null,
+				role: 'member',
+				householdId: 'hA',
+				uid: 'uBob'
+			});
+			await updateDoc(doc(db, 'groups/g1/households/hA'), { memberIds: ['anna', 'bob'] });
+		});
+	const secretGift = (over: object = {}) => ({
+		ownerUid: 'uAnna',
+		householdId: 'hA',
+		name: 'Horloge',
+		forWhom: 'Bob',
+		createdBy: 'anna',
+		createdAt: serverTimestamp(),
+		...over
+	});
+	const G = `${E}/secretGifts/s1`;
+
+	it('only the person who added it can see or change it, not the partner', async () => {
+		await addBob();
+		await assertSucceeds(setDoc(doc(as('uAnna'), G), secretGift()));
+		await assertSucceeds(getDoc(doc(as('uAnna'), G)));
+		await assertFails(getDoc(doc(as('uBob'), G)));
+		await assertFails(getDoc(doc(as('uLies'), G)));
+		await assertFails(updateDoc(doc(as('uBob'), G), { name: 'x' }));
+		await assertSucceeds(updateDoc(doc(as('uAnna'), G), { name: 'Mooi horloge' }));
+		await assertFails(deleteDoc(doc(as('uBob'), G)));
+	});
+
+	it('cannot be made in someone else’s name or for another household', async () => {
+		await addBob();
+		await assertFails(setDoc(doc(as('uAnna'), G), secretGift({ ownerUid: 'uBob' })));
+		await assertFails(setDoc(doc(as('uAnna'), G), secretGift({ householdId: 'hL' })));
+		await assertFails(setDoc(doc(as('uAnna'), G), secretGift({ createdBy: 'bob' })));
+	});
+
+	it('their poems are private to the writer too, and use the writer’s own secret gift', async () => {
+		await addBob();
+		await setDoc(doc(as('uAnna'), G), secretGift());
+		const poem = (over: object = {}) => ({
+			ownerUid: 'uAnna',
+			authorHouseholdId: 'hA',
+			recipientHouseholdId: 'hA',
+			giftId: 's1',
+			forWhom: 'Bob',
+			title: 'Voor Bob',
+			text: 'Lieve Bob',
+			language: null,
+			status: 'draft',
+			revealAuthor: false,
+			updatedBy: 'anna',
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp(),
+			...over
+		});
+		const SP = `${E}/secretPoems/sp1`;
+		await assertSucceeds(setDoc(doc(as('uAnna'), SP), poem()));
+		await assertFails(getDoc(doc(as('uBob'), SP)));
+		// Bob can't attach a poem to Anna's secret gift.
+		await assertFails(
+			setDoc(doc(as('uBob'), `${E}/secretPoems/sp2`), poem({ ownerUid: 'uBob', updatedBy: 'bob' }))
+		);
+	});
+});

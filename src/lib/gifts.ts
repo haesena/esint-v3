@@ -1,4 +1,8 @@
 import {
+	onSnapshot,
+	query,
+	where,
+	type Unsubscribe,
 	addDoc,
 	collection,
 	doc,
@@ -106,4 +110,76 @@ export function removeGift(gid: string, eid: string, gift: Gift) {
 	return gift.wishId
 		? untakeWish(gid, eid, gift.wishId)
 		: deleteDoc(doc(eventDoc(gid, eid), 'gifts', gift.id));
+}
+
+// --- Secret gifts: for someone in your own household, only visible to you ---
+
+const secretGiftsOf = (gid: string, eid: string) =>
+	collection(db, 'groups', gid, 'events', eid, 'secretGifts');
+
+export function watchSecretGifts(
+	gid: string,
+	eid: string,
+	uid: string,
+	next: (g: Gift[]) => void,
+	onError?: (e: unknown) => void
+): Unsubscribe {
+	return onSnapshot(
+		query(secretGiftsOf(gid, eid), where('ownerUid', '==', uid)),
+		(s) =>
+			next(
+				s.docs
+					.map((d) => {
+						const x = d.data();
+						return {
+							id: d.id,
+							buyerHouseholdId: String(x.householdId ?? ''),
+							recipientHouseholdId: String(x.householdId ?? ''),
+							wishId: null,
+							name: String(x.name ?? ''),
+							forWhom: typeof x.forWhom === 'string' ? x.forWhom : null,
+							secret: true,
+							manual: true,
+							deletedByOwner: false
+						} satisfies Gift;
+					})
+					.sort((a, b) => a.name.localeCompare(b.name))
+			),
+		onError
+	);
+}
+
+export function addSecretGift(
+	gid: string,
+	eid: string,
+	uid: string,
+	buyer: Buyer,
+	name: string,
+	forWhom: string
+) {
+	return addDoc(secretGiftsOf(gid, eid), {
+		ownerUid: uid,
+		householdId: buyer.householdId,
+		name: name.trim().slice(0, 200),
+		forWhom: forWhom.trim().slice(0, 60) || null,
+		createdBy: buyer.memberId,
+		createdAt: serverTimestamp()
+	});
+}
+
+export function updateSecretGift(
+	gid: string,
+	eid: string,
+	id: string,
+	name: string,
+	forWhom: string
+) {
+	return updateDoc(doc(secretGiftsOf(gid, eid), id), {
+		name: name.trim().slice(0, 200),
+		forWhom: forWhom.trim().slice(0, 60) || null
+	});
+}
+
+export function removeSecretGift(gid: string, eid: string, id: string) {
+	return deleteDoc(doc(secretGiftsOf(gid, eid), id));
 }

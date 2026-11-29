@@ -368,6 +368,16 @@ export const nl = {
 	'gift.editManual': 'Cadeau bewerken',
 	'gift.name': 'Cadeau',
 	'gift.forWhom': 'Wie precies? (optioneel)',
+	'gift.secretGroup': 'Geheim, voor iemand bij ons thuis',
+	'gift.secretFor': '{name} (geheim)',
+	'gift.secretOther': 'Iemand anders bij ons (geheim)',
+	'gift.secretExplain':
+		'Alleen jij ziet dit cadeau en het gedicht erbij, ook je partner niet. Vul bij "Wie precies" in voor wie het is.',
+	'gift.secretNeedsName': 'Vul in voor wie dit geheime cadeau is.',
+	'gift.secretSection': 'Geheim – alleen jij ziet dit',
+	'poems.secretNote':
+		'Geheim gedicht: alleen jij ziet het, tot de gedichten na pakjesavond gedeeld worden.',
+	'poems.secretSection': 'Geheime gedichten – alleen jij ziet ze',
 	'gift.for': 'Voor',
 	'gift.chooseRecipient': 'Kies voor wie…',
 	'event.clear': 'Datum wissen',

@@ -68,6 +68,31 @@ describe('publishPoems', () => {
 		expect(byId.anon).toMatchObject({ giftName: null });
 	});
 
+	it('also shares secret poems, signed Sint or with the writer’s own name', async () => {
+		await db.doc('groups/gp').update({ 'accounts.uMama': 'mama' });
+		await db.doc('groups/gp/members/mama').set({ displayName: 'Mama', householdId: 'hM' });
+		await db
+			.doc(`${E}/secretGifts/sg`)
+			.set({ ownerUid: 'uMama', householdId: 'hM', name: 'Horloge' });
+		await db.doc(`${E}/secretPoems/x`).set({
+			ownerUid: 'uMama',
+			authorHouseholdId: 'hM',
+			recipientHouseholdId: 'hM',
+			giftId: 'sg',
+			title: 'Voor Papa',
+			text: 'Lieve Papa',
+			status: 'ready',
+			revealAuthor: true
+		});
+		await db.doc(E).update({ poemsShared: true });
+		await publishPoems(db, 'uAnna', { groupId: 'gp' });
+		expect((await db.doc(`${E}/publishedPoems/secret-x`).get()).data()).toMatchObject({
+			authorName: 'Mama',
+			authorHouseholdId: null,
+			giftName: 'Horloge'
+		});
+	});
+
 	it('sharing turned off again hides them', async () => {
 		await db.doc(E).update({ poemsShared: false });
 		expect(await publishPoems(db, 'uAnna', { groupId: 'gp' })).toEqual({

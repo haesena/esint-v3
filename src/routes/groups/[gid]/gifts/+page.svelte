@@ -5,12 +5,21 @@
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { addManualGift, ensureCurrentEvent, removeGift, updateManualGift } from '#lib/gifts.js';
+	import {
+		addManualGift,
+		addSecretGift,
+		ensureCurrentEvent,
+		removeGift,
+		removeSecretGift,
+		updateManualGift,
+		updateSecretGift,
+		watchSecretGifts
+	} from '#lib/gifts.js';
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
 	import type { Gift, Group, Household, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 	import { goto } from '$app/navigation';
-	import { watchOurPoems } from '#lib/poems.js';
+	import { watchOurPoems, watchSecretPoems } from '#lib/poems.js';
 	import type { Poem } from '#lib/model.js';
 
 	const gid = $derived(page.params.gid ?? '');
@@ -64,17 +73,40 @@
 		if (!me || !eventId) return;
 		return watchOurPoems(gid, eventId, me.householdId, (p) => (poems = p));
 	});
-	const poemFor = (giftId: string) => poems.find((p) => p.giftId === giftId);
+	// Secret gifts and their poems: for someone in our own household, only visible to me.
+	let secretGifts = $state<Gift[]>([]);
+	let secretPoems = $state<Poem[]>([]);
+	$effect(() => {
+		const uid = session.user?.uid;
+		if (!me || !eventId || !uid) return;
+		const a = watchSecretGifts(gid, eventId, uid, (g) => (secretGifts = g));
+		const b = watchSecretPoems(gid, eventId, uid, (p) => (secretPoems = p));
+		return () => {
+			a();
+			b();
+		};
+	});
+	/** Others in my household: they can get a secret gift from me. */
+	const housemates = $derived(
+		members.filter((m) => m.householdId === me?.householdId && m.id !== me?.id)
+	);
+
+	const poemFor = (g: Gift) => (g.secret ? secretPoems : poems).find((p) => p.giftId === g.id);
 	function openPoem(g: Gift) {
-		const poem = poemFor(g.id);
+		const poem = poemFor(g);
+		const secret = g.secret ? '?secret=1' : '';
 		if (poem) {
-			void goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: poem.id }));
+			const url = resolve('/groups/[gid]/poems/[pid]', { gid, pid: poem.id });
+			// Resolved route plus a query string (secret poems).
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(`${url}${secret}`);
 			return;
 		}
 		const newPoem = resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' });
+		const gift = `gift=${encodeURIComponent(g.id)}`;
 		// Resolved route plus a query string with the gift to start with.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(`${newPoem}?gift=${encodeURIComponent(g.id)}`);
+		void goto(`${newPoem}?${gift}${g.secret ? '&secret=1' : ''}`);
 	}
 
 	const others = $derived(
@@ -97,8 +129,16 @@
 	function startEdit(g: Gift) {
 		editingId = g.id;
 		name = g.name;
-		recipient = g.recipientHouseholdId;
+		recipient = g.secret ? SECRET : g.recipientHouseholdId;
 		forWhom = g.forWhom ?? '';
+	}
+
+	/** Recipient value for a secret gift: "secret:<memberId>", or "secret:" for someone else. */
+	const SECRET = 'secret:';
+	const isSecret = $derived(recipient.startsWith(SECRET));
+	function recipientChanged() {
+		const mate = housemates.find((m) => SECRET + m.id === recipient);
+		if (mate && !forWhom.trim()) forWhom = mate.displayName;
 	}
 
 	function resetForm() {
@@ -115,7 +155,24 @@
 		busy = true;
 		formError = '';
 		try {
-			if (editingId) await updateManualGift(gid, eventId, editingId, name, recipient, forWhom);
+			const uid = session.user?.uid;
+			if (isSecret) {
+				if (!forWhom.trim()) {
+					formError = t('gift.secretNeedsName');
+					return;
+				}
+				if (editingId) await updateSecretGift(gid, eventId, editingId, name, forWhom);
+				else if (uid)
+					await addSecretGift(
+						gid,
+						eventId,
+						uid,
+						{ householdId: me.householdId, memberId: me.id },
+						name,
+						forWhom
+					);
+			} else if (editingId)
+				await updateManualGift(gid, eventId, editingId, name, recipient, forWhom);
 			else
 				await addManualGift(gid, eventId, name, recipient, forWhom, {
 					householdId: me.householdId,
@@ -132,6 +189,14 @@
 
 	async function remove(g: Gift) {
 		if (!eventId) return;
+		if (g.secret) {
+			if (!confirm(t('gift.confirmDelete', { name: g.name }))) return;
+			await removeSecretGift(gid, eventId, g.id).catch((e: unknown) => {
+				console.error(e);
+				error = t('wish.deleteFailed');
+			});
+			return;
+		}
 		const question = g.wishId
 			? t('gift.confirmUntake', { name: g.name })
 			: t('gift.confirmDelete', { name: g.name });
@@ -170,17 +235,28 @@
 	</label>
 	<label>
 		{t('gift.for')}
-		<select required bind:value={recipient}>
+		<select required bind:value={recipient} onchange={recipientChanged}>
 			<option value="" disabled>{t('gift.chooseRecipient')}</option>
-			{#each others as h (h.id)}
-				<option value={h.id}>{h.name}</option>
-			{/each}
+			{#if !editingId || !isSecret}
+				{#each others as h (h.id)}
+					<option value={h.id}>{h.name}</option>
+				{/each}
+			{/if}
+			{#if !editingId || isSecret}
+				<optgroup label={t('gift.secretGroup')}>
+					{#each housemates as m (m.id)}
+						<option value={SECRET + m.id}>{t('gift.secretFor', { name: m.displayName })}</option>
+					{/each}
+					<option value={SECRET}>{t('gift.secretOther')}</option>
+				</optgroup>
+			{/if}
 		</select>
 	</label>
 	<label>
 		{t('gift.forWhom')}
 		<input maxlength="60" placeholder={t('wish.forWhomPlaceholder')} bind:value={forWhom} />
 	</label>
+	{#if isSecret}<p class="info small">{t('gift.secretExplain')}</p>{/if}
 	{#if formError}<p class="error" role="alert">{formError}</p>{/if}
 	<div class="buttons">
 		<IconButton
@@ -218,8 +294,8 @@
 					<div class="actions">
 						<IconButton
 							icon="feather"
-							variant={poemFor(g.id) ? 'secondary' : 'plain'}
-							label={poemFor(g.id) ? t('poems.openForGift') : t('poems.writeForGift')}
+							variant={poemFor(g) ? 'secondary' : 'plain'}
+							label={poemFor(g) ? t('poems.openForGift') : t('poems.writeForGift')}
 							onclick={() => openPoem(g)}
 						/>
 						{#if g.manual}
@@ -233,6 +309,30 @@
 	{/each}
 {/if}
 
+{#if secretGifts.length > 0}
+	<h2 class="secret-title"><Icon name="eye-off" size={18} /> {t('gift.secretSection')}</h2>
+	<ul class="list">
+		{#each secretGifts as g (g.id)}
+			<li class="card row secret">
+				<div class="grow">
+					<strong>{g.name}</strong>
+					{#if g.forWhom}<ForWhom name={g.forWhom} />{/if}
+				</div>
+				<div class="actions">
+					<IconButton
+						icon="feather"
+						variant={poemFor(g) ? 'secondary' : 'plain'}
+						label={poemFor(g) ? t('poems.openForGift') : t('poems.writeForGift')}
+						onclick={() => openPoem(g)}
+					/>
+					<IconButton icon="pencil" label={t('wish.edit')} onclick={() => startEdit(g)} />
+					<IconButton icon="trash" label={t('wish.delete')} onclick={() => remove(g)} />
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
 <style>
 	h1 {
 		color: var(--red);
@@ -240,6 +340,14 @@
 	h2 {
 		font-size: 1rem;
 		margin: 1.25rem 0 0.5rem;
+	}
+	.secret-title {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.secret {
+		border-style: dashed;
 	}
 	.list {
 		list-style: none;
