@@ -319,7 +319,7 @@ export const nl = {
 	'hints.start': 'Voorbeeldzinnen',
 	'hints.thinking': 'De Sint denkt even na…',
 	'hints.none': 'Geen ideeën gevonden, probeer een ander woord.',
-	'hints.left': 'Nog {count} hints vandaag voor jullie huishouden.',
+	'hints.left': 'Nog {count} hints vandaag voor jullie huishouden (rijmwoorden zijn gratis).',
 	'hints.limit': 'Jullie hints voor vandaag zijn op. Morgen kan het weer!',
 	'hints.unavailable': 'De rijmhulp is nog niet ingesteld.',
 	'hints.failed': 'Dat lukte niet, probeer het nog eens.',

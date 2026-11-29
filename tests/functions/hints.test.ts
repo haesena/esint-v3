@@ -6,7 +6,7 @@ import {
 } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HINTS_PER_DAY, poemHint, type Ask } from '../../functions/src/hints';
+import { HINTS_PER_DAY, RHYMES_PER_DAY, poemHint, type Ask } from '../../functions/src/hints';
 
 const PROJECT = 'demo-esint';
 const admin = getApps()[0] ?? initAdmin({ projectId: PROJECT });
@@ -39,10 +39,11 @@ describe('poemHint', () => {
 			{ groupId: 'gh', kind: 'rhymes', word: 'boek' },
 			now
 		);
-		expect(r).toEqual({ suggestions: ['hoek', 'zoek', 'broek'], remaining: HINTS_PER_DAY - 1 });
+		// Rhyme words are free.
+		expect(r).toEqual({ suggestions: ['hoek', 'zoek', 'broek'], remaining: HINTS_PER_DAY });
 		// Papa shares the household's daily hints.
 		const r2 = await poemHint(db, ask, 'uPapa', { groupId: 'gh', kind: 'nudge' }, now);
-		expect(r2.remaining).toBe(HINTS_PER_DAY - 2);
+		expect(r2.remaining).toBe(HINTS_PER_DAY - 1);
 		expect(prompts[0]).toContain('"boek"');
 		// Per account, for the admin overview.
 		expect((await db.doc('aiUsage/uMama').get()).data()).toMatchObject({
@@ -52,6 +53,29 @@ describe('poemHint', () => {
 			outputTokens: 40
 		});
 		expect((await db.doc('aiUsage/uPapa').get()).data()).toMatchObject({ count: 1, nudge: 1 });
+	});
+
+	it('rhyme words are free: they do not use up the daily hints', async () => {
+		const day = new Date('2026-12-03T20:00:00Z');
+		const a = await poemHint(
+			db,
+			ask,
+			'uMama',
+			{ groupId: 'gh', kind: 'rhymes', word: 'boek' },
+			day
+		);
+		const b = await poemHint(db, ask, 'uMama', { groupId: 'gh', kind: 'rhymes', word: 'zak' }, day);
+		expect([a.remaining, b.remaining]).toEqual([HINTS_PER_DAY, HINTS_PER_DAY]);
+		const c = await poemHint(db, ask, 'uMama', { groupId: 'gh', kind: 'nudge' }, day);
+		expect(c.remaining).toBe(HINTS_PER_DAY - 1);
+	});
+
+	it('rhyme words still have a safety cap', async () => {
+		const day = new Date('2026-12-04T20:00:00Z');
+		await db.doc('groups/gh/hintUsage/hM-2026-12-04').set({ count: 0, rhymes: RHYMES_PER_DAY });
+		await expect(
+			poemHint(db, ask, 'uMama', { groupId: 'gh', kind: 'rhymes', word: 'boek' }, day)
+		).rejects.toThrow('hint-limit');
 	});
 
 	it('stops at the daily limit', async () => {
