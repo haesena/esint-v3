@@ -300,6 +300,27 @@ describe('poems', () => {
 		await assertFails(setDoc(doc(as('uAnna'), P), poem({ status: 'published' })));
 	});
 
+	it('go with one of our own gifts for the same household (or none, for older poems)', async () => {
+		await env.withSecurityRulesDisabled(async (ctx) => {
+			const g = (buyer: string, recipient: string) => ({
+				buyerHouseholdId: buyer,
+				recipientHouseholdId: recipient,
+				wishId: null,
+				name: 'Cadeau',
+				manual: true,
+				deletedByOwner: false
+			});
+			await setDoc(doc(ctx.firestore(), `${E}/gifts/ours`), g('hA', 'hL'));
+			await setDoc(doc(ctx.firestore(), `${E}/gifts/forTom`), g('hA', 'hT'));
+			await setDoc(doc(ctx.firestore(), `${E}/gifts/theirs`), g('hT', 'hL'));
+		});
+		await assertSucceeds(setDoc(doc(as('uAnna'), P), poem({ giftId: 'ours' })));
+		await assertSucceeds(setDoc(doc(as('uAnna'), `${E}/poems/old`), poem({ giftId: null })));
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/p2`), poem({ giftId: 'theirs' })));
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/p3`), poem({ giftId: 'forTom' })));
+		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/p4`), poem({ giftId: 'missing' })));
+	});
+
 	it('published poems are readable by the group, written by the function only', async () => {
 		await env.withSecurityRulesDisabled((ctx) =>
 			setDoc(doc(ctx.firestore(), `${E}/publishedPoems/p1`), { title: 'x', text: 'y' })

@@ -8,8 +8,8 @@
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { formatDate, i18n, t } from '#lib/i18n/index.svelte.js';
 	import { FunctionsError } from 'firebase/functions';
-	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
-	import type { Group, Household, Member, Poem } from '#lib/model.js';
+	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
+	import type { Gift, Group, Household, Member, Poem } from '#lib/model.js';
 	import {
 		askHint,
 		createPoem,
@@ -35,13 +35,12 @@
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
 	const eventId = $derived(group?.currentEventId ?? null);
-	const others = $derived(
-		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
-	);
+	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '?';
 
 	// --- the poem, edited by both partners: last write wins, remote changes apply when idle ---
 	let fields = $state<PoemFields>({
 		recipientHouseholdId: '',
+		giftId: null,
 		forWhom: '',
 		title: '',
 		text: '',
@@ -54,6 +53,37 @@
 	let saving = $state(false);
 	let saved = $state(false);
 	let error = $state('');
+
+	// The poem goes with one of our gifts (Onze cadeaus).
+	let gifts = $state<Gift[]>([]);
+	$effect(() => {
+		if (!me || !eventId) return;
+		return watchOurGifts(gid, eventId, me.householdId, (g) => (gifts = g));
+	});
+	const giftOptions = $derived(
+		[...gifts].sort(
+			(a, b) =>
+				householdName(a.recipientHouseholdId).localeCompare(
+					householdName(b.recipientHouseholdId)
+				) || a.name.localeCompare(b.name)
+		)
+	);
+	const giftLabel = (g: Gift) =>
+		`${g.name} – ${t('gifts.for', { name: g.forWhom || householdName(g.recipientHouseholdId) })}`;
+	/** Poem without a gift (from before) or whose gift is gone: ask to pick one. */
+	const needsGift = $derived(
+		pid !== 'new' && !!remote && (!fields.giftId || !gifts.some((g) => g.id === fields.giftId))
+	);
+
+	function chooseGift(event: Event) {
+		const id = (event.currentTarget as HTMLSelectElement).value;
+		const g = gifts.find((x) => x.id === id);
+		if (!g) return;
+		fields.giftId = g.id;
+		fields.recipientHouseholdId = g.recipientHouseholdId;
+		if (!fields.forWhom.trim() && g.forWhom) fields.forWhom = g.forWhom;
+		changed();
+	}
 
 	$effect(() => {
 		if (!eventId || pid === 'new') return;
@@ -70,6 +100,7 @@
 				if (!dirty && !saving) {
 					fields = {
 						recipientHouseholdId: p.recipientHouseholdId,
+						giftId: p.giftId,
 						forWhom: p.forWhom ?? '',
 						title: p.title,
 						text: p.text,
@@ -146,7 +177,7 @@
 	);
 	const saveStatus = $derived(
 		!fields.recipientHouseholdId
-			? t('poems.chooseFirst')
+			? t('poems.chooseGiftFirst')
 			: saving
 				? t('common.saving')
 				: error
@@ -293,15 +324,27 @@
 	</div>
 
 	<form class="card stack" onsubmit={(e) => e.preventDefault()}>
-		<label>
-			{t('gift.for')}
-			<select required bind:value={fields.recipientHouseholdId} onchange={changed}>
-				<option value="" disabled>{t('gift.chooseRecipient')}</option>
-				{#each others as h (h.id)}
-					<option value={h.id}>{h.name}</option>
-				{/each}
-			</select>
-		</label>
+		{#if needsGift}
+			<p class="warn-box" role="alert">
+				{t('poems.chooseGiftOld', { name: householdName(fields.recipientHouseholdId) })}
+			</p>
+		{/if}
+		{#if gifts.length === 0}
+			<p class="info small">
+				{t('poems.noGifts')}
+				<a href={resolve('/groups/[gid]/gifts', { gid })}>{t('group.archiveGifts')}</a>
+			</p>
+		{:else}
+			<label>
+				{t('poems.gift')}
+				<select required value={fields.giftId ?? ''} onchange={chooseGift}>
+					<option value="" disabled>{t('poems.chooseGift')}</option>
+					{#each giftOptions as g (g.id)}
+						<option value={g.id}>{giftLabel(g)}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 		<label>
 			{t('gift.forWhom')}
 			<input
@@ -507,6 +550,14 @@
 		resize: vertical;
 		background: var(--bg);
 		color: var(--text);
+	}
+	.warn-box {
+		margin: 0;
+		padding: 0.6rem 0.75rem;
+		border-radius: 10px;
+		background: var(--border);
+		font-size: 0.9rem;
+		font-weight: 600;
 	}
 	.writer {
 		display: flex;

@@ -83,6 +83,8 @@ export interface Poem {
 	id: string;
 	authorHouseholdId: string;
 	recipientHouseholdId: string;
+	/** The gift the poem goes with (one of ours); null on poems from before gifts were linked. */
+	giftId: string | null;
 	forWhom: string | null;
 	title: string;
 	text: string;
@@ -97,6 +99,8 @@ export interface Poem {
 export interface PublishedPoem {
 	id: string;
 	recipientHouseholdId: string;
+	/** Name of the gift the poem went with (null when none was chosen). */
+	giftName: string | null;
 	forWhom: string | null;
 	title: string;
 	text: string;

@@ -231,6 +231,13 @@ export const en: Record<MessageKey, string> = {
 	'poems.fullscreen': 'Write full screen',
 	'poems.exitFullscreen': 'Close full screen',
 	'hints.rhymeOn': 'Rhymes for “{word}”',
+	'poems.gift': 'Which gift is the poem for?',
+	'poems.chooseGift': 'Choose a gift…',
+	'poems.chooseGiftFirst': 'First choose the gift; after that the poem is saved automatically.',
+	'poems.chooseGiftOld':
+		'This poem doesn’t belong to a gift yet. Choose the gift for {name} below.',
+	'poems.noGifts': 'You don’t have any gifts yet. First take a wish or add a gift yourself in',
+	'poems.noGiftYet': 'No gift chosen yet',
 	'poems.title': 'Poems',
 	'poems.new': 'New poem',
 	'poems.edit': 'Poem',
@@ -261,7 +268,6 @@ export const en: Record<MessageKey, string> = {
 		'Saint Nicholas sat and thought…\n\nLeave an empty line between stanzas.',
 	'poems.markReady': 'Ready to read aloud',
 	'poems.revealAuthor': 'Show that the poem is from us (otherwise: “Sint”)',
-	'poems.chooseFirst': 'First choose who the poem is for; after that it is saved automatically.',
 	'poems.share': 'Share poems with everyone',
 	'poems.shareExplain':
 		'After St Nicholas’ Eve: everyone in the group can then read all finished poems, signed by Sint (unless the writers reveal themselves). Turning it off hides them again.',

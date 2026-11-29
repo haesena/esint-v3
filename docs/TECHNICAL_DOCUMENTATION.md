@@ -632,6 +632,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 ### Poems (implemented, first version)
 
 - `events/{eid}/poems/{pid}`: `authorHouseholdId, recipientHouseholdId, forWhom, title, text, status (draft|ready), revealAuthor, createdAt, updatedAt, updatedBy`. Rules: read/write only by members of the writing household; not for your own household.
+- A poem goes with a **gift** (`giftId`): one of the writing household's gifts in Onze cadeaus; the recipient follows from the gift (rules check buyer and recipient). Poems from before have `giftId: null`: they keep working, and the editor asks to pick the gift. Published poems show the gift's name.
 - Editor (`/groups/{gid}/poems/{pid}`, `new` to start): autosave 1.2 s after typing, both partners edit the same poem (last write wins; remote changes are applied while you're not typing), "laatst aangepast door …".
 - **Reading mode** (`PoemReader`): full screen, one stanza at a time (stanzas = blocks separated by empty lines), next/previous, keeps the screen on (Wake Lock).
 - **Sharing:** after the evening an admin turns on _Groep beheren → Gedichten → Gedichten delen met iedereen_ (`events/{eid}.poemsShared`, rules: admins only). Callable `publishPoems` (on toggling, and when someone opens the poems page) then copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Not shared (any more) or no longer ready: the copies are removed.

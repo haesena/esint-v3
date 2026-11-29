@@ -32,7 +32,12 @@ beforeAll(async () => {
 		...over
 	});
 	await db.doc(`${E}/poems/anon`).set(poem({}));
-	await db.doc(`${E}/poems/signed`).set(poem({ revealAuthor: true, forWhom: 'Lucas' }));
+	await db
+		.doc(`${E}/gifts/g1`)
+		.set({ buyerHouseholdId: 'hA', recipientHouseholdId: 'hL', name: 'Lego' });
+	await db
+		.doc(`${E}/poems/signed`)
+		.set(poem({ revealAuthor: true, forWhom: 'Lucas', giftId: 'g1' }));
 	await db.doc(`${E}/poems/draft`).set(poem({ status: 'draft' }));
 	await db.doc(`${E}/publishedPoems/old`).set({ title: 'was ready before' });
 });
@@ -55,7 +60,12 @@ describe('publishPoems', () => {
 		const byId = Object.fromEntries(docs.docs.map((d) => [d.id, d.data()]));
 		expect(Object.keys(byId).sort()).toEqual(['anon', 'signed']);
 		expect(byId.anon).toMatchObject({ authorHouseholdId: null, recipientHouseholdId: 'hL' });
-		expect(byId.signed).toMatchObject({ authorHouseholdId: 'hA', forWhom: 'Lucas' });
+		expect(byId.signed).toMatchObject({
+			authorHouseholdId: 'hA',
+			forWhom: 'Lucas',
+			giftName: 'Lego'
+		});
+		expect(byId.anon).toMatchObject({ giftName: null });
 	});
 
 	it('sharing turned off again hides them', async () => {

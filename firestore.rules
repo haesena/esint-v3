@@ -345,7 +345,7 @@ service cloud.firestore {
           }
 
           function validPoem(p) {
-            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'forWhom', 'title', 'text', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
+            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
               && p.recipientHouseholdId is string && p.recipientHouseholdId != myHousehold(gid)
               && exists(/databases/$(database)/documents/groups/$(gid)/households/$(p.recipientHouseholdId))
               && p.title is string && p.title.size() <= 100
@@ -353,8 +353,18 @@ service cloud.firestore {
               && p.status in ['draft', 'ready']
               && p.revealAuthor is bool
               && validForWhom(p)
+              && validPoemGift(p)
               && p.updatedBy == groupData(gid).accounts[request.auth.uid]
               && p.updatedAt == request.time;
+          }
+
+          // The gift the poem goes with: one of our household's gifts, for the same household.
+          // Poems from before this existed have no gift yet (null) until the writers pick one.
+          function validPoemGift(p) {
+            return !('giftId' in p) || p.giftId == null
+              || (p.giftId is string
+                && get(giftPath(p.giftId)).data.buyerHouseholdId == myHousehold(gid)
+                && get(giftPath(p.giftId)).data.recipientHouseholdId == p.recipientHouseholdId);
           }
 
           allow read, delete: if ourPoem(resource.data);

@@ -236,6 +236,14 @@ export const nl = {
 	'poems.fullscreen': 'Schrijven op volledig scherm',
 	'poems.exitFullscreen': 'Volledig scherm sluiten',
 	'hints.rhymeOn': 'Rijm op “{word}”',
+	'poems.gift': 'Bij welk cadeau hoort het gedicht?',
+	'poems.chooseGift': 'Kies een cadeau…',
+	'poems.chooseGiftFirst': 'Kies eerst het cadeau, daarna wordt het gedicht automatisch bewaard.',
+	'poems.chooseGiftOld':
+		'Dit gedicht hoort nog niet bij een cadeau. Kies hieronder het cadeau voor {name}.',
+	'poems.noGifts':
+		'Jullie hebben nog geen cadeaus. Neem eerst een wens of voeg zelf een cadeau toe in',
+	'poems.noGiftYet': 'Nog geen cadeau gekozen',
 	'poems.title': 'Gedichten',
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',
@@ -266,7 +274,6 @@ export const nl = {
 		'Sinterklaas zat eens te denken…\n\nLaat een lege regel tussen de strofen.',
 	'poems.markReady': 'Klaar om voor te lezen',
 	'poems.revealAuthor': 'Toon dat het gedicht van ons is (anders: “Sint”)',
-	'poems.chooseFirst': 'Kies eerst voor wie het gedicht is, daarna wordt het automatisch bewaard.',
 	'poems.share': 'Gedichten delen met iedereen',
 	'poems.shareExplain':
 		'Na pakjesavond: iedereen in de groep kan dan alle gedichten lezen die klaar zijn, ondertekend door de Sint (tenzij de schrijvers zich bekendmaken). Uitzetten verbergt ze weer.',

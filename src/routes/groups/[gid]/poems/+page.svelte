@@ -9,8 +9,8 @@
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
-	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
-	import type { Group, Household, Member, Poem, PublishedPoem } from '#lib/model.js';
+	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
+	import type { Gift, Group, Household, Member, Poem, PublishedPoem } from '#lib/model.js';
 	import { publishPoems, watchOurPoems, watchPublishedPoems } from '#lib/poems.js';
 	import { session } from '#lib/session.svelte.js';
 
@@ -64,6 +64,13 @@
 		return watchPublishedPoems(gid, eventId, (p) => (published = p));
 	});
 
+	let gifts = $state<Gift[]>([]);
+	$effect(() => {
+		if (!me || !eventId) return;
+		return watchOurGifts(gid, eventId, me.householdId, (g) => (gifts = g));
+	});
+	const giftName = (id: string | null) => (id ? gifts.find((g) => g.id === id)?.name : undefined);
+
 	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '?';
 	const memberName = (mid: string) => members.find((m) => m.id === mid)?.displayName ?? '';
 	const when = (d: Date | null) =>
@@ -112,9 +119,15 @@
 					<span class="grow">
 						<strong>{p.title || t('poems.untitled')}</strong>
 						<span class="meta">
+							{#if giftName(p.giftId)}
+								<span class="gift"><Icon name="gift" size={14} /> {giftName(p.giftId)}</span>
+							{/if}
 							{t('gifts.for', { name: householdName(p.recipientHouseholdId) })}
 							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
 						</span>
+						{#if !giftName(p.giftId)}
+							<span class="warn small">{t('poems.noGiftYet')}</span>
+						{/if}
 						<span class="info small">
 							{t('poems.lastEdited', { name: memberName(p.updatedBy), date: when(p.updatedAt) })}
 						</span>
@@ -141,6 +154,9 @@
 					<span class="grow">
 						<strong>{p.title || t('poems.untitled')}</strong>
 						<span class="meta">
+							{#if p.giftName}
+								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
+							{/if}
 							{t('gifts.for', { name: householdName(p.recipientHouseholdId) })}
 							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
 						</span>
@@ -223,6 +239,16 @@
 	}
 	.small {
 		font-size: 0.8rem;
+	}
+	.gift {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		font-weight: 600;
+	}
+	.warn {
+		color: var(--red);
+		font-weight: 600;
 	}
 	.badge {
 		font-size: 0.75rem;
