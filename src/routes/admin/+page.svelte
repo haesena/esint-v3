@@ -79,6 +79,13 @@
 				<small>{t('admin.migrationHint')}</small>
 			</a>
 		</li>
+		<li>
+			<a class="card tile" href={resolve('/admin/ai')}>
+				<strong><Icon name="bulb" /></strong>
+				<span>{t('admin.ai')}</span>
+				<small>{t('admin.aiHint')}</small>
+			</a>
+		</li>
 	</ul>
 	<p class="info small">
 		{t('admin.privacy')}

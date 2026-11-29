@@ -23,7 +23,11 @@ describe('poemHint', () => {
 	const prompts: string[] = [];
 	const ask: Ask = (system, user) => {
 		prompts.push(system + '\n' + user);
-		return Promise.resolve(['hoek', 'zoek', 'broek']);
+		return Promise.resolve({
+			suggestions: ['hoek', 'zoek', 'broek'],
+			inputTokens: 300,
+			outputTokens: 40
+		});
 	};
 	const now = new Date('2026-12-01T20:00:00Z');
 
@@ -40,6 +44,14 @@ describe('poemHint', () => {
 		const r2 = await poemHint(db, ask, 'uPapa', { groupId: 'gh', kind: 'nudge' }, now);
 		expect(r2.remaining).toBe(HINTS_PER_DAY - 2);
 		expect(prompts[0]).toContain('"boek"');
+		// Per account, for the admin overview.
+		expect((await db.doc('aiUsage/uMama').get()).data()).toMatchObject({
+			count: 1,
+			rhymes: 1,
+			inputTokens: 300,
+			outputTokens: 40
+		});
+		expect((await db.doc('aiUsage/uPapa').get()).data()).toMatchObject({ count: 1, nudge: 1 });
 	});
 
 	it('stops at the daily limit', async () => {

@@ -227,3 +227,47 @@ export async function loadMigrationReport(): Promise<MigrationReport | null> {
 		createdAt: createdAt?.toDate?.() ?? null
 	};
 }
+
+/** Rhyme helper usage of one account (aiUsage/{uid}, written by the poemHint function). */
+export interface AiUsage {
+	uid: string;
+	displayName: string;
+	count: number;
+	rhymes: number;
+	nudge: number;
+	start: number;
+	inputTokens: number;
+	outputTokens: number;
+	/** Estimated cost in US dollars (Claude Haiku 5.5: $0.10 / $0.50 per million tokens). */
+	costUsd: number;
+	lastAt: Date | null;
+}
+
+const HAIKU_PRICE_PER_TOKEN = { input: 0.1 / 1_000_000, output: 0.5 / 1_000_000 };
+
+export async function loadAiUsage(): Promise<AiUsage[]> {
+	const snap = await getDocs(collection(db, 'aiUsage'));
+	const rows = await Promise.all(
+		snap.docs.map(async (d) => {
+			const u = d.data();
+			const profile = await getDoc(doc(db, 'users', d.id));
+			const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+			const inputTokens = num(u.inputTokens);
+			const outputTokens = num(u.outputTokens);
+			return {
+				uid: d.id,
+				displayName: String(profile.data()?.displayName ?? d.id.slice(0, 6) + '…'),
+				count: num(u.count),
+				rhymes: num(u.rhymes),
+				nudge: num(u.nudge),
+				start: num(u.start),
+				inputTokens,
+				outputTokens,
+				costUsd:
+					inputTokens * HAIKU_PRICE_PER_TOKEN.input + outputTokens * HAIKU_PRICE_PER_TOKEN.output,
+				lastAt: (u.lastAt as { toDate?: () => Date } | undefined)?.toDate?.() ?? null
+			};
+		})
+	);
+	return rows.sort((a, b) => b.count - a.count);
+}

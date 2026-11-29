@@ -119,6 +119,16 @@ describe('users/{uid}', () => {
 		await assertFails(deleteDoc(doc(anna(), 'users/anna')));
 	});
 
+	it('AI usage per account is readable by the superadmin only', async () => {
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), 'aiUsage/anna'), { count: 3 })
+		);
+		const boss = env.authenticatedContext('boss', { superadmin: true }).firestore();
+		await assertFails(getDoc(doc(anna(), 'aiUsage/anna')));
+		await assertSucceeds(getDoc(doc(boss, 'aiUsage/anna')));
+		await assertFails(setDoc(doc(boss, 'aiUsage/x'), { count: 1 }));
+	});
+
 	it('denies unknown collections', async () => {
 		await assertFails(getDoc(doc(anna(), 'secrets/x')));
 	});
