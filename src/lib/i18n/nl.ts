@@ -247,6 +247,8 @@ export const nl = {
 	'poems.language': 'Taal van het gedicht',
 	'poems.languageAuto': 'Automatisch herkennen',
 	'poems.languageAutoDetected': 'Automatisch ({language})',
+	'poems.openForGift': 'Gedicht bij dit cadeau',
+	'poems.writeForGift': 'Gedicht schrijven voor dit cadeau',
 	'poems.title': 'Gedichten',
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',

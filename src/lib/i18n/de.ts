@@ -253,6 +253,8 @@ export const de: Record<MessageKey, string> = {
 	'poems.language': 'Sprache des Gedichts',
 	'poems.languageAuto': 'Automatisch erkennen',
 	'poems.languageAutoDetected': 'Automatisch ({language})',
+	'poems.openForGift': 'Gedicht zu diesem Geschenk',
+	'poems.writeForGift': 'Gedicht für dieses Geschenk schreiben',
 	'poems.title': 'Gedichte',
 	'poems.new': 'Neues Gedicht',
 	'poems.edit': 'Gedicht',

@@ -9,6 +9,9 @@
 	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
 	import type { Gift, Group, Household, Member } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
+	import { goto } from '$app/navigation';
+	import { watchOurPoems } from '#lib/poems.js';
+	import type { Poem } from '#lib/model.js';
 
 	const gid = $derived(page.params.gid ?? '');
 	let group = $state<Group | null>(null);
@@ -54,6 +57,25 @@
 			(e) => (error = e)
 		);
 	});
+
+	// Poem icon per gift: open its poem, or start one for this gift.
+	let poems = $state<Poem[]>([]);
+	$effect(() => {
+		if (!me || !eventId) return;
+		return watchOurPoems(gid, eventId, me.householdId, (p) => (poems = p));
+	});
+	const poemFor = (giftId: string) => poems.find((p) => p.giftId === giftId);
+	function openPoem(g: Gift) {
+		const poem = poemFor(g.id);
+		if (poem) {
+			void goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: poem.id }));
+			return;
+		}
+		const newPoem = resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' });
+		// Resolved route plus a query string with the gift to start with.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(`${newPoem}?gift=${encodeURIComponent(g.id)}`);
+	}
 
 	const others = $derived(
 		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
@@ -194,6 +216,12 @@
 						{/if}
 					</div>
 					<div class="actions">
+						<IconButton
+							icon="feather"
+							variant={poemFor(g.id) ? 'secondary' : 'plain'}
+							label={poemFor(g.id) ? t('poems.openForGift') : t('poems.writeForGift')}
+							onclick={() => openPoem(g)}
+						/>
 						{#if g.manual}
 							<IconButton icon="pencil" label={t('wish.edit')} onclick={() => startEdit(g)} />
 						{/if}
