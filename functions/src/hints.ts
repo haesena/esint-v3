@@ -7,7 +7,8 @@
  *           inspiration to rewrite
  * Context: the whole poem so far, the stanza at the cursor, the gift and who it is for, and the
  * language of the poem (chosen by the writers or recognised by the app).
- * Limited per household per day (HINTS_PER_DAY). Uses Claude Haiku via the Anthropic API.
+ * Limited per household per day (HINTS_PER_DAY); looking up rhyme words is free and doesn't
+ * count, with only a generous safety cap (RHYMES_PER_DAY). Uses Claude Haiku via the Anthropic API.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -16,6 +17,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 
 export const HINTS_PER_DAY = 30;
+/** Rhyme words don't count as hints; this only guards against runaway use. */
+export const RHYMES_PER_DAY = 200;
 export const HINT_MODEL = 'claude-haiku-5-5';
 
 export type HintKind = 'rhymes' | 'nudge' | 'start';
@@ -185,8 +188,15 @@ export async function poemHint(
 	const used = await db.runTransaction(async (tx) => {
 		const [usage, mine] = await Promise.all([tx.get(usageRef), tx.get(userRef)]);
 		const n = Number(usage.data()?.count ?? 0);
-		if (n >= HINTS_PER_DAY) throw new HttpsError('resource-exhausted', 'hint-limit');
-		tx.set(usageRef, { count: n + 1, day: today(now) });
+		const rhymes = Number(usage.data()?.rhymes ?? 0);
+		if (hint.kind === 'rhymes') {
+			// Free: rhyme words don't use up the household's hints.
+			if (rhymes >= RHYMES_PER_DAY) throw new HttpsError('resource-exhausted', 'hint-limit');
+			tx.set(usageRef, { count: n, rhymes: rhymes + 1, day: today(now) });
+		} else {
+			if (n >= HINTS_PER_DAY) throw new HttpsError('resource-exhausted', 'hint-limit');
+			tx.set(usageRef, { count: n + 1, rhymes, day: today(now) });
+		}
 		const u: Record<string, unknown> = mine.data() ?? {};
 		tx.set(userRef, {
 			...u,
@@ -195,7 +205,7 @@ export async function poemHint(
 			firstAt: u.firstAt ?? now,
 			lastAt: now
 		});
-		return n + 1;
+		return hint.kind === 'rhymes' ? n : n + 1;
 	});
 
 	const { system, user } = buildPrompt(hint);

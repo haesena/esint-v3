@@ -331,7 +331,7 @@ export const fr: Record<MessageKey, string> = {
 	'hints.start': 'Vers d’exemple',
 	'hints.thinking': 'Sinterklaas réfléchit…',
 	'hints.none': 'Aucune idée trouvée, essaie un autre mot.',
-	'hints.left': 'Encore {count} indices aujourd’hui pour votre foyer.',
+	'hints.left': 'Encore {count} indices aujourd’hui pour votre foyer (les rimes sont gratuites).',
 	'hints.limit': 'Vos indices du jour sont épuisés. À demain !',
 	'hints.unavailable': 'L’aide aux rimes n’est pas encore configurée.',
 	'hints.failed': 'Ça n’a pas marché, réessaie.',

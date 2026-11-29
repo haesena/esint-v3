@@ -333,7 +333,7 @@ export const de: Record<MessageKey, string> = {
 	'hints.start': 'Beispielzeilen',
 	'hints.thinking': 'Sinterklaas denkt nach…',
 	'hints.none': 'Keine Ideen gefunden, versuch ein anderes Wort.',
-	'hints.left': 'Noch {count} Hinweise heute für euren Haushalt.',
+	'hints.left': 'Noch {count} Hinweise heute für euren Haushalt (Reimwörter sind gratis).',
 	'hints.limit': 'Eure Hinweise für heute sind aufgebraucht. Morgen geht es wieder!',
 	'hints.unavailable': 'Die Reimhilfe ist noch nicht eingerichtet.',
 	'hints.failed': 'Das hat nicht geklappt, versuch es noch einmal.',

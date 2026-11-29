@@ -320,7 +320,7 @@ export const en: Record<MessageKey, string> = {
 	'hints.start': 'Example lines',
 	'hints.thinking': 'Sint is thinking…',
 	'hints.none': 'No ideas found, try another word.',
-	'hints.left': '{count} hints left today for your household.',
+	'hints.left': '{count} hints left today for your household (rhyme words are free).',
 	'hints.limit': 'Your hints for today are used up. Try again tomorrow!',
 	'hints.unavailable': 'The rhyme helper is not set up yet.',
 	'hints.failed': 'That didn’t work, please try again.',
