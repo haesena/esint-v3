@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/Icon.svelte';
+	import IconButton from '#lib/IconButton.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -119,6 +120,25 @@
 {:else}
 	<div class="title-row">
 		<h1>{group.name}</h1>
+		{#if me}
+			{#if isActive}
+				<span
+					class="active-star"
+					role="img"
+					aria-label={t('groups.active')}
+					title={t('groups.active')}
+				>
+					<Icon name="star" />
+				</span>
+			{:else}
+				<IconButton
+					icon="star"
+					label={t('groups.makeActive')}
+					disabled={activating}
+					onclick={activate}
+				/>
+			{/if}
+		{/if}
 		{#if me?.role === 'admin'}
 			<a
 				class="icon-link"
@@ -131,22 +151,6 @@
 		{/if}
 	</div>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
-	{#if me}
-		<p class="active-row">
-			{#if isActive}
-				<span class="badge-active">{t('groups.active')}</span>
-			{:else}
-				<button
-					type="button"
-					class="secondary small-button"
-					disabled={activating}
-					onclick={activate}
-				>
-					{t('groups.makeActive')}
-				</button>
-			{/if}
-		</p>
-	{/if}
 	{#if eventDate}<p class="when">{t('event.on', { date: eventDate })}</p>{/if}
 
 	<h2>{t('group.wishlists')}</h2>
@@ -202,21 +206,6 @@
 	.leave {
 		margin-top: 2rem;
 	}
-	.active-row {
-		margin: 0.25rem 0;
-	}
-	.badge-active {
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: #fff;
-		background: var(--red);
-		border-radius: 999px;
-		padding: 0.15rem 0.6rem;
-	}
-	.small-button {
-		padding: 0.4rem 0.8rem;
-		font-size: 0.85rem;
-	}
 	.when {
 		margin: 0.25rem 0;
 		font-weight: 600;
@@ -253,5 +242,19 @@
 	}
 	.small {
 		font-size: 0.85rem;
+	}
+	.active-star {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--red);
+		color: #fff;
+		flex-shrink: 0;
+	}
+	h1 {
+		flex: 1;
 	}
 </style>

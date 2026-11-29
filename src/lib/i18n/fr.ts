@@ -232,10 +232,10 @@ export const fr: Record<MessageKey, string> = {
 	'nav.gifts': 'Cadeaux',
 	'nav.poems': 'Poèmes',
 	'nav.main': 'Navigation',
-	'groups.active': 'Actif',
+	'groups.active': 'Groupe actif',
 	'groups.makeActive': 'Rendre actif',
 	'groups.explain':
-		'Le groupe actif apparaît sur la page d’accueil et sous Listes, Cadeaux et Poèmes.',
+		'Le groupe actif (★) apparaît sur la page d’accueil et sous Listes, Cadeaux et Poèmes. Touche l’étoile pour rendre un autre groupe actif.',
 	'groups.switch': 'Autre groupe',
 	'nav.profile': 'Mon profil',
 	'nav.start': 'Accueil',

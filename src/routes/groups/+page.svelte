@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
 	import Icon from '#lib/Icon.svelte';
+	import IconButton from '#lib/IconButton.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { activeGroup, makeActive } from '#lib/activeGroup.svelte.js';
 	import { session } from '#lib/session.svelte.js';
@@ -66,16 +67,21 @@
 					<strong><GroupName gid={m.groupId} /></strong>
 				</a>
 				{#if isActive}
-					<span class="badge">{t('groups.active')}</span>
+					<span
+						class="active-star"
+						role="img"
+						aria-label={t('groups.active')}
+						title={t('groups.active')}
+					>
+						<Icon name="star" />
+					</span>
 				{:else}
-					<button
-						type="button"
-						class="secondary small-button"
+					<IconButton
+						icon="star"
+						label={t('groups.makeActive')}
 						disabled={busy !== null}
 						onclick={() => activate(m.groupId)}
-					>
-						{t('groups.makeActive')}
-					</button>
+					/>
 				{/if}
 			</li>
 		{/each}
@@ -122,19 +128,18 @@
 		color: var(--text);
 		text-decoration: none;
 	}
-	.badge {
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: #fff;
-		background: var(--red);
-		border-radius: 999px;
-		padding: 0.15rem 0.6rem;
-	}
-	.small-button {
-		padding: 0.4rem 0.8rem;
-		font-size: 0.85rem;
-	}
 	.small {
 		font-size: 0.85rem;
+	}
+	.active-star {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--red);
+		color: #fff;
+		flex-shrink: 0;
 	}
 </style>

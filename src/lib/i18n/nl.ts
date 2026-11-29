@@ -229,10 +229,10 @@ export const nl = {
 	'nav.gifts': 'Cadeaus',
 	'nav.poems': 'Gedichten',
 	'nav.main': 'Navigatie',
-	'groups.active': 'Actief',
+	'groups.active': 'Actieve groep',
 	'groups.makeActive': 'Maak actief',
 	'groups.explain':
-		'De actieve groep zie je op de startpagina en onder Lijstjes, Cadeaus en Gedichten.',
+		'De actieve groep (★) zie je op de startpagina en onder Lijstjes, Cadeaus en Gedichten. Tik op de ster om een andere groep actief te maken.',
 	'groups.switch': 'Andere groep',
 	'nav.profile': 'Mijn profiel',
 	'nav.start': 'Start',

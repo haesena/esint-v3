@@ -224,9 +224,10 @@ export const en: Record<MessageKey, string> = {
 	'nav.gifts': 'Gifts',
 	'nav.poems': 'Poems',
 	'nav.main': 'Navigation',
-	'groups.active': 'Active',
+	'groups.active': 'Active group',
 	'groups.makeActive': 'Make active',
-	'groups.explain': 'The active group is shown on the start page and under Lists, Gifts and Poems.',
+	'groups.explain':
+		'The active group (★) is shown on the start page and under Lists, Gifts and Poems. Tap the star to make another group active.',
 	'groups.switch': 'Other group',
 	'nav.profile': 'My profile',
 	'nav.start': 'Home',
