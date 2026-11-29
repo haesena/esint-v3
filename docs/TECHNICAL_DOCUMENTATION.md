@@ -647,6 +647,11 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - Usage per account in `aiUsage/{uid}` (`count`, per kind, `inputTokens`, `outputTokens`, `firstAt`, `lastAt`), written by the function, readable by the superadmin only; shown under _Beheer → AI-gebruik_ with an estimated cost (Haiku 5.5 prices). No poem content is stored.
 - API key: GitHub secret `ANTHROPIC_API_KEY` → _Admin tasks → set-anthropic-key_ stores it in Secret Manager (`ANTHROPIC_API_KEY`, bound to the function via `defineSecret`). The deploy service account needs _Secret Manager Admin_; the Secret Manager API must be enabled.
 
+### Navigation (implemented)
+
+- Bottom bar: Start · Groepen · Lijstjes · Cadeaus · Gedichten; the last three open the **active group** (`users/{uid}.activeGroupId`, changed only with the star "Maak actief"; default: the first group). Lijstjes, Cadeaus and Gedichten share one header (`PageHeader`: group name, title, actions).
+- Gedichten shows only your own poems (household and secret). Once an admin shares the poems, a link _Alle gedichten_ appears there and on the start page: `/groups/{gid}/poems/all`, all shared poems grouped by recipient ("wie precies", else the household), read in the read-aloud mode.
+
 ### Secret gifts within a household (implemented)
 
 - A gift from one partner to the other (or to a child) must stay hidden from the rest of the household, while normal gifts are shared by the household. So secret gifts live apart: `events/{eid}/secretGifts/{id} { ownerUid, householdId, name, forWhom, createdBy, createdAt }` and their poems in `events/{eid}/secretPoems/{id}` (poem fields + `ownerUid`). Rules: only the owner's account can read or write them; a secret poem's gift must be one of the owner's secret gifts.

@@ -1,22 +1,22 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ForWhom from '#lib/ForWhom.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
-	import PoemReader from '#lib/PoemReader.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
-	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
-	import type { Gift, Group, Household, Member, Poem, PublishedPoem } from '#lib/model.js';
 	import {
-		publishPoems,
-		watchOurPoems,
-		watchPublishedPoems,
-		watchSecretPoems
-	} from '#lib/poems.js';
+		watchEvent,
+		watchGroup,
+		watchHouseholds,
+		watchMembers,
+		watchOurGifts
+	} from '#lib/groups.js';
+	import type { Gift, Group, Household, Member, Poem, SintEvent } from '#lib/model.js';
+	import { watchOurPoems, watchSecretPoems } from '#lib/poems.js';
 	import { watchSecretGifts } from '#lib/gifts.js';
 	import { session } from '#lib/session.svelte.js';
 
@@ -25,8 +25,6 @@
 	let members = $state<Member[]>([]);
 	let households = $state<Household[]>([]);
 	let ours = $state<Poem[] | null>(null);
-	let published = $state<PublishedPoem[]>([]);
-	let open = $state<boolean | null>(null);
 	let error = $state('');
 
 	$effect(() => watchGroup(gid, (g) => (group = g)));
@@ -72,18 +70,11 @@
 	const secretGiftName = (id: string | null) =>
 		id ? secretGifts.find((g) => g.id === id)?.name : undefined;
 
-	// From pakjesavond on: publish the finished poems, then show them.
-	onMount(() => {
-		publishPoems(gid)
-			.then((r) => (open = r.open))
-			.catch((e: unknown) => {
-				console.error('Could not publish poems', e);
-				open = false;
-			});
-	});
+	// Link to all poems once an admin shared them (after the evening).
+	let sintEvent = $state<SintEvent | null>(null);
 	$effect(() => {
-		if (!open || !eventId) return;
-		return watchPublishedPoems(gid, eventId, (p) => (published = p));
+		if (!eventId) return;
+		return watchEvent(gid, eventId, (e) => (sintEvent = e));
 	});
 
 	let gifts = $state<Gift[]>([]);
@@ -97,35 +88,29 @@
 	const memberName = (mid: string) => members.find((m) => m.id === mid)?.displayName ?? '';
 	const when = (d: Date | null) =>
 		d ? formatDate(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-
-	let reading = $state<PublishedPoem | null>(null);
 </script>
 
 <svelte:head><title>{t('poems.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]', { gid })}
-		aria-label={t('group.title')}
-		title={t('group.title')}
-	>
-		<Icon name="arrow-left" />
+<PageHeader {gid} title={t('poems.title')} subtitle={t('poems.privateHint')}>
+	{#snippet actions()}
+		{#if me && eventId}
+			<IconButton
+				icon="plus"
+				variant="primary"
+				label={t('poems.new')}
+				onclick={() => goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' }))}
+			/>
+		{/if}
+	{/snippet}
+</PageHeader>
+{#if sintEvent?.poemsShared}
+	<a class="card all-link" href={resolve('/groups/[gid]/poems/all', { gid })}>
+		<Icon name="book" />
+		<span class="grow"><strong>{t('poems.all')}</strong></span>
+		<Icon name="chevron-right" />
 	</a>
-</p>
-
-<div class="title-row">
-	<h1>{t('poems.title')}</h1>
-	{#if me && eventId}
-		<IconButton
-			icon="plus"
-			variant="primary"
-			label={t('poems.new')}
-			onclick={() => goto(resolve('/groups/[gid]/poems/[pid]', { gid, pid: 'new' }))}
-		/>
-	{/if}
-</div>
-<p class="info">{t('poems.privateHint')}</p>
+{/if}
 {#if error}<p class="error">{error}</p>{/if}
 
 <h2>{t('poems.ours')}</h2>
@@ -139,7 +124,7 @@
 			<li>
 				<a class="card poem" href={resolve('/groups/[gid]/poems/[pid]', { gid, pid: p.id })}>
 					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
+						{#if p.title}<strong>{p.title}</strong>{/if}
 						<span class="meta">
 							{#if giftName(p.giftId)}
 								<span class="gift"><Icon name="gift" size={14} /> {giftName(p.giftId)}</span>
@@ -175,7 +160,7 @@
 					href={`${resolve('/groups/[gid]/poems/[pid]', { gid, pid: p.id })}?secret=1`}
 				>
 					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
+						{#if p.title}<strong>{p.title}</strong>{/if}
 						<span class="meta">
 							{#if secretGiftName(p.giftId)}
 								<span class="gift"><Icon name="gift" size={14} /> {secretGiftName(p.giftId)}</span>
@@ -193,64 +178,21 @@
 	</ul>
 {/if}
 
-<h2>{t('poems.fromSint')}</h2>
-{#if open === false}
-	<p class="info">{t('poems.fromSintLater')}</p>
-{:else if open && published.length === 0}
-	<p class="info">{t('poems.noneFromSint')}</p>
-{:else if open}
-	<ul class="list">
-		{#each published as p (p.id)}
-			<li>
-				<button type="button" class="card poem" onclick={() => (reading = p)}>
-					<span class="grow">
-						<strong>{p.title || t('poems.untitled')}</strong>
-						<span class="meta">
-							{#if p.giftName}
-								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
-							{/if}
-							{t('gifts.for', { name: householdName(p.recipientHouseholdId) })}
-							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
-						</span>
-						<span class="info small">
-							{p.authorName ??
-								(p.authorHouseholdId ? householdName(p.authorHouseholdId) : t('poems.sint'))}
-						</span>
-					</span>
-					<Icon name="book" />
-				</button>
-			</li>
-		{/each}
-	</ul>
-{/if}
-
-{#if reading}
-	<PoemReader
-		title={reading.title}
-		text={reading.text}
-		heading={t('gifts.for', {
-			name: reading.forWhom ?? householdName(reading.recipientHouseholdId)
-		})}
-		signature={reading.authorName ??
-			(reading.authorHouseholdId ? householdName(reading.authorHouseholdId) : t('poems.sint'))}
-		onclose={() => (reading = null)}
-	/>
-{/if}
-
 <style>
-	h1 {
+	.all-link {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
 		color: var(--red);
-		margin: 0.25rem 0;
+		text-decoration: none;
+	}
+	.all-link .grow {
+		flex: 1;
 	}
 	h2 {
 		font-size: 1.1rem;
 		margin: 1.5rem 0 0.5rem;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
 	}
 	.list {
 		list-style: none;
@@ -271,9 +213,6 @@
 		color: var(--text);
 		font: inherit;
 		cursor: pointer;
-	}
-	button.poem {
-		border: 1px solid var(--border);
 	}
 	.grow {
 		flex: 1;

@@ -5,37 +5,18 @@
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
 	import { countdown, isTheEvening } from '#lib/countdown.js';
-	import {
-		countOurGifts,
-		countWishes,
-		watchEvent,
-		watchGroup,
-		watchMyMemberships
-	} from '#lib/groups.js';
+	import { countOurGifts, countWishes, watchEvent, watchGroup } from '#lib/groups.js';
+	import { activeGroup as active$ } from '#lib/activeGroup.svelte.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
-	import type { Group, Member, SintEvent } from '#lib/model.js';
+	import type { Group, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
 	let now = $state(new Date());
 
-	let memberships = $state<Member[] | null>(null);
-	let error = $state('');
-
-	$effect(() => {
-		const uid = session.user?.uid;
-		if (!uid) return;
-		return watchMyMemberships(
-			uid,
-			(m) => (memberships = m),
-			(e) => (error = e)
-		);
-	});
-
-	// Active group: the one opened last (stored in the profile), else the first one.
-	const active = $derived(
-		memberships?.find((m) => m.groupId === session.profile?.activeGroupId) ?? memberships?.[0]
-	);
-	const others = $derived(memberships?.filter((m) => m.groupId !== active?.groupId) ?? []);
+	// The active group (chosen under Groepen, else the first one): its dashboard.
+	const memberships = $derived(active$.memberships);
+	const error = $derived(active$.error);
+	const active = $derived(active$.member);
 
 	let activeGroup = $state<Group | null>(null);
 	let wishCount = $state<number | null>(null);
@@ -99,9 +80,12 @@
 
 <h1>{t('home.greeting', { name: session.name })}</h1>
 
-{#if active && sintEvent}
+{#if active}
+	<!-- Always the same place and height, also while loading, so nothing jumps. -->
 	<div class="card countdown">
-		{#if !target || !left}
+		{#if !sintEvent}
+			<p class="info">…</p>
+		{:else if !target || !left}
 			<p>{t('event.noDate')}</p>
 			{#if active.role === 'admin'}
 				<p>
@@ -128,14 +112,19 @@
 
 {#if error}
 	<p class="error">{error}</p>
-{:else if memberships === null}
+{:else if memberships === null || !active$.ready}
 	<p class="info">{t('common.loading')}</p>
 {:else if active}
-	<h2>
-		<a class="group-link" href={resolve('/groups/[gid]', { gid: active.groupId })}>
-			<GroupName gid={active.groupId} />
-		</a>
-	</h2>
+	<div class="group-row">
+		<h2>
+			<a class="group-link" href={resolve('/groups/[gid]', { gid: active.groupId })}>
+				<GroupName gid={active.groupId} />
+			</a>
+		</h2>
+		{#if (memberships?.length ?? 0) > 1}
+			<a class="small" href={resolve('/groups')}>{t('groups.switch')}</a>
+		{/if}
+	</div>
 	<div class="tiles">
 		<a
 			class="card tile"
@@ -169,6 +158,12 @@
 			<Icon name="feather" size={28} />
 			<strong>{t('poems.title')}</strong>
 		</a>
+		{#if sintEvent?.poemsShared}
+			<a class="card tile wide" href={resolve('/groups/[gid]/poems/all', { gid: active.groupId })}>
+				<Icon name="book" size={28} />
+				<strong>{t('poems.all')}</strong>
+			</a>
+		{/if}
 	</div>
 	<p>
 		<a class="with-icon" href={resolve('/groups/[gid]', { gid: active.groupId })}>
@@ -178,42 +173,11 @@
 	</p>
 {/if}
 
-<div class="title-row">
-	<h2>{active ? t('home.otherGroups') : t('home.myGroups')}</h2>
-	<span class="tools">
-		{#if session.isSuper}
-			<a
-				class="icon-link"
-				href={resolve('/admin')}
-				aria-label={t('home.admin')}
-				title={t('home.admin')}
-			>
-				<Icon name="shield" />
-			</a>
-		{/if}
-		<a
-			class="icon-link"
-			href={resolve('/groups/new')}
-			aria-label={t('home.newGroup')}
-			title={t('home.newGroup')}
-		>
-			<Icon name="plus" />
-		</a>
-	</span>
-</div>
 {#if memberships?.length === 0}
 	<p class="card info">{t('home.noGroups')}</p>
-{:else if others.length > 0}
-	<ul class="list">
-		{#each others as m (m.groupId)}
-			<li>
-				<a class="card row" href={resolve('/groups/[gid]', { gid: m.groupId })}>
-					<span><GroupName gid={m.groupId} /></span>
-					<Icon name="chevron-right" />
-				</a>
-			</li>
-		{/each}
-	</ul>
+	<p>
+		<a class="button" href={resolve('/groups/new')}>{t('home.newGroup')}</a>
+	</p>
 {/if}
 
 <style>
@@ -223,12 +187,6 @@
 	h2 {
 		font-size: 1.1rem;
 		margin: 0;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin: 1.5rem 0 0.5rem;
 	}
 	h2 .group-link {
 		color: var(--text);
@@ -265,15 +223,13 @@
 	.small {
 		font-size: 0.85rem;
 	}
-	.tools {
-		display: flex;
-		gap: 0.25rem;
-	}
-	.tools .icon-link {
-		margin: 0;
-	}
 	.countdown {
 		text-align: center;
+		min-height: 8.5rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		box-sizing: border-box;
 	}
 	.countdown p {
 		margin: 0.25rem 0;
@@ -295,20 +251,14 @@
 		font-size: 2rem;
 		color: var(--red);
 	}
-	.list {
-		list-style: none;
-		padding: 0;
-		margin: 0;
+	.group-row {
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-	.row {
-		display: flex;
+		align-items: baseline;
 		justify-content: space-between;
-		align-items: center;
-		text-decoration: none;
-		color: var(--text);
-		font-weight: 600;
+		gap: 0.75rem;
+		margin: 1.5rem 0 0.75rem;
+	}
+	.group-row h2 {
+		margin: 0;
 	}
 </style>

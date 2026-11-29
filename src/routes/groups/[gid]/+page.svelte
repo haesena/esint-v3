@@ -1,5 +1,7 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import Icon from '#lib/Icon.svelte';
+	import IconButton from '#lib/IconButton.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -7,7 +9,7 @@
 	import { watchEvent, watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
 	import type { Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
-	import { setActiveGroup } from '#lib/profile.js';
+	import { activeGroup, makeActive } from '#lib/activeGroup.svelte.js';
 	import { householdErrorMessage, leaveGroup } from '#lib/households.js';
 	import { goto } from '$app/navigation';
 
@@ -83,12 +85,19 @@
 			: null
 	);
 
-	// Opening a group makes it the active one on the start page.
-	$effect(() => {
-		const uid = session.user?.uid;
-		if (!uid || !me || !session.profile || session.profile.activeGroupId === gid) return;
-		setActiveGroup(uid, gid).catch((e: unknown) => console.error('Could not set active group', e));
-	});
+	// Active group (start page and bottom navigation): chosen explicitly.
+	const isActive = $derived(activeGroup.groupId === gid);
+	let activating = $state(false);
+	async function activate() {
+		activating = true;
+		try {
+			await makeActive(gid);
+		} catch (e) {
+			console.error(e);
+		} finally {
+			activating = false;
+		}
+	}
 	const membersOf = (h: Household) =>
 		h.memberIds.map((id) => members.find((m) => m.id === id)).filter((m) => m !== undefined);
 	// Own household first, then alphabetical.
@@ -103,12 +112,6 @@
 
 <svelte:head><title>{group?.name ?? t('group.title')} · eSint</title></svelte:head>
 
-<p>
-	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 {#if error}
 	<p class="error">{error}</p>
 {:else if group === undefined}
@@ -116,23 +119,42 @@
 {:else if group === null}
 	<p class="card">{t('group.notFound')}</p>
 {:else}
-	<div class="title-row">
-		<h1>{group.name}</h1>
-		{#if me?.role === 'admin'}
-			<a
-				class="icon-link"
-				href={resolve('/groups/[gid]/manage', { gid })}
-				aria-label={t('group.manageLink')}
-				title={t('group.manageLink')}
-			>
-				<Icon name="settings" />
-			</a>
-		{/if}
-	</div>
+	<PageHeader {gid} title={t('group.wishlists')}>
+		{#snippet actions()}
+			{#if me}
+				{#if isActive}
+					<span
+						class="active-star"
+						role="img"
+						aria-label={t('groups.active')}
+						title={t('groups.active')}
+					>
+						<Icon name="star" />
+					</span>
+				{:else}
+					<IconButton
+						icon="star"
+						label={t('groups.makeActive')}
+						disabled={activating}
+						onclick={activate}
+					/>
+				{/if}
+			{/if}
+			{#if me?.role === 'admin'}
+				<a
+					class="icon-link"
+					href={resolve('/groups/[gid]/manage', { gid })}
+					aria-label={t('group.manageLink')}
+					title={t('group.manageLink')}
+				>
+					<Icon name="settings" />
+				</a>
+			{/if}
+		{/snippet}
+	</PageHeader>
 	{#if group.description}<p class="info">{group.description}</p>{/if}
 	{#if eventDate}<p class="when">{t('event.on', { date: eventDate })}</p>{/if}
 
-	<h2>{t('group.wishlists')}</h2>
 	<ul class="list">
 		{#each sorted as h (h.id)}
 			<li>
@@ -151,17 +173,6 @@
 	</ul>
 
 	{#if me}
-		<p class="buttons-row">
-			<a class="button secondary with-icon" href={resolve('/groups/[gid]/gifts', { gid })}>
-				<Icon name="gift" />
-				{t('group.archiveGifts')}
-			</a>
-			<a class="button secondary with-icon" href={resolve('/groups/[gid]/poems', { gid })}>
-				<Icon name="feather" />
-				{t('poems.title')}
-			</a>
-		</p>
-
 		<p class="leave">
 			<button type="button" class="secondary with-icon" disabled={leaving} onclick={leave}>
 				<Icon name="door-exit" />
@@ -173,31 +184,12 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
-	.buttons-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
 	.leave {
 		margin-top: 2rem;
 	}
 	.when {
 		margin: 0.25rem 0;
 		font-weight: 600;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	h2 {
-		font-size: 1.1rem;
-		margin-top: 1.5rem;
 	}
 	.list {
 		list-style: none;
@@ -221,5 +213,16 @@
 	}
 	.small {
 		font-size: 0.85rem;
+	}
+	.active-star {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--red);
+		color: #fff;
+		flex-shrink: 0;
 	}
 </style>
