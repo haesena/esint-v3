@@ -88,6 +88,8 @@ export interface Poem {
 	forWhom: string | null;
 	title: string;
 	text: string;
+	/** Language of the poem, chosen by the writers; null = recognised from the text. */
+	language: 'nl' | 'en' | 'de' | 'fr' | null;
 	status: 'draft' | 'ready';
 	/** Show the writers' names once published (otherwise signed "Sint"). */
 	revealAuthor: boolean;

@@ -345,7 +345,7 @@ service cloud.firestore {
           }
 
           function validPoem(p) {
-            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
+            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
               && p.recipientHouseholdId is string && p.recipientHouseholdId != myHousehold(gid)
               && exists(/databases/$(database)/documents/groups/$(gid)/households/$(p.recipientHouseholdId))
               && p.title is string && p.title.size() <= 100
@@ -354,6 +354,7 @@ service cloud.firestore {
               && p.revealAuthor is bool
               && validForWhom(p)
               && validPoemGift(p)
+              && (!('language' in p) || p.language == null || p.language in ['nl', 'en', 'de', 'fr'])
               && p.updatedBy == groupData(gid).accounts[request.auth.uid]
               && p.updatedAt == request.time;
           }

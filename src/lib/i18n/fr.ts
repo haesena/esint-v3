@@ -248,6 +248,9 @@ export const fr: Record<MessageKey, string> = {
 	'poems.noGifts':
 		'Vous n’avez pas encore de cadeaux. Prenez d’abord un souhait ou ajoutez vous-mêmes un cadeau dans',
 	'poems.noGiftYet': 'Pas encore de cadeau choisi',
+	'poems.language': 'Langue du poème',
+	'poems.languageAuto': 'Reconnaître automatiquement',
+	'poems.languageAutoDetected': 'Automatique ({language})',
 	'poems.title': 'Poèmes',
 	'poems.new': 'Nouveau poème',
 	'poems.edit': 'Poème',
