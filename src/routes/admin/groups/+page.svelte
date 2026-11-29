@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/Icon.svelte';
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import AdminGuard from '#lib/AdminGuard.svelte';
@@ -25,17 +25,12 @@
 
 <svelte:head><title>{t('admin.groups')} · {t('home.admin')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/admin')}
-		aria-label={t('home.admin')}
-		title={t('home.admin')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<h1>{t('admin.allGroups')}</h1>
+<PageHeader
+	eyebrow={t('home.admin')}
+	title={t('admin.allGroups')}
+	back={resolve('/admin')}
+	backLabel={t('home.admin')}
+/>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
@@ -66,9 +61,6 @@
 </AdminGuard>
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	.list {
 		list-style: none;
 		padding: 0;

@@ -165,12 +165,6 @@
 			</a>
 		{/if}
 	</div>
-	<p>
-		<a class="with-icon" href={resolve('/groups/[gid]', { gid: active.groupId })}>
-			<Icon name="users" />
-			{t('home.allWishlists')}
-		</a>
-	</p>
 {/if}
 
 {#if memberships?.length === 0}

@@ -623,7 +623,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 ### Lists and leaving a group (implemented)
 
 - Members of a household rename their list (pencil next to the title; rules: only `listName`, 1–100 characters). New lists get "Verlanglijst van {name}" in the creator's language.
-- **Leave group** (button on the group page, callable `leaveGroup`): on a shared list you just step off it. Alone on your list: list, wishes and history are deleted, the gifts your household bought are removed (their wishes become free again), gifts others bought for you stay with them as "wish deleted". The last admin leaving makes another member admin; the last member leaving deletes the group and its invite links.
+- **Leave group** (door icon per group on the Groepen page, with a confirmation; callable `leaveGroup`): on a shared list you just step off it. Alone on your list: list, wishes and history are deleted, the gifts your household bought are removed (their wishes become free again), gifts others bought for you stay with them as "wish deleted". The last admin leaving makes another member admin; the last member leaving deletes the group and its invite links.
 
 ### "For whom" on wishes and gifts (implemented)
 
@@ -649,7 +649,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 
 ### Navigation (implemented)
 
-- Bottom bar: Start · Groepen · Lijstjes · Cadeaus · Gedichten; the last three open the **active group** (`users/{uid}.activeGroupId`, changed only with the star "Maak actief"; default: the first group). Lijstjes, Cadeaus and Gedichten share one header (`PageHeader`: group name, title, actions).
+- Bottom bar: Start · Groepen · Lijstjes · Cadeaus · Gedichten; the last three open the **active group** (`users/{uid}.activeGroupId`, changed only with the star "Maak actief"; default: the first group). Every page uses one header (`PageHeader`): a small line above the title (the group name, or "eSint" / "Beheer" on pages without a group), the title, icon actions on the right, and on deeper pages (a wish list, a poem, Alle gedichten, Groep beheren, Nieuwe groep, the admin pages) a back arrow on the left. Groep beheren is split into blocks with icons: pakjesavond date, poem sharing, invites and personal links, active links, group name.
 - Gedichten shows only your own poems (household and secret). Once an admin shares the poems, a link _Alle gedichten_ appears there and on the start page: `/groups/{gid}/poems/all`, all shared poems grouped by recipient ("wie precies", else the household), read in the read-aloud mode.
 
 ### Secret gifts within a household (implemented)

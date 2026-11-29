@@ -6,6 +6,10 @@
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { activeGroup, makeActive } from '#lib/activeGroup.svelte.js';
 	import { session } from '#lib/session.svelte.js';
+	import PageHeader from '#lib/PageHeader.svelte';
+	import { leaveInfo } from '#lib/groups.js';
+	import { householdErrorMessage, leaveGroup } from '#lib/households.js';
+	import type { Member } from '#lib/model.js';
 
 	let busy = $state<string | null>(null);
 	let error = $state('');
@@ -22,13 +26,30 @@
 			busy = null;
 		}
 	}
+
+	async function leave(m: Member) {
+		error = '';
+		busy = m.groupId;
+		try {
+			const info = await leaveInfo(m.groupId, m.householdId);
+			const question = t(info.shared ? 'group.confirmLeaveShared' : 'group.confirmLeave', {
+				group: info.name
+			});
+			if (!confirm(question)) return;
+			await leaveGroup(m.groupId);
+		} catch (e) {
+			console.error(e);
+			error = householdErrorMessage(e);
+		} finally {
+			busy = null;
+		}
+	}
 </script>
 
 <svelte:head><title>{t('nav.groups')} · eSint</title></svelte:head>
 
-<div class="title-row">
-	<h1>{t('home.myGroups')}</h1>
-	<span class="tools">
+<PageHeader eyebrow="eSint" title={t('home.myGroups')}>
+	{#snippet actions()}
 		{#if session.isSuper}
 			<a
 				class="icon-link"
@@ -47,8 +68,8 @@
 		>
 			<Icon name="plus" />
 		</a>
-	</span>
-</div>
+	{/snippet}
+</PageHeader>
 
 {#if activeGroup.error}<p class="error">{activeGroup.error}</p>{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -83,29 +104,19 @@
 						onclick={() => activate(m.groupId)}
 					/>
 				{/if}
+				<IconButton
+					icon="door-exit"
+					label={t('group.leave')}
+					disabled={busy !== null}
+					aria-busy={busy === m.groupId}
+					onclick={() => leave(m)}
+				/>
 			</li>
 		{/each}
 	</ul>
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	.tools {
-		display: flex;
-		gap: 0.25rem;
-	}
-	.tools .icon-link {
-		margin: 0;
-	}
 	.list {
 		list-style: none;
 		padding: 0;

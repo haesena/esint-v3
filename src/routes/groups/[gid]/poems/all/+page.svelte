@@ -48,17 +48,12 @@
 
 <svelte:head><title>{t('poems.all')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]/poems', { gid })}
-		aria-label={t('poems.title')}
-		title={t('poems.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<PageHeader {gid} title={t('poems.all')} />
+<PageHeader
+	{gid}
+	title={t('poems.all')}
+	back={resolve('/groups/[gid]/poems', { gid })}
+	backLabel={t('poems.title')}
+/>
 
 {#if open === null}
 	<p class="info">{t('common.loading')}</p>

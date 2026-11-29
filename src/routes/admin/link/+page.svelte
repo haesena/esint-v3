@@ -1,6 +1,6 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import IconButton from '#lib/IconButton.svelte';
-	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/Avatar.svelte';
@@ -71,17 +71,12 @@
 
 <svelte:head><title>{t('admin.linkMembers')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/admin')}
-		aria-label={t('home.admin')}
-		title={t('home.admin')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<h1>{t('admin.linkMembers')}</h1>
+<PageHeader
+	eyebrow={t('home.admin')}
+	title={t('admin.linkMembers')}
+	back={resolve('/admin')}
+	backLabel={t('home.admin')}
+/>
 
 {#if !session.isSuper}
 	<p class="card">
@@ -161,9 +156,6 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	h2 {
 		font-size: 1.1rem;
 		margin-top: 1.5rem;

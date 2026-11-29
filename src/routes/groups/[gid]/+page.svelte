@@ -10,8 +10,6 @@
 	import type { Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 	import { activeGroup, makeActive } from '#lib/activeGroup.svelte.js';
-	import { householdErrorMessage, leaveGroup } from '#lib/households.js';
-	import { goto } from '$app/navigation';
 
 	const gid = $derived(page.params.gid ?? '');
 	let group = $state<Group | null | undefined>(undefined);
@@ -42,28 +40,6 @@
 	);
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
-
-	// --- leave the group ---
-	let leaving = $state(false);
-	let leaveError = $state('');
-	async function leave() {
-		if (!group || !me) return;
-		const shared = (households.find((h) => h.id === me.householdId)?.memberIds.length ?? 1) > 1;
-		const question = t(shared ? 'group.confirmLeaveShared' : 'group.confirmLeave', {
-			group: group.name
-		});
-		if (!confirm(question)) return;
-		leaving = true;
-		leaveError = '';
-		try {
-			await leaveGroup(gid);
-			await goto(resolve('/'));
-		} catch (e) {
-			console.error(e);
-			leaveError = householdErrorMessage(e);
-			leaving = false;
-		}
-	}
 
 	let sintEvent = $state<SintEvent | null>(null);
 	$effect(() => {
@@ -171,22 +147,9 @@
 			</li>
 		{/each}
 	</ul>
-
-	{#if me}
-		<p class="leave">
-			<button type="button" class="secondary with-icon" disabled={leaving} onclick={leave}>
-				<Icon name="door-exit" />
-				{t('group.leave')}
-			</button>
-		</p>
-		{#if leaveError}<p class="error" role="alert">{leaveError}</p>{/if}
-	{/if}
 {/if}
 
 <style>
-	.leave {
-		margin-top: 2rem;
-	}
 	.when {
 		margin: 0.25rem 0;
 		font-weight: 600;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -331,23 +332,16 @@
 
 <svelte:head><title>{fields.title || t('poems.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]/poems', { gid })}
-		aria-label={t('poems.title')}
-		title={t('poems.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 {#if notFound}
 	<p class="card">{t('poems.notFound')}</p>
 {:else}
-	<div class="title-row">
-		<h1>{pid === 'new' ? t('poems.new') : t('poems.edit')}</h1>
-		<span class="tools">
+	<PageHeader
+		{gid}
+		title={pid === 'new' ? t('poems.new') : t('poems.edit')}
+		back={resolve('/groups/[gid]/poems', { gid })}
+		backLabel={t('poems.title')}
+	>
+		{#snippet actions()}
 			<IconButton
 				icon="bulb"
 				label={t('hints.open')}
@@ -361,8 +355,8 @@
 				onclick={() => (reading = true)}
 			/>
 			<IconButton icon="trash" label={t('poems.delete')} onclick={remove} />
-		</span>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if secret}
 		<p class="secret-note"><Icon name="eye-off" size={16} /> {t('poems.secretNote')}</p>
@@ -588,21 +582,6 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		margin-bottom: 0.75rem;
-	}
-	.tools {
-		display: flex;
-		gap: 0.25rem;
-	}
 	textarea {
 		font: inherit;
 		font-family: Georgia, 'Times New Roman', serif;

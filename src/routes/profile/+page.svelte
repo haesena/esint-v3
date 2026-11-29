@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import { LOCALES, LOCALE_NAMES, i18n, isLocale, setLocale, t } from '#lib/i18n/index.svelte.js';
 	import Avatar from '#lib/Avatar.svelte';
@@ -104,7 +105,7 @@
 
 <svelte:head><title>{t('nav.profile')} · eSint</title></svelte:head>
 
-<h1>{t('nav.profile')}</h1>
+<PageHeader eyebrow="eSint" title={t('nav.profile')} />
 
 {#if session.user}
 	<div class="card stack">
@@ -184,9 +185,6 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	fieldset {
 		border: none;
 		padding: 0;

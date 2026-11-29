@@ -4,6 +4,7 @@ import {
 	collectionGroup,
 	doc,
 	getCountFromServer,
+	getDoc,
 	onSnapshot,
 	Timestamp,
 	updateDoc,
@@ -198,6 +199,16 @@ export function setCelebration(gid: string, eventId: string, at: Date | null) {
 /** Admins: share the finished poems with the whole group, or take them back. */
 export function setPoemsShared(gid: string, eventId: string, shared: boolean) {
 	return updateDoc(doc(db, 'groups', gid, 'events', eventId), { poemsShared: shared });
+}
+
+/** Name of the group and whether my list is shared with others (asked before leaving). */
+export async function leaveInfo(gid: string, hid: string) {
+	const [g, h] = await Promise.all([
+		getDoc(doc(db, 'groups', gid)),
+		getDoc(doc(db, 'groups', gid, 'households', hid))
+	]);
+	const memberIds = (h.data()?.memberIds as string[] | undefined) ?? [];
+	return { name: String(g.data()?.name ?? ''), shared: memberIds.length > 1 };
 }
 
 /** Number of wishes on a list (count query: one read per 1000 wishes). */
