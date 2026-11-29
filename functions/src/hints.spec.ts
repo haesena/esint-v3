@@ -13,11 +13,11 @@ describe('hint input', () => {
 });
 
 describe('prompts', () => {
-	it('never ask for whole lines and include the context', () => {
+	it('never ask for the whole poem and include the context', () => {
 		const p = buildPrompt(
 			cleanHintInput({ kind: 'nudge', stanza: 'Sint zat te denken', forWhom: 'Lucas', lang: 'nl' })
 		);
-		expect(p.system).toContain('Never write complete poem lines');
+		expect(p.system).toContain('Never write the poem for them');
 		expect(p.user).toContain('Lucas');
 		expect(p.user).toContain('Sint zat te denken');
 		expect(buildPrompt(cleanHintInput({ kind: 'rhymes', word: 'boek' })).user).toContain('"boek"');
@@ -33,11 +33,15 @@ describe('postProcess', () => {
 		]);
 	});
 
-	it('cuts line beginnings to four words', () => {
-		expect(postProcess('start', ['En toen kwam de Sint binnen', 'Met zijn staf…'])).toEqual([
-			'En toen kwam de …',
-			'Met zijn staf …'
-		]);
+	it('gives full example lines, one line each, at most three', () => {
+		expect(
+			postProcess('start', [
+				'En toen kwam de Sint binnen met een zak',
+				'Met zijn staf\nen nog een regel',
+				'c',
+				'd'
+			])
+		).toEqual(['En toen kwam de Sint binnen met een zak', 'Met zijn staf', 'c']);
 	});
 
 	it('gives at most three nudges', () => {

@@ -238,6 +238,18 @@ export const de: Record<MessageKey, string> = {
 		'Du wirst Admin der Gruppe und bekommst deine eigene Wunschliste. Danach kannst du Leute einladen.',
 	'newGroup.failed': 'Die Gruppe konnte nicht erstellt werden. Bitte versuche es erneut.',
 	'newGroup.placeholder': 'Familie Nikolaus 2026',
+	'poems.fullscreen': 'Im Vollbild schreiben',
+	'poems.exitFullscreen': 'Vollbild schließen',
+	'hints.rhymeOn': 'Reime auf „{word}“',
+	'poems.gift': 'Zu welchem Geschenk gehört das Gedicht?',
+	'poems.chooseGift': 'Geschenk wählen…',
+	'poems.chooseGiftFirst':
+		'Wähle zuerst das Geschenk, danach wird das Gedicht automatisch gespeichert.',
+	'poems.chooseGiftOld':
+		'Dieses Gedicht gehört noch zu keinem Geschenk. Wähle unten das Geschenk für {name}.',
+	'poems.noGifts':
+		'Ihr habt noch keine Geschenke. Nehmt zuerst einen Wunsch oder fügt selbst ein Geschenk hinzu unter',
+	'poems.noGiftYet': 'Noch kein Geschenk gewählt',
 	'poems.title': 'Gedichte',
 	'poems.new': 'Neues Gedicht',
 	'poems.edit': 'Gedicht',
@@ -268,8 +280,6 @@ export const de: Record<MessageKey, string> = {
 		'Der Nikolaus saß und dachte nach…\n\nLass eine leere Zeile zwischen den Strophen.',
 	'poems.markReady': 'Fertig zum Vorlesen',
 	'poems.revealAuthor': 'Zeigen, dass das Gedicht von uns ist (sonst: „Nikolaus“)',
-	'poems.chooseFirst':
-		'Wähle zuerst, für wen das Gedicht ist, danach wird es automatisch gespeichert.',
 	'poems.share': 'Gedichte mit allen teilen',
 	'poems.shareExplain':
 		'Nach dem Nikolausabend: alle in der Gruppe können dann alle fertigen Gedichte lesen, unterschrieben vom Nikolaus (außer die Schreiber geben sich zu erkennen). Ausschalten verbirgt sie wieder.',
@@ -307,7 +317,7 @@ export const de: Record<MessageKey, string> = {
 	'hints.rhymeWord': 'Wort zum Reimen',
 	'hints.rhymes': 'Reimwörter',
 	'hints.nudge': 'Ein Schubs',
-	'hints.start': 'Anfang einer Zeile',
+	'hints.start': 'Beispielzeilen',
 	'hints.thinking': 'Der Nikolaus denkt nach…',
 	'hints.none': 'Keine Ideen gefunden, versuch ein anderes Wort.',
 	'hints.left': 'Noch {count} Hinweise heute für euren Haushalt.',

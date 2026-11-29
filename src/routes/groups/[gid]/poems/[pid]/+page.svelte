@@ -8,8 +8,8 @@
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { formatDate, i18n, t } from '#lib/i18n/index.svelte.js';
 	import { FunctionsError } from 'firebase/functions';
-	import { watchGroup, watchHouseholds, watchMembers } from '#lib/groups.js';
-	import type { Group, Household, Member, Poem } from '#lib/model.js';
+	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
+	import type { Gift, Group, Household, Member, Poem } from '#lib/model.js';
 	import {
 		askHint,
 		createPoem,
@@ -35,13 +35,12 @@
 
 	const me = $derived(members.find((m) => m.uid === session.user?.uid));
 	const eventId = $derived(group?.currentEventId ?? null);
-	const others = $derived(
-		households.filter((h) => h.id !== me?.householdId).sort((a, b) => a.name.localeCompare(b.name))
-	);
+	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '?';
 
 	// --- the poem, edited by both partners: last write wins, remote changes apply when idle ---
 	let fields = $state<PoemFields>({
 		recipientHouseholdId: '',
+		giftId: null,
 		forWhom: '',
 		title: '',
 		text: '',
@@ -54,6 +53,37 @@
 	let saving = $state(false);
 	let saved = $state(false);
 	let error = $state('');
+
+	// The poem goes with one of our gifts (Onze cadeaus).
+	let gifts = $state<Gift[]>([]);
+	$effect(() => {
+		if (!me || !eventId) return;
+		return watchOurGifts(gid, eventId, me.householdId, (g) => (gifts = g));
+	});
+	const giftOptions = $derived(
+		[...gifts].sort(
+			(a, b) =>
+				householdName(a.recipientHouseholdId).localeCompare(
+					householdName(b.recipientHouseholdId)
+				) || a.name.localeCompare(b.name)
+		)
+	);
+	const giftLabel = (g: Gift) =>
+		`${g.name} – ${t('gifts.for', { name: g.forWhom || householdName(g.recipientHouseholdId) })}`;
+	/** Poem without a gift (from before) or whose gift is gone: ask to pick one. */
+	const needsGift = $derived(
+		pid !== 'new' && !!remote && (!fields.giftId || !gifts.some((g) => g.id === fields.giftId))
+	);
+
+	function chooseGift(event: Event) {
+		const id = (event.currentTarget as HTMLSelectElement).value;
+		const g = gifts.find((x) => x.id === id);
+		if (!g) return;
+		fields.giftId = g.id;
+		fields.recipientHouseholdId = g.recipientHouseholdId;
+		if (!fields.forWhom.trim() && g.forWhom) fields.forWhom = g.forWhom;
+		changed();
+	}
 
 	$effect(() => {
 		if (!eventId || pid === 'new') return;
@@ -70,6 +100,7 @@
 				if (!dirty && !saving) {
 					fields = {
 						recipientHouseholdId: p.recipientHouseholdId,
+						giftId: p.giftId,
 						forWhom: p.forWhom ?? '',
 						title: p.title,
 						text: p.text,
@@ -144,6 +175,17 @@
 				})
 			: ''
 	);
+	const saveStatus = $derived(
+		!fields.recipientHouseholdId
+			? t('poems.chooseGiftFirst')
+			: saving
+				? t('common.saving')
+				: error
+					? error
+					: saved
+						? t('common.saved')
+						: lastEdit
+	);
 	let reading = $state(false);
 
 	// --- rhyme helper: clues when you're stuck, never whole lines ---
@@ -155,8 +197,37 @@
 	let hintsLeft = $state<number | null>(null);
 	let hintError = $state('');
 
-	const trackCursor = (e: Event) =>
-		(cursor = (e.currentTarget as HTMLTextAreaElement).selectionStart ?? fields.text.length);
+	let cursorWord = $state('');
+	function trackCursor(e: Event) {
+		cursor = (e.currentTarget as HTMLTextAreaElement).selectionStart ?? fields.text.length;
+		cursorWord = lastWordBefore(fields.text, cursor);
+	}
+
+	// --- full-screen writing (phone): the hints become a toolbar above the keyboard ---
+	let fullscreen = $state(false);
+	let viewport = $state('');
+	$effect(() => {
+		if (!fullscreen) return;
+		const vv = window.visualViewport;
+		// Follow the visible area, so the toolbar stays above the on-screen keyboard.
+		const fit = () => (viewport = vv ? `top:${vv.offsetTop}px;height:${vv.height}px` : '');
+		fit();
+		vv?.addEventListener('resize', fit);
+		vv?.addEventListener('scroll', fit);
+		const overflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			vv?.removeEventListener('resize', fit);
+			vv?.removeEventListener('scroll', fit);
+			document.body.style.overflow = overflow;
+		};
+	});
+	/** Keep the keyboard open: toolbar buttons must not take the focus from the text. */
+	const keepFocus = (e: PointerEvent) => e.preventDefault();
+	function rhymeAtCursor() {
+		hintWord = cursorWord;
+		if (hintWord) void getHint('rhymes');
+	}
 
 	function toggleHelp() {
 		helping = !helping;
@@ -191,6 +262,31 @@
 		}
 	}
 </script>
+
+{#snippet hintResults()}
+	<div class="hint-results" aria-live="polite">
+		{#if hintBusy}
+			<p class="info small">{t('hints.thinking')}</p>
+		{:else if hintError}
+			<p class="error small">{hintError}</p>
+		{:else if hint}
+			{#if hint.items.length === 0}
+				<p class="info small">{t('hints.none')}</p>
+			{:else if hint.kind === 'rhymes'}
+				<ul class="chips">
+					{#each hint.items as item (item)}<li>{item}</li>{/each}
+				</ul>
+			{:else}
+				<ul class="ideas">
+					{#each hint.items as item (item)}<li>{item}</li>{/each}
+				</ul>
+			{/if}
+		{/if}
+		{#if hintsLeft !== null}
+			<p class="info small">{t('hints.left', { count: hintsLeft })}</p>
+		{/if}
+	</div>
+{/snippet}
 
 <svelte:head><title>{fields.title || t('poems.title')} · eSint</title></svelte:head>
 
@@ -228,15 +324,27 @@
 	</div>
 
 	<form class="card stack" onsubmit={(e) => e.preventDefault()}>
-		<label>
-			{t('gift.for')}
-			<select required bind:value={fields.recipientHouseholdId} onchange={changed}>
-				<option value="" disabled>{t('gift.chooseRecipient')}</option>
-				{#each others as h (h.id)}
-					<option value={h.id}>{h.name}</option>
-				{/each}
-			</select>
-		</label>
+		{#if needsGift}
+			<p class="warn-box" role="alert">
+				{t('poems.chooseGiftOld', { name: householdName(fields.recipientHouseholdId) })}
+			</p>
+		{/if}
+		{#if gifts.length === 0}
+			<p class="info small">
+				{t('poems.noGifts')}
+				<a href={resolve('/groups/[gid]/gifts', { gid })}>{t('group.archiveGifts')}</a>
+			</p>
+		{:else}
+			<label>
+				{t('poems.gift')}
+				<select required value={fields.giftId ?? ''} onchange={chooseGift}>
+					<option value="" disabled>{t('poems.chooseGift')}</option>
+					{#each giftOptions as g (g.id)}
+						<option value={g.id}>{giftLabel(g)}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 		<label>
 			{t('gift.forWhom')}
 			<input
@@ -250,11 +358,39 @@
 			{t('poems.titleLabel')}
 			<input maxlength="100" bind:value={fields.title} oninput={changed} />
 		</label>
-		<label>
-			{t('poems.text')}
+		<div
+			class="writer"
+			class:fullscreen
+			style={fullscreen ? viewport : undefined}
+			role={fullscreen ? 'dialog' : undefined}
+			aria-label={fullscreen ? t('poems.text') : undefined}
+		>
+			{#if fullscreen}
+				<div class="fs-top">
+					<span class="fs-title">
+						{recipientName ? t('gifts.for', { name: recipientName }) : t('poems.text')}
+						<span class="info small">{saveStatus}</span>
+					</span>
+					<IconButton
+						icon="minimize"
+						label={t('poems.exitFullscreen')}
+						onclick={() => (fullscreen = false)}
+					/>
+				</div>
+			{:else}
+				<div class="text-label">
+					<span>{t('poems.text')}</span>
+					<IconButton
+						icon="maximize"
+						label={t('poems.fullscreen')}
+						onclick={() => (fullscreen = true)}
+					/>
+				</div>
+			{/if}
 			<textarea
 				rows="16"
 				maxlength="20000"
+				aria-label={t('poems.text')}
 				placeholder={t('poems.textPlaceholder')}
 				bind:value={fields.text}
 				oninput={(e) => {
@@ -262,9 +398,60 @@
 					changed();
 				}}
 				onclick={trackCursor}
-				onkeyup={trackCursor}></textarea>
-		</label>
-		{#if helping}
+				onkeyup={trackCursor}
+				onkeydown={(e) => {
+					if (e.key === 'Escape' && fullscreen) fullscreen = false;
+				}}></textarea>
+			{#if fullscreen}
+				{#if hintBusy || hintError || hint}
+					<div class="fs-results">
+						{@render hintResults()}
+						{#if !hintBusy}
+							<IconButton
+								icon="x"
+								label={t('poems.closeReader')}
+								onpointerdown={keepFocus}
+								onclick={() => {
+									hint = null;
+									hintError = '';
+								}}
+							/>
+						{/if}
+					</div>
+				{/if}
+				<div class="fs-toolbar" role="toolbar" aria-label={t('hints.title')}>
+					<Icon name="bulb" size={18} />
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={!cursorWord || hintBusy !== null}
+						onpointerdown={keepFocus}
+						onclick={rhymeAtCursor}
+					>
+						{cursorWord ? t('hints.rhymeOn', { word: cursorWord }) : t('hints.rhymes')}
+					</button>
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={hintBusy !== null}
+						onpointerdown={keepFocus}
+						onclick={() => getHint('nudge')}
+					>
+						{t('hints.nudge')}
+					</button>
+					<button
+						type="button"
+						class="secondary small-button"
+						disabled={hintBusy !== null}
+						onpointerdown={keepFocus}
+						onclick={() => getHint('start')}
+					>
+						{t('hints.start')}
+					</button>
+				</div>
+			{/if}
+		</div>
+		{#if helping && !fullscreen}
 			<div class="help" role="region" aria-label={t('hints.title')}>
 				<strong class="help-title"><Icon name="bulb" size={18} /> {t('hints.title')}</strong>
 				<p class="info small">{t('hints.explain')}</p>
@@ -302,26 +489,7 @@
 						{t('hints.start')}
 					</button>
 				</div>
-				{#if hintBusy}
-					<p class="info small">{t('hints.thinking')}</p>
-				{:else if hintError}
-					<p class="error small">{hintError}</p>
-				{:else if hint}
-					{#if hint.items.length === 0}
-						<p class="info small">{t('hints.none')}</p>
-					{:else if hint.kind === 'rhymes'}
-						<ul class="chips">
-							{#each hint.items as item (item)}<li>{item}</li>{/each}
-						</ul>
-					{:else}
-						<ul class="ideas">
-							{#each hint.items as item (item)}<li>{item}</li>{/each}
-						</ul>
-					{/if}
-				{/if}
-				{#if hintsLeft !== null}
-					<p class="info small">{t('hints.left', { count: hintsLeft })}</p>
-				{/if}
+				{@render hintResults()}
 			</div>
 		{/if}
 		<label class="check">
@@ -340,17 +508,7 @@
 			{t('poems.revealAuthor')}
 		</label>
 		<p class="info small" role="status">
-			{#if !fields.recipientHouseholdId}
-				{t('poems.chooseFirst')}
-			{:else if saving}
-				{t('common.saving')}
-			{:else if error}
-				<span class="error">{error}</span>
-			{:else if saved}
-				{t('common.saved')}
-			{:else}
-				{lastEdit}
-			{/if}
+			{#if error}<span class="error">{error}</span>{:else}{saveStatus}{/if}
 		</p>
 	</form>
 {/if}
@@ -392,6 +550,82 @@
 		resize: vertical;
 		background: var(--bg);
 		color: var(--text);
+	}
+	.warn-box {
+		margin: 0;
+		padding: 0.6rem 0.75rem;
+		border-radius: 10px;
+		background: var(--border);
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.writer {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+	.text-label {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+	.writer.fullscreen {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		background: var(--bg);
+		padding: 0.5rem;
+		box-sizing: border-box;
+	}
+	.fullscreen textarea {
+		flex: 1;
+		min-height: 0;
+		resize: none;
+		font-size: 1.15rem;
+	}
+	.fs-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.fs-title {
+		display: flex;
+		flex-direction: column;
+		font-weight: 700;
+		color: var(--red);
+		min-width: 0;
+	}
+	.fs-results {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.25rem;
+		max-height: 35%;
+		overflow-y: auto;
+		border: 1px dashed var(--border);
+		border-radius: 10px;
+		padding: 0.5rem;
+	}
+	.fs-results .hint-results {
+		flex: 1;
+	}
+	.fs-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--red);
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+	.fs-toolbar button {
+		white-space: nowrap;
+	}
+	.hint-results {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
 	}
 	.help {
 		display: flex;

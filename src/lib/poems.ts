@@ -24,6 +24,7 @@ function toPoem(id: string, d: DocumentData): Poem {
 		id,
 		authorHouseholdId: String(d.authorHouseholdId ?? ''),
 		recipientHouseholdId: String(d.recipientHouseholdId ?? ''),
+		giftId: typeof d.giftId === 'string' ? d.giftId : null,
 		forWhom: typeof d.forWhom === 'string' ? d.forWhom : null,
 		title: String(d.title ?? ''),
 		text: String(d.text ?? ''),
@@ -69,6 +70,7 @@ export function watchPoem(
 
 export interface PoemFields {
 	recipientHouseholdId: string;
+	giftId: string | null;
 	forWhom: string;
 	title: string;
 	text: string;
@@ -78,6 +80,7 @@ export interface PoemFields {
 
 const clean = (f: PoemFields) => ({
 	recipientHouseholdId: f.recipientHouseholdId,
+	giftId: f.giftId,
 	forWhom: f.forWhom.trim().slice(0, 60) || null,
 	title: f.title.trim().slice(0, 100),
 	text: f.text.slice(0, 20000),
@@ -144,6 +147,7 @@ export function watchPublishedPoems(
 					return {
 						id: d.id,
 						recipientHouseholdId: String(x.recipientHouseholdId ?? ''),
+						giftName: typeof x.giftName === 'string' ? x.giftName : null,
 						forWhom: typeof x.forWhom === 'string' ? x.forWhom : null,
 						title: String(x.title ?? ''),
 						text: String(x.text ?? ''),

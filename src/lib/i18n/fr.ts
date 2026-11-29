@@ -236,6 +236,18 @@ export const fr: Record<MessageKey, string> = {
 		'Tu deviens administrateur du groupe et tu reçois ta propre liste de souhaits. Ensuite, tu peux inviter des gens.',
 	'newGroup.failed': 'Le groupe n’a pas pu être créé. Réessaie.',
 	'newGroup.placeholder': 'Famille Saint-Nicolas 2026',
+	'poems.fullscreen': 'Écrire en plein écran',
+	'poems.exitFullscreen': 'Quitter le plein écran',
+	'hints.rhymeOn': 'Rimes en « {word} »',
+	'poems.gift': 'À quel cadeau appartient le poème ?',
+	'poems.chooseGift': 'Choisir un cadeau…',
+	'poems.chooseGiftFirst':
+		'Choisis d’abord le cadeau, ensuite le poème est enregistré automatiquement.',
+	'poems.chooseGiftOld':
+		'Ce poème n’est pas encore lié à un cadeau. Choisis ci-dessous le cadeau pour {name}.',
+	'poems.noGifts':
+		'Vous n’avez pas encore de cadeaux. Prenez d’abord un souhait ou ajoutez vous-mêmes un cadeau dans',
+	'poems.noGiftYet': 'Pas encore de cadeau choisi',
 	'poems.title': 'Poèmes',
 	'poems.new': 'Nouveau poème',
 	'poems.edit': 'Poème',
@@ -266,8 +278,6 @@ export const fr: Record<MessageKey, string> = {
 		'Saint Nicolas réfléchissait…\n\nLaisse une ligne vide entre les strophes.',
 	'poems.markReady': 'Prêt à lire à voix haute',
 	'poems.revealAuthor': 'Montrer que le poème vient de nous (sinon : « Saint Nicolas »)',
-	'poems.chooseFirst':
-		'Choisis d’abord pour qui est le poème, ensuite il est enregistré automatiquement.',
 	'poems.share': 'Partager les poèmes avec tout le monde',
 	'poems.shareExplain':
 		'Après la soirée de la Saint-Nicolas : tout le groupe peut alors lire les poèmes terminés, signés par saint Nicolas (sauf si les auteurs se dévoilent). Désactiver les masque à nouveau.',
@@ -305,7 +315,7 @@ export const fr: Record<MessageKey, string> = {
 	'hints.rhymeWord': 'Mot à faire rimer',
 	'hints.rhymes': 'Rimes',
 	'hints.nudge': 'Un coup de pouce',
-	'hints.start': 'Début de vers',
+	'hints.start': 'Vers d’exemple',
 	'hints.thinking': 'Saint Nicolas réfléchit…',
 	'hints.none': 'Aucune idée trouvée, essaie un autre mot.',
 	'hints.left': 'Encore {count} indices aujourd’hui pour votre foyer.',

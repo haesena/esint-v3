@@ -632,6 +632,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 ### Poems (implemented, first version)
 
 - `events/{eid}/poems/{pid}`: `authorHouseholdId, recipientHouseholdId, forWhom, title, text, status (draft|ready), revealAuthor, createdAt, updatedAt, updatedBy`. Rules: read/write only by members of the writing household; not for your own household.
+- A poem goes with a **gift** (`giftId`): one of the writing household's gifts in Onze cadeaus; the recipient follows from the gift (rules check buyer and recipient). Poems from before have `giftId: null`: they keep working, and the editor asks to pick the gift. Published poems show the gift's name.
 - Editor (`/groups/{gid}/poems/{pid}`, `new` to start): autosave 1.2 s after typing, both partners edit the same poem (last write wins; remote changes are applied while you're not typing), "laatst aangepast door …".
 - **Reading mode** (`PoemReader`): full screen, one stanza at a time (stanzas = blocks separated by empty lines), next/previous, keeps the screen on (Wake Lock).
 - **Sharing:** after the evening an admin turns on _Groep beheren → Gedichten → Gedichten delen met iedereen_ (`events/{eid}.poemsShared`, rules: admins only). Callable `publishPoems` (on toggling, and when someone opens the poems page) then copies poems marked _ready_ to `events/{eid}/publishedPoems/{pid}` (readable by the whole group, write: functions only), without the author unless `revealAuthor` → signed "Sint". Not shared (any more) or no longer ready: the copies are removed.
@@ -639,7 +640,8 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 
 ### Rhyme helper (implemented)
 
-- In the poem editor (light bulb): **Rijmwoorden** for a word (default: the last word before the cursor), **Een duwtje** (1–3 ideas, never a line), **Begin van een zin** (max. 4 words, the writers finish the line). Clues only; the prompt forbids whole lines and `postProcess` enforces the limits.
+- In the poem editor (light bulb): **Rijmwoorden** for a word (default: the last word before the cursor), **Een duwtje** (2–3 ideas in full sentences, never a poem line), **Voorbeeldzinnen** (2–3 complete example lines to rewrite in your own words, one line each, never a stanza). `postProcess` enforces the limits.
+- **Full-screen writing** (phone): the maximize icon next to the poem text opens the text full screen; the hints become a toolbar right above the keyboard (follows `visualViewport`), "Rijm op …" uses the word before the cursor, and the buttons don't take the focus, so the keyboard stays open.
 - Callable `poemHint` (functions/src/hints.ts) → Claude Haiku 5.5 (`claude-haiku-5-5`, structured output `{ suggestions: string[] }`, thinking off). Sends only the stanza around the cursor and "for whom". Limit: 30 hints per household per day (`groups/{gid}/hintUsage/{hid}-{date}`, functions only).
 - Usage per account in `aiUsage/{uid}` (`count`, per kind, `inputTokens`, `outputTokens`, `firstAt`, `lastAt`), written by the function, readable by the superadmin only; shown under _Beheer → AI-gebruik_ with an estimated cost (Haiku 5.5 prices). No poem content is stored.
 - API key: GitHub secret `ANTHROPIC_API_KEY` → _Admin tasks → set-anthropic-key_ stores it in Secret Manager (`ANTHROPIC_API_KEY`, bound to the function via `defineSecret`). The deploy service account needs _Secret Manager Admin_; the Secret Manager API must be enabled.

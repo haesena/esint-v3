@@ -36,6 +36,7 @@ export async function publishPoems(
 			status?: string;
 			recipientHouseholdId?: string;
 			authorHouseholdId?: string;
+			giftId?: string | null;
 			forWhom?: string | null;
 			title?: string;
 			text?: string;
@@ -43,8 +44,11 @@ export async function publishPoems(
 		};
 		if (p.status !== 'ready') continue;
 		ready.add(poem.id);
+		const gift = p.giftId ? await eventRef.collection('gifts').doc(p.giftId).get() : null;
+		const giftName: unknown = gift?.data()?.name;
 		batch.set(eventRef.collection('publishedPoems').doc(poem.id), {
 			recipientHouseholdId: p.recipientHouseholdId,
+			giftName: typeof giftName === 'string' ? giftName : null,
 			forWhom: p.forWhom ?? null,
 			title: p.title ?? '',
 			text: p.text ?? '',
