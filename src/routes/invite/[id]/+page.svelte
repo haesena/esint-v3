@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { makeActive } from '#lib/activeGroup.svelte.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -45,7 +44,6 @@
 		try {
 			if (invite.type === 'household') {
 				const res = await joinHousehold(invite.id, who);
-				await makeActive(res.groupId).catch(() => undefined);
 				await goto(
 					resolve('/groups/[gid]/households/[hid]', { gid: res.groupId, hid: res.householdId })
 				);
@@ -53,7 +51,6 @@
 			}
 			if (invite.memberId) await claimWithInvite(invite, who.uid);
 			else await joinWithInvite(invite, who);
-			await makeActive(invite.groupId).catch(() => undefined);
 			await goto(resolve('/groups/[gid]', { gid: invite.groupId }));
 		} catch (e) {
 			console.error(e);
