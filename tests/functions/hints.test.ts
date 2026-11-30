@@ -39,20 +39,26 @@ describe('poemHint', () => {
 			{ groupId: 'gh', kind: 'rhymes', word: 'boek' },
 			now
 		);
-		// Rhyme words are free.
-		expect(r).toEqual({ suggestions: ['hoek', 'zoek', 'broek'], remaining: HINTS_PER_DAY });
+		// Rhyme words are free, and come from the rhyme list: no model call needed for "boek".
+		expect(r.remaining).toBe(HINTS_PER_DAY);
+		expect(r.suggestions).toEqual(expect.arrayContaining(['zoek', 'broek', 'hoek']));
+		expect(prompts).toHaveLength(0);
 		// Papa shares the household's daily hints.
 		const r2 = await poemHint(db, ask, 'uPapa', { groupId: 'gh', kind: 'nudge' }, now);
 		expect(r2.remaining).toBe(HINTS_PER_DAY - 1);
-		expect(prompts[0]).toContain('"boek"');
 		// Per account, for the admin overview.
 		expect((await db.doc('aiUsage/uMama').get()).data()).toMatchObject({
 			count: 1,
 			rhymes: 1,
+			inputTokens: 0,
+			outputTokens: 0
+		});
+		expect((await db.doc('aiUsage/uPapa').get()).data()).toMatchObject({
+			count: 1,
+			nudge: 1,
 			inputTokens: 300,
 			outputTokens: 40
 		});
-		expect((await db.doc('aiUsage/uPapa').get()).data()).toMatchObject({ count: 1, nudge: 1 });
 	});
 
 	it('rhyme words are free: they do not use up the daily hints', async () => {
