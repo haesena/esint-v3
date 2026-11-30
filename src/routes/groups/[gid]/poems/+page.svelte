@@ -8,14 +8,8 @@
 	import IconButton from '#lib/IconButton.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
-	import {
-		watchEvent,
-		watchGroup,
-		watchHouseholds,
-		watchMembers,
-		watchOurGifts
-	} from '#lib/groups.js';
-	import type { Gift, Group, Household, Member, Poem, SintEvent } from '#lib/model.js';
+	import { watchGroup, watchHouseholds, watchMembers, watchOurGifts } from '#lib/groups.js';
+	import type { Gift, Group, Household, Member, Poem } from '#lib/model.js';
 	import { watchOurPoems, watchSecretPoems } from '#lib/poems.js';
 	import { watchSecretGifts } from '#lib/gifts.js';
 	import { session } from '#lib/session.svelte.js';
@@ -70,13 +64,6 @@
 	const secretGiftName = (id: string | null) =>
 		id ? secretGifts.find((g) => g.id === id)?.name : undefined;
 
-	// Link to all poems once an admin shared them (after the evening).
-	let sintEvent = $state<SintEvent | null>(null);
-	$effect(() => {
-		if (!eventId) return;
-		return watchEvent(gid, eventId, (e) => (sintEvent = e));
-	});
-
 	let gifts = $state<Gift[]>([]);
 	$effect(() => {
 		if (!me || !eventId) return;
@@ -104,13 +91,6 @@
 		{/if}
 	{/snippet}
 </PageHeader>
-{#if sintEvent?.poemsShared}
-	<a class="card all-link" href={resolve('/groups/[gid]/poems/all', { gid })}>
-		<Icon name="book" />
-		<span class="grow"><strong>{t('poems.all')}</strong></span>
-		<Icon name="chevron-right" />
-	</a>
-{/if}
 {#if error}<p class="error">{error}</p>{/if}
 
 <h2>{t('poems.ours')}</h2>
@@ -179,17 +159,6 @@
 {/if}
 
 <style>
-	.all-link {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 1rem;
-		color: var(--red);
-		text-decoration: none;
-	}
-	.all-link .grow {
-		flex: 1;
-	}
 	h2 {
 		font-size: 1.1rem;
 		margin: 1.5rem 0 0.5rem;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/Icon.svelte';
+	import PageHeader from '#lib/PageHeader.svelte';
 	import AdminGuard from '#lib/AdminGuard.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
@@ -32,17 +32,12 @@
 
 <svelte:head><title>{t('admin.ai')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/admin')}
-		aria-label={t('home.admin')}
-		title={t('home.admin')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<h1>{t('admin.ai')}</h1>
+<PageHeader
+	eyebrow={t('home.admin')}
+	title={t('admin.ai')}
+	back={resolve('/admin')}
+	backLabel={t('home.admin')}
+/>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
@@ -60,7 +55,8 @@
 						<span class="count">{r.count}</span>
 					</div>
 					<p class="info small">
-						{t('hints.rhymes')}: {r.rhymes} · {t('hints.nudge')}: {r.nudge} · {t('hints.start')}: {r.start}
+						{t('hints.rhymes')}: {r.rhymes} · {t('hints.nudge')}: {r.nudge} · {t('hints.start')}: {r.start}{#if r.photo}
+							· {t('archive.photo')}: {r.photo}{/if}
 					</p>
 					<p class="info small">
 						{t('admin.aiTokens', {
@@ -78,9 +74,6 @@
 </AdminGuard>
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	.summary {
 		font-weight: 600;
 	}

@@ -1,4 +1,4 @@
-/** Poems (see functions/src/poems.ts for publishing). */
+/** Poems being written this year (see archive.ts for the archive). */
 import {
 	addDoc,
 	collection,
@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from './firebase';
-import type { Poem, PublishedPoem } from './model';
+import type { Poem } from './model';
 import { POEM_LANGUAGES, type PoemLanguage } from './language';
 
 const isPoemLanguage = (v: unknown): v is PoemLanguage =>
@@ -152,43 +152,6 @@ export function savePoem(
 
 export function deletePoem(gid: string, eid: string, pid: string, store: PoemStore = 'poems') {
 	return deleteDoc(doc(poemsOf(gid, eid, store), pid));
-}
-
-/** From pakjesavond on: make the finished poems readable for the group (Cloud Function). */
-export async function publishPoems(groupId: string): Promise<{ open: boolean; published: number }> {
-	const call = httpsCallable<object, { open: boolean; published: number }>(
-		functions,
-		'publishPoems'
-	);
-	return (await call({ groupId })).data;
-}
-
-export function watchPublishedPoems(
-	gid: string,
-	eid: string,
-	next: (p: PublishedPoem[]) => void,
-	onError?: (e: unknown) => void
-): Unsubscribe {
-	return onSnapshot(
-		collection(db, 'groups', gid, 'events', eid, 'publishedPoems'),
-		(s) =>
-			next(
-				s.docs.map((d) => {
-					const x = d.data();
-					return {
-						id: d.id,
-						recipientHouseholdId: String(x.recipientHouseholdId ?? ''),
-						giftName: typeof x.giftName === 'string' ? x.giftName : null,
-						authorName: typeof x.authorName === 'string' ? x.authorName : null,
-						forWhom: typeof x.forWhom === 'string' ? x.forWhom : null,
-						title: String(x.title ?? ''),
-						text: String(x.text ?? ''),
-						authorHouseholdId: typeof x.authorHouseholdId === 'string' ? x.authorHouseholdId : null
-					};
-				})
-			),
-		onError
-	);
 }
 
 /** Split a poem into stanzas (separated by empty lines) for reading aloud. */

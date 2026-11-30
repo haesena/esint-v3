@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
@@ -39,12 +40,12 @@
 
 <svelte:head><title>{t('home.admin')} · eSint</title></svelte:head>
 
-<p>
-	<a class="icon-link" href={resolve('/')} aria-label={t('nav.start')} title={t('nav.start')}>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<h1>{t('home.admin')}</h1>
+<PageHeader
+	eyebrow="eSint"
+	title={t('home.admin')}
+	back={resolve('/groups')}
+	backLabel={t('nav.groups')}
+/>
 
 <AdminGuard>
 	{#if error}<p class="error">{error}</p>{/if}
@@ -93,9 +94,6 @@
 </AdminGuard>
 
 <style>
-	h1 {
-		color: var(--red);
-	}
 	.tiles {
 		list-style: none;
 		padding: 0;

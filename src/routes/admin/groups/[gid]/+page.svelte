@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/Icon.svelte';
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -43,17 +43,6 @@
 	<title>{group?.name ?? t('group.title')} · {t('home.admin')} · eSint</title>
 </svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/admin/groups')}
-		aria-label={t('admin.allGroups')}
-		title={t('admin.allGroups')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 <AdminGuard>
 	{#if error}
 		<p class="error">{error}</p>
@@ -62,7 +51,12 @@
 	{:else if group === null}
 		<p class="card">{t('group.notFound')}</p>
 	{:else}
-		<h1>{group.name}</h1>
+		<PageHeader
+			eyebrow={t('home.admin')}
+			title={group.name}
+			back={resolve('/admin/groups')}
+			backLabel={t('admin.allGroups')}
+		/>
 		{#if group.description}<p class="info">{group.description}</p>{/if}
 		{#if isMine}
 			<p><a href={resolve('/groups/[gid]', { gid })}>{t('admin.openAsMember')}</a></p>
@@ -112,10 +106,6 @@
 </AdminGuard>
 
 <style>
-	h1 {
-		color: var(--red);
-		margin-bottom: 0.25rem;
-	}
 	h2 {
 		font-size: 1.1rem;
 		margin-top: 1.5rem;

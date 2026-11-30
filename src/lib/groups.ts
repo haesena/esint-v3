@@ -4,6 +4,7 @@ import {
 	collectionGroup,
 	doc,
 	getCountFromServer,
+	getDoc,
 	onSnapshot,
 	Timestamp,
 	updateDoc,
@@ -179,7 +180,7 @@ export function watchEvent(
 							id: s.id,
 							title: String(data.title ?? ''),
 							celebrationAt: at ? at.toDate() : null,
-							poemsShared: data.poemsShared === true
+							archivedAt: (data.archivedAt as Timestamp | null | undefined)?.toDate() ?? null
 						}
 					: null
 			);
@@ -195,9 +196,19 @@ export function setCelebration(gid: string, eventId: string, at: Date | null) {
 	});
 }
 
-/** Admins: share the finished poems with the whole group, or take them back. */
-export function setPoemsShared(gid: string, eventId: string, shared: boolean) {
-	return updateDoc(doc(db, 'groups', gid, 'events', eventId), { poemsShared: shared });
+/** Admins: choose who may type in poems of earlier years (member ids). */
+export function setArchivists(gid: string, memberIds: string[]) {
+	return updateDoc(doc(db, 'groups', gid), { archivists: memberIds });
+}
+
+/** Name of the group and whether my list is shared with others (asked before leaving). */
+export async function leaveInfo(gid: string, hid: string) {
+	const [g, h] = await Promise.all([
+		getDoc(doc(db, 'groups', gid)),
+		getDoc(doc(db, 'groups', gid, 'households', hid))
+	]);
+	const memberIds = (h.data()?.memberIds as string[] | undefined) ?? [];
+	return { name: String(g.data()?.name ?? ''), shared: memberIds.length > 1 };
 }
 
 /** Number of wishes on a list (count query: one read per 1000 wishes). */
@@ -235,6 +246,20 @@ export function watchClaims(
 }
 
 /** Gifts bought by your household in this event (shared between partners). */
+/** All gifts of an event: for archivists, once pakjesavond is over (to link old poems). */
+export function watchEventGifts(
+	gid: string,
+	eventId: string,
+	next: (g: Gift[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'events', eventId, 'gifts'),
+		(s) => next(s.docs.map((d) => withId<Gift>(d)).sort((a, b) => a.name.localeCompare(b.name))),
+		report(onError, 'load.gifts')
+	);
+}
+
 export function watchOurGifts(
 	gid: string,
 	eventId: string,

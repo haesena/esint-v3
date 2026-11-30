@@ -100,7 +100,6 @@ export const fr: Record<MessageKey, string> = {
 	'group.unknown': 'Groupe inconnu',
 	'group.wishlists': 'Listes de souhaits',
 	'group.yourList': 'Votre liste',
-	'home.allWishlists': 'Toutes les listes',
 	'home.giftsMany': '{count} cadeaux',
 	'home.giftsOne': '1 cadeau',
 	'home.myWishlist': 'Ma liste de souhaits',
@@ -262,7 +261,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.languageAutoDetected': 'Automatique ({language})',
 	'poems.openForGift': 'Poème de ce cadeau',
 	'poems.writeForGift': 'Écrire un poème pour ce cadeau',
-	'poems.all': 'Tous les poèmes',
 	'poems.title': 'Poèmes',
 	'poems.new': 'Nouveau poème',
 	'poems.edit': 'Poème',
@@ -273,9 +271,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.lastEdited': 'Modifié en dernier par {name}, {date}',
 	'poems.ready': 'prêt',
 	'poems.draft': 'brouillon',
-	'poems.fromSintLater':
-		'Après la soirée de Sinterklaas, un admin peut partager ici tous les poèmes terminés (Gérer le groupe → Poèmes).',
-	'poems.noneFromSint': 'Pas encore de poèmes terminés.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'Les poèmes n’ont pas pu être chargés.',
 	'poems.closeReader': 'Fermer',
@@ -291,9 +286,6 @@ export const fr: Record<MessageKey, string> = {
 		'Sinterklaas réfléchissait…\n\nLaisse une ligne vide entre les strophes.',
 	'poems.markReady': 'Prêt à lire à voix haute',
 	'poems.revealAuthor': 'Montrer que le poème vient de nous (sinon : « Sint »)',
-	'poems.share': 'Partager les poèmes avec tout le monde',
-	'poems.shareExplain':
-		'Après la soirée de Sinterklaas : tout le groupe peut alors lire les poèmes terminés, signés par Sint (sauf si les auteurs se dévoilent). Désactiver les masque à nouveau.',
 	'profile.language': 'Langue',
 	'profile.loadFailed': 'Ton profil n’a pas pu être chargé. Réessaie plus tard.',
 	'profile.name': 'Nom que voit la famille',
@@ -356,6 +348,7 @@ export const fr: Record<MessageKey, string> = {
 	'household.error.notMember': 'Tu n’es pas membre de ce groupe.',
 	'household.error.notYours': 'Tu ne peux retirer que des personnes de ta propre liste.',
 	'household.error.lastMember': 'Tu es la dernière personne sur cette liste.',
+	'common.back': 'Retour',
 	'common.cancel': 'Annuler',
 	'wish.add': 'Ajouter un souhait',
 	'wish.name': 'Souhait',
@@ -407,5 +400,63 @@ export const fr: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Ne plus acheter « {name} » ? Le souhait redevient disponible pour les autres.',
 	'gift.confirmDelete': 'Supprimer « {name} » ?',
-	'gifts.privateHint': 'Seul votre foyer voit cette liste.'
+	'gifts.privateHint': 'Seul votre foyer voit cette liste.',
+	'nav.archive': 'Archives',
+	'archive.title': 'Archives des poèmes',
+	'archive.explain':
+		'Les poèmes de tous tes groupes : ceux d’avant, et ceux de cette année après la fête.',
+	'archive.none': 'Pas encore de poèmes dans les archives.',
+	'archive.noMatch': 'Aucun poème trouvé.',
+	'archive.search': 'Chercher un nom ou un mot',
+	'archive.add': 'Ajouter un poème',
+	'archive.new': 'Ajouter un poème',
+	'archive.edit': 'Poème des archives',
+	'archive.group': 'Groupe',
+	'archive.forWhom': 'Pour qui',
+	'archive.from': 'De qui',
+	'archive.fromPlaceholder': 'Sint',
+	'archive.fromHint': 'Laisser vide si c’est signé par Sint.',
+	'archive.saveNext': 'Enregistrer et suivant',
+	'archive.saved': 'Enregistré. Prêt pour le poème suivant.',
+	'archive.fromThisYear':
+		'Ce poème vient des poèmes de cette année et ne peut pas être modifié ici.',
+	'archive.photo': 'Photo d’un poème',
+	'archive.photoHint':
+		'Prends en photo un poème imprimé : le texte est recopié et tu corriges ce qui ne va pas. La photo n’est pas conservée.',
+	'archive.reading': 'Lecture de la photo…',
+	'archive.readFailed':
+		'La photo n’a pas pu être lue. Essaie une photo plus nette, ou tape le poème.',
+	'archive.photoLimit': 'Assez de photos ont été lues pour ce groupe aujourd’hui. Réessaie demain.',
+	'archive.replaceText': 'Remplacer le texte déjà saisi par celui de la photo ?',
+	'archive.confirmDelete': 'Supprimer ce poème des archives ?',
+	'archive.notAllowed':
+		'Seuls les admins et les membres qu’ils choisissent peuvent ajouter des poèmes.',
+	'archive.manageTitle': 'Archives des poèmes',
+	'archive.thisYear': 'Poèmes de cette année',
+	'archive.thisYearExplain':
+		'Après la fête : mettre tous les poèmes prêts dans les archives. Tout le groupe peut alors les lire, signés par Sint (sauf si les auteurs montrent leur nom). Appuyer à nouveau les met à jour.',
+	'archive.archiveNow': 'Mettre les poèmes aux archives',
+	'archive.confirmArchive':
+		'Mettre tous les poèmes prêts de cette année aux archives ? Tout le groupe pourra les lire.',
+	'archive.archived': '{count} poèmes mis aux archives.',
+	'archive.archivedAt': 'Aux archives depuis le {date}.',
+	'archive.undo': 'Retirer des archives',
+	'archive.confirmUndo':
+		'Retirer les poèmes de cette année des archives ? Les poèmes eux-mêmes restent.',
+	'archive.archivists': 'Qui peut ajouter d’anciens poèmes ?',
+	'archive.archivistsExplain':
+		'Les admins le peuvent toujours. Active-le pour qui veut taper ou photographier les poèmes d’avant.',
+	'archive.open': 'Ouvrir les archives',
+	'archive.forLine': 'Pour {name} · {group}',
+	'archive.count': '· {count}',
+	'archive.person': 'Pour qui',
+	'archive.choosePerson': 'Choisir une personne…',
+	'archive.someoneElse': 'Quelqu’un d’autre…',
+	'archive.gift': 'Avec quel cadeau ?',
+	'archive.noGift': 'Pas de cadeau de l’app',
+	'archive.giftName': 'Cadeau (facultatif)',
+	'archive.needDate':
+		'Indique d’abord la date de la fête de ce groupe (Gérer le groupe), puis tu pourras choisir le cadeau.',
+	'archive.notPassedYet':
+		'La fête de ce groupe n’a pas encore eu lieu : les cadeaux sont encore secrets. Les poèmes de cette année s’écrivent avec les cadeaux et vont aux archives après la fête.'
 };

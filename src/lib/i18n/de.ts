@@ -102,7 +102,6 @@ export const de: Record<MessageKey, string> = {
 	'group.unknown': 'Unbekannte Gruppe',
 	'group.wishlists': 'Wunschlisten',
 	'group.yourList': 'Eure Liste',
-	'home.allWishlists': 'Alle Wunschzettel',
 	'home.giftsMany': '{count} Geschenke',
 	'home.giftsOne': '1 Geschenk',
 	'home.myWishlist': 'Mein Wunschzettel',
@@ -264,7 +263,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.languageAutoDetected': 'Automatisch ({language})',
 	'poems.openForGift': 'Gedicht zu diesem Geschenk',
 	'poems.writeForGift': 'Gedicht für dieses Geschenk schreiben',
-	'poems.all': 'Alle Gedichte',
 	'poems.title': 'Gedichte',
 	'poems.new': 'Neues Gedicht',
 	'poems.edit': 'Gedicht',
@@ -275,9 +273,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.lastEdited': 'Zuletzt bearbeitet von {name}, {date}',
 	'poems.ready': 'fertig',
 	'poems.draft': 'Entwurf',
-	'poems.fromSintLater':
-		'Nach dem Sinterklaasabend kann ein Admin hier alle fertigen Gedichte teilen (Gruppe verwalten → Gedichte).',
-	'poems.noneFromSint': 'Noch keine fertigen Gedichte.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'Die Gedichte konnten nicht geladen werden.',
 	'poems.closeReader': 'Schließen',
@@ -293,9 +288,6 @@ export const de: Record<MessageKey, string> = {
 		'Sinterklaas saß und dachte nach…\n\nLass eine leere Zeile zwischen den Strophen.',
 	'poems.markReady': 'Fertig zum Vorlesen',
 	'poems.revealAuthor': 'Zeigen, dass das Gedicht von uns ist (sonst: „Sint“)',
-	'poems.share': 'Gedichte mit allen teilen',
-	'poems.shareExplain':
-		'Nach dem Sinterklaasabend: alle in der Gruppe können dann alle fertigen Gedichte lesen, unterschrieben von Sint (außer die Schreiber geben sich zu erkennen). Ausschalten verbirgt sie wieder.',
 	'profile.language': 'Sprache',
 	'profile.loadFailed': 'Dein Profil konnte nicht geladen werden. Bitte versuche es später erneut.',
 	'profile.name': 'Name, den die Familie sieht',
@@ -359,6 +351,7 @@ export const de: Record<MessageKey, string> = {
 	'household.error.notMember': 'Du bist kein Mitglied dieser Gruppe.',
 	'household.error.notYours': 'Du kannst nur Personen von deiner eigenen Liste entfernen.',
 	'household.error.lastMember': 'Du bist die/der Letzte auf dieser Liste.',
+	'common.back': 'Zurück',
 	'common.cancel': 'Abbrechen',
 	'wish.add': 'Wunsch hinzufügen',
 	'wish.name': 'Wunsch',
@@ -409,5 +402,64 @@ export const de: Record<MessageKey, string> = {
 		'{name} hat diesen Wunsch gelöscht. Hoffentlich hattest du das Geschenk noch nicht gekauft…',
 	'gift.confirmUntake': '„{name}“ doch nicht kaufen? Der Wunsch wird für die anderen wieder frei.',
 	'gift.confirmDelete': '„{name}“ löschen?',
-	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.'
+	'gifts.privateHint': 'Nur euer Haushalt sieht diese Liste.',
+	'nav.archive': 'Archiv',
+	'archive.title': 'Gedichtarchiv',
+	'archive.explain':
+		'Die Gedichte all deiner Gruppen: von früher und die von diesem Jahr nach dem Fest.',
+	'archive.none': 'Noch keine Gedichte im Archiv.',
+	'archive.noMatch': 'Keine Gedichte gefunden.',
+	'archive.search': 'Nach Name oder Wort suchen',
+	'archive.add': 'Gedicht hinzufügen',
+	'archive.new': 'Gedicht hinzufügen',
+	'archive.edit': 'Gedicht im Archiv',
+	'archive.group': 'Gruppe',
+	'archive.forWhom': 'Für wen',
+	'archive.from': 'Von wem',
+	'archive.fromPlaceholder': 'Sint',
+	'archive.fromHint': 'Leer lassen, wenn es vom Sint unterschrieben ist.',
+	'archive.saveNext': 'Speichern und weiter',
+	'archive.saved': 'Gespeichert. Bereit für das nächste Gedicht.',
+	'archive.fromThisYear':
+		'Dieses Gedicht stammt aus den Gedichten dieses Jahres und kann hier nicht geändert werden.',
+	'archive.photo': 'Foto eines Gedichts',
+	'archive.photoHint':
+		'Mach ein Foto von einem gedruckten Gedicht: der Text wird übernommen und du korrigierst, was nicht stimmt. Das Foto wird nicht gespeichert.',
+	'archive.reading': 'Das Foto wird gelesen…',
+	'archive.readFailed':
+		'Das Foto konnte nicht gelesen werden. Versuch ein schärferes Foto oder tipp das Gedicht ab.',
+	'archive.photoLimit':
+		'Für diese Gruppe wurden heute schon genug Fotos gelesen. Morgen geht es wieder.',
+	'archive.replaceText': 'Den vorhandenen Text durch den Text vom Foto ersetzen?',
+	'archive.confirmDelete': 'Dieses Gedicht aus dem Archiv löschen?',
+	'archive.notAllowed':
+		'Nur Admins und die Mitglieder, die sie auswählen, können Gedichte hinzufügen.',
+	'archive.manageTitle': 'Gedichtarchiv',
+	'archive.thisYear': 'Gedichte von diesem Jahr',
+	'archive.thisYearExplain':
+		'Nach dem Fest: alle fertigen Gedichte ins Archiv stellen. Alle in der Gruppe können sie dann lesen, unterschrieben vom Sint (außer die Schreiber zeigen ihren Namen). Erneut drücken aktualisiert sie.',
+	'archive.archiveNow': 'Gedichte ins Archiv',
+	'archive.confirmArchive':
+		'Alle fertigen Gedichte dieses Jahres ins Archiv stellen? Alle in der Gruppe können sie dann lesen.',
+	'archive.archived': '{count} Gedichte ins Archiv gestellt.',
+	'archive.archivedAt': 'Im Archiv seit {date}.',
+	'archive.undo': 'Wieder aus dem Archiv nehmen',
+	'archive.confirmUndo':
+		'Die Gedichte dieses Jahres wieder aus dem Archiv nehmen? Die Gedichte selbst bleiben.',
+	'archive.archivists': 'Wer darf alte Gedichte hinzufügen?',
+	'archive.archivistsExplain':
+		'Admins können es immer. Schalte es für alle ein, die die Gedichte von früher abtippen oder fotografieren wollen.',
+	'archive.open': 'Archiv öffnen',
+	'archive.forLine': 'Für {name} · {group}',
+	'archive.count': '· {count}',
+	'archive.person': 'Für wen',
+	'archive.choosePerson': 'Person wählen…',
+	'archive.someoneElse': 'Jemand anderes…',
+	'archive.gift': 'Zu welchem Geschenk?',
+	'archive.noGift': 'Kein Geschenk aus der App',
+	'archive.giftName': 'Geschenk (optional)',
+	'archive.needDate':
+		'Setz zuerst das Datum des Festes dieser Gruppe (Gruppe verwalten), dann kannst du das Geschenk wählen.',
+	'archive.notPassedYet':
+		'Das Fest dieser Gruppe ist noch nicht vorbei: die Geschenke sind noch geheim. Gedichte von diesem Jahr schreibst du zu den Geschenken; nach dem Fest kommen sie ins Archiv.'
 };

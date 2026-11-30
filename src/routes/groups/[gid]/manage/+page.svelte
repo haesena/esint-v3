@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
@@ -8,12 +9,12 @@
 	import ShareLink from '#lib/ShareLink.svelte';
 	import {
 		setCelebration,
-		setPoemsShared,
+		setArchivists,
 		watchEvent,
 		watchGroup,
 		watchMembers
 	} from '#lib/groups.js';
-	import { publishPoems } from '#lib/poems.js';
+	import { archiveEventPoems } from '#lib/archive.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
 	import { defaultPakjesavond, fromLocalInput, toLocalInput } from '#lib/countdown.js';
 	import {
@@ -105,21 +106,39 @@
 		}
 	}
 
-	// --- share the poems with everyone (after the evening) ---
-	let poemsBusy = $state(false);
-	async function togglePoems(event: Event) {
-		const shared = (event.currentTarget as HTMLInputElement).checked;
-		if (!eventId) return;
-		poemsBusy = true;
+	// --- poem archive ---
+	let archiveBusy = $state(false);
+	let archiveMessage = $state('');
+	async function archiveNow(undo: boolean) {
+		if (!confirm(undo ? t('archive.confirmUndo') : t('archive.confirmArchive'))) return;
+		archiveBusy = true;
 		error = '';
+		archiveMessage = '';
 		try {
-			await setPoemsShared(gid, eventId, shared);
-			await publishPoems(gid);
+			const r = await archiveEventPoems(gid, undo);
+			if (!undo) archiveMessage = t('archive.archived', { count: r.archived });
 		} catch (e) {
 			console.error(e);
 			error = t('common.saveFailed');
 		} finally {
-			poemsBusy = false;
+			archiveBusy = false;
+		}
+	}
+
+	/** Linked members who are not admins: the admin chooses who may type in old poems. */
+	const candidates = $derived(
+		members
+			.filter((m) => m.uid && m.role !== 'admin')
+			.sort((a, b) => a.displayName.localeCompare(b.displayName))
+	);
+	async function toggleArchivist(mid: string, on: boolean) {
+		const before = group?.archivists ?? [];
+		const next = on ? [...before.filter((x) => x !== mid), mid] : before.filter((x) => x !== mid);
+		try {
+			await setArchivists(gid, next);
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
 		}
 	}
 
@@ -196,17 +215,12 @@
 
 <svelte:head><title>{t('manage.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]', { gid })}
-		aria-label={t('group.title')}
-		title={t('group.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-<h1>{t('manage.title')}</h1>
+<PageHeader
+	{gid}
+	title={t('manage.title')}
+	back={resolve('/groups/[gid]', { gid })}
+	backLabel={t('group.wishlists')}
+/>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -217,154 +231,229 @@
 {:else if !isAdmin}
 	<p class="card">{t('manage.adminsOnly')}</p>
 {:else}
-	<h2>{t('manage.invite')}</h2>
-	<div class="card stack">
-		<p>
-			{t('manage.inviteExplain', { days: INVITE_DAYS })}
-		</p>
-		<div>
-			<IconButton
-				variant="primary"
-				icon="link"
-				label={t('manage.newLink')}
-				disabled={busy !== null}
-				aria-busy={busy === 'group'}
-				onclick={() => makeInvite(null)}
-			/>
-		</div>
-		{#if fresh}
+	<section class="card block">
+		<h2><Icon name="calendar" /> {t('event.title')}</h2>
+		<form class="stack" onsubmit={submitDate}>
 			<p class="small">
-				{fresh.forName
-					? t('manage.personalLinkFor', { member: fresh.forName })
-					: t('manage.inviteLink')}
+				{sintEvent && !sintEvent.celebrationAt ? t('event.noDate') + ' ' : ''}{t('event.explain')}
 			</p>
-			<ShareLink url={fresh.url} title="eSint" text={shareText} />
-		{/if}
-	</div>
-
-	{#if unlinked.length > 0}
-		<h2>{t('manage.unlinked', { count: unlinked.length })}</h2>
-		<p class="info small">
-			{t('manage.unlinkedExplain')}
-		</p>
-		<ul class="list">
-			{#each unlinked as m (m.id)}
-				<li class="card row">
-					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
-					<span class="grow">{m.displayName}</span>
+			<label>
+				{t('event.dateLabel')}
+				<input
+					type="datetime-local"
+					required
+					bind:value={when}
+					oninput={() => {
+						whenEdited = true;
+						dateSaved = false;
+					}}
+				/>
+			</label>
+			<div class="buttons">
+				{#if sintEvent?.celebrationAt}
 					<IconButton
 						variant="secondary"
-						icon="link"
-						label={`${t('manage.personalLink')}: ${m.displayName}`}
-						disabled={busy !== null}
-						aria-busy={busy === m.id}
-						onclick={() => makeInvite(m)}
+						icon="trash"
+						label={t('event.clear')}
+						disabled={dateBusy}
+						onclick={() => saveDate(null)}
+					/>
+				{/if}
+				<IconButton
+					type="submit"
+					variant="primary"
+					icon="check"
+					label={t('common.save')}
+					disabled={dateBusy || !eventId}
+					aria-busy={dateBusy}
+				/>
+			</div>
+			{#if dateSaved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
+		</form>
+	</section>
+
+	<section class="card block">
+		<h2><Icon name="archive" /> {t('archive.manageTitle')}</h2>
+		<h3>{t('archive.thisYear')}</h3>
+		<p class="small">{t('archive.thisYearExplain')}</p>
+		{#if sintEvent?.archivedAt}
+			<p class="small info">{t('archive.archivedAt', { date: date(sintEvent.archivedAt) })}</p>
+		{/if}
+		<div class="archive-buttons">
+			<IconButton
+				variant="primary"
+				icon="archive"
+				label={t('archive.archiveNow')}
+				disabled={archiveBusy || !eventId}
+				aria-busy={archiveBusy}
+				onclick={() => archiveNow(false)}
+			/>
+			{#if sintEvent?.archivedAt}
+				<IconButton
+					variant="secondary"
+					icon="history"
+					label={t('archive.undo')}
+					disabled={archiveBusy}
+					onclick={() => archiveNow(true)}
+				/>
+			{/if}
+			<a
+				class="icon-link"
+				href={resolve('/archive')}
+				aria-label={t('archive.open')}
+				title={t('archive.open')}
+			>
+				<Icon name="book" />
+			</a>
+		</div>
+		{#if archiveMessage}<p class="small info" role="status">{archiveMessage}</p>{/if}
+
+		<h3>{t('archive.archivists')}</h3>
+		<p class="small info">{t('archive.archivistsExplain')}</p>
+		<ul class="list">
+			{#each candidates as m (m.id)}
+				<li class="row">
+					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
+					<span class="grow">{m.displayName}</span>
+					<input
+						type="checkbox"
+						role="switch"
+						class="toggle"
+						aria-label={m.displayName}
+						checked={(group?.archivists ?? []).includes(m.id)}
+						onchange={(e) => toggleArchivist(m.id, e.currentTarget.checked)}
 					/>
 				</li>
 			{/each}
 		</ul>
-	{/if}
+	</section>
 
-	<h2>{t('manage.activeLinks', { count: activeInvites.length })}</h2>
-	{#if activeInvites.length === 0}
-		<p class="info">{t('common.none')}</p>
-	{/if}
-	<ul class="list">
-		{#each activeInvites as i (i.id)}
-			<li class="card row">
-				<div class="grow">
-					<strong>
-						{i.memberName
-							? t('manage.linkForMember', { member: i.memberName })
-							: t('manage.linkForAnyone')}
-					</strong>
-					<p class="info small">
-						{t('manage.validUntil', { date: date(i.expiresAt), name: i.createdByName })}
-					</p>
-				</div>
-				<IconButton icon="link-off" label={t('manage.revoke')} onclick={() => revokeInvite(i.id)} />
-			</li>
-		{/each}
-	</ul>
-
-	<h2>{t('event.title')}</h2>
-	<form class="card stack" onsubmit={submitDate}>
-		<p class="small">
-			{sintEvent && !sintEvent.celebrationAt ? t('event.noDate') + ' ' : ''}{t('event.explain')}
-		</p>
-		<label>
-			{t('event.dateLabel')}
-			<input
-				type="datetime-local"
-				required
-				bind:value={when}
-				oninput={() => {
-					whenEdited = true;
-					dateSaved = false;
-				}}
-			/>
-		</label>
-		<div class="buttons">
-			{#if sintEvent?.celebrationAt}
+	<section class="card block">
+		<h2><Icon name="user-plus" /> {t('manage.invite')}</h2>
+		<div class="stack">
+			<p class="small">
+				{t('manage.inviteExplain', { days: INVITE_DAYS })}
+			</p>
+			<div>
 				<IconButton
-					variant="secondary"
-					icon="trash"
-					label={t('event.clear')}
-					disabled={dateBusy}
-					onclick={() => saveDate(null)}
+					variant="primary"
+					icon="link"
+					label={t('manage.newLink')}
+					disabled={busy !== null}
+					aria-busy={busy === 'group'}
+					onclick={() => makeInvite(null)}
 				/>
+			</div>
+			{#if fresh}
+				<p class="small">
+					{fresh.forName
+						? t('manage.personalLinkFor', { member: fresh.forName })
+						: t('manage.inviteLink')}
+				</p>
+				<ShareLink url={fresh.url} title="eSint" text={shareText} />
 			{/if}
-			<IconButton
-				type="submit"
-				variant="primary"
-				icon="check"
-				label={t('common.save')}
-				disabled={dateBusy || !eventId}
-				aria-busy={dateBusy}
-			/>
 		</div>
-		{#if dateSaved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
-	</form>
 
-	<h2>{t('poems.title')}</h2>
-	<div class="card stack">
-		<p class="small">{t('poems.shareExplain')}</p>
-		<label class="switch">
-			<input
-				type="checkbox"
-				role="switch"
-				checked={sintEvent?.poemsShared ?? false}
-				disabled={poemsBusy || !sintEvent}
-				onchange={togglePoems}
-			/>
-			{t('poems.share')}
-		</label>
-	</div>
+		{#if unlinked.length > 0}
+			<h3>{t('manage.unlinked', { count: unlinked.length })}</h3>
+			<p class="info small">
+				{t('manage.unlinkedExplain')}
+			</p>
+			<ul class="list">
+				{#each unlinked as m (m.id)}
+					<li class="row">
+						<Avatar name={m.displayName} photoUrl={m.photoUrl} />
+						<span class="grow">{m.displayName}</span>
+						<IconButton
+							variant="secondary"
+							icon="link"
+							label={`${t('manage.personalLink')}: ${m.displayName}`}
+							disabled={busy !== null}
+							aria-busy={busy === m.id}
+							onclick={() => makeInvite(m)}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
 
-	<h2>{t('group.title')}</h2>
-	<form class="card stack" onsubmit={save}>
-		<label>
-			{t('group.name')}
-			<input required maxlength="60" bind:value={name} oninput={() => (edited = true)} />
-		</label>
-		<label>
-			{t('group.description')}
-			<input maxlength="500" bind:value={description} oninput={() => (edited = true)} />
-		</label>
-		<button type="submit" disabled={saving}>
-			{saving ? t('common.saving') : t('common.save')}
-		</button>
-		{#if saved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
-	</form>
+	<section class="card block">
+		<h2><Icon name="link" /> {t('manage.activeLinks', { count: activeInvites.length })}</h2>
+		{#if activeInvites.length === 0}
+			<p class="info">{t('common.none')}</p>
+		{/if}
+		<ul class="list">
+			{#each activeInvites as i (i.id)}
+				<li class="row">
+					<div class="grow">
+						<strong>
+							{i.memberName
+								? t('manage.linkForMember', { member: i.memberName })
+								: t('manage.linkForAnyone')}
+						</strong>
+						<p class="info small">
+							{t('manage.validUntil', { date: date(i.expiresAt), name: i.createdByName })}
+						</p>
+					</div>
+					<IconButton
+						icon="link-off"
+						label={t('manage.revoke')}
+						onclick={() => revokeInvite(i.id)}
+					/>
+				</li>
+			{/each}
+		</ul>
+	</section>
+
+	<section class="card block">
+		<h2><Icon name="settings" /> {t('group.title')}</h2>
+		<form class="stack" onsubmit={save}>
+			<label>
+				{t('group.name')}
+				<input required maxlength="60" bind:value={name} oninput={() => (edited = true)} />
+			</label>
+			<label>
+				{t('group.description')}
+				<input maxlength="500" bind:value={description} oninput={() => (edited = true)} />
+			</label>
+			<div class="buttons">
+				<IconButton
+					type="submit"
+					variant="primary"
+					icon="check"
+					label={t('common.save')}
+					disabled={saving}
+					aria-busy={saving}
+				/>
+			</div>
+			{#if saved}<p class="info small" role="status">{t('common.saved')}</p>{/if}
+		</form>
+	</section>
 {/if}
 
 <style>
-	h1 {
+	.block {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+	}
+	.block h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 1.1rem;
+		margin: 0;
 		color: var(--red);
 	}
-	h2 {
-		font-size: 1.1rem;
-		margin-top: 1.5rem;
+	h3 {
+		font-size: 0.95rem;
+		margin: 0.5rem 0 0;
+	}
+	.list li + li {
+		border-top: 1px solid var(--border, #eee);
+		padding-top: 0.5rem;
 	}
 	.list {
 		list-style: none;
@@ -395,16 +484,18 @@
 		justify-content: flex-end;
 		gap: 0.5rem;
 	}
-	.switch {
+	.archive-buttons {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
-		gap: 0.6rem;
-		font-weight: 600;
+		gap: 0.5rem;
 	}
-	.switch input {
-		width: 2.6rem;
-		height: 1.5rem;
+	.archive-buttons .icon-link {
+		margin: 0;
+	}
+	.toggle {
+		width: 1.4rem;
+		height: 1.4rem;
 		accent-color: var(--red);
+		flex-shrink: 0;
 	}
 </style>

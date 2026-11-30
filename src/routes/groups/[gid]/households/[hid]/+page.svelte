@@ -1,10 +1,10 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { formatDate, t } from '#lib/i18n/index.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Avatar from '#lib/Avatar.svelte';
-	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import MemberAvatars from '#lib/MemberAvatars.svelte';
 	import LinkCard from '#lib/LinkCard.svelte';
@@ -270,17 +270,6 @@
 
 <svelte:head><title>{household?.listName ?? t('list.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]', { gid })}
-		aria-label={t('group.title')}
-		title={t('group.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 {#if household}
 	{#if renaming}
 		<form class="rename" onsubmit={saveListName}>
@@ -294,10 +283,14 @@
 			/>
 		</form>
 	{:else}
-		<div class="title-row">
-			<h1>{household.listName}</h1>
-			{#if ours && me}
-				<span class="title-tools">
+		<PageHeader
+			{gid}
+			title={household.listName}
+			back={resolve('/groups/[gid]', { gid })}
+			backLabel={t('group.title')}
+		>
+			{#snippet actions()}
+				{#if ours && me}
 					<IconButton icon="pencil" label={t('list.rename')} onclick={startRename} />
 					{#if !adding}
 						<IconButton
@@ -307,9 +300,9 @@
 							onclick={() => (adding = true)}
 						/>
 					{/if}
-				</span>
-			{/if}
-		</div>
+				{/if}
+			{/snippet}
+		</PageHeader>
 	{/if}
 	<p class="who">
 		<MemberAvatars members={listMembers} /> <span class="info">{household.name}</span>
@@ -460,10 +453,6 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin-bottom: 0.25rem;
-	}
 	.who {
 		display: flex;
 		align-items: center;
@@ -494,20 +483,6 @@
 		min-width: 0;
 		font-size: 1.2rem;
 		font-weight: 700;
-	}
-	.title-tools {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	.title-row h1 {
-		margin: 0.25rem 0;
 	}
 	.wish {
 		display: flex;

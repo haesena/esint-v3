@@ -158,19 +158,7 @@
 			<Icon name="feather" size={28} />
 			<strong>{t('poems.title')}</strong>
 		</a>
-		{#if sintEvent?.poemsShared}
-			<a class="card tile wide" href={resolve('/groups/[gid]/poems/all', { gid: active.groupId })}>
-				<Icon name="book" size={28} />
-				<strong>{t('poems.all')}</strong>
-			</a>
-		{/if}
 	</div>
-	<p>
-		<a class="with-icon" href={resolve('/groups/[gid]', { gid: active.groupId })}>
-			<Icon name="users" />
-			{t('home.allWishlists')}
-		</a>
-	</p>
 {/if}
 
 {#if memberships?.length === 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/PageHeader.svelte';
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,6 +25,7 @@
 		type PoemFields
 	} from '#lib/poems.js';
 	import { session } from '#lib/session.svelte.js';
+	import { transcribePoem } from '#lib/archive.js';
 
 	const gid = $derived(page.params.gid ?? '');
 	let pid = $state(page.params.pid ?? 'new');
@@ -243,6 +245,39 @@
 	}
 
 	// --- full-screen writing (phone): the hints become a toolbar above the keyboard ---
+	// --- photo → text (e.g. a poem written on paper first) ---
+	let photoEl = $state<HTMLInputElement>();
+	let readingPhoto = $state(false);
+	let photoError = $state('');
+	async function photoChosen(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		readingPhoto = true;
+		photoError = '';
+		try {
+			const r = await transcribePoem(gid, file);
+			if (!r.text) {
+				photoError = t('archive.readFailed');
+				return;
+			}
+			if (!fields.text.trim() || confirm(t('archive.replaceText'))) {
+				fields.text = r.text;
+				if (r.title && !fields.title.trim()) fields.title = r.title;
+				changed();
+			}
+		} catch (e) {
+			console.error(e);
+			photoError =
+				e instanceof FunctionsError && e.message === 'photo-limit'
+					? t('archive.photoLimit')
+					: t('archive.readFailed');
+		} finally {
+			readingPhoto = false;
+		}
+	}
+
 	let fullscreen = $state(false);
 	let viewport = $state('');
 	$effect(() => {
@@ -331,23 +366,16 @@
 
 <svelte:head><title>{fields.title || t('poems.title')} · eSint</title></svelte:head>
 
-<p>
-	<a
-		class="icon-link"
-		href={resolve('/groups/[gid]/poems', { gid })}
-		aria-label={t('poems.title')}
-		title={t('poems.title')}
-	>
-		<Icon name="arrow-left" />
-	</a>
-</p>
-
 {#if notFound}
 	<p class="card">{t('poems.notFound')}</p>
 {:else}
-	<div class="title-row">
-		<h1>{pid === 'new' ? t('poems.new') : t('poems.edit')}</h1>
-		<span class="tools">
+	<PageHeader
+		{gid}
+		title={pid === 'new' ? t('poems.new') : t('poems.edit')}
+		back={resolve('/groups/[gid]/poems', { gid })}
+		backLabel={t('poems.title')}
+	>
+		{#snippet actions()}
 			<IconButton
 				icon="bulb"
 				label={t('hints.open')}
@@ -361,8 +389,8 @@
 				onclick={() => (reading = true)}
 			/>
 			<IconButton icon="trash" label={t('poems.delete')} onclick={remove} />
-		</span>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if secret}
 		<p class="secret-note"><Icon name="eye-off" size={16} /> {t('poems.secretNote')}</p>
@@ -444,12 +472,31 @@
 			{:else}
 				<div class="text-label">
 					<span>{t('poems.text')}</span>
-					<IconButton
-						icon="maximize"
-						label={t('poems.fullscreen')}
-						onclick={() => (fullscreen = true)}
+					<span class="text-tools">
+						<IconButton
+							icon="camera"
+							label={readingPhoto ? t('archive.reading') : t('archive.photo')}
+							disabled={readingPhoto}
+							aria-busy={readingPhoto}
+							onclick={() => photoEl?.click()}
+						/>
+						<IconButton
+							icon="maximize"
+							label={t('poems.fullscreen')}
+							onclick={() => (fullscreen = true)}
+						/>
+					</span>
+					<input
+						class="photo-input"
+						type="file"
+						accept="image/*"
+						capture="environment"
+						bind:this={photoEl}
+						onchange={photoChosen}
 					/>
 				</div>
+				{#if readingPhoto}<p class="info small">{t('archive.reading')}</p>{/if}
+				{#if photoError}<p class="error small" role="alert">{photoError}</p>{/if}
 			{/if}
 			<textarea
 				rows="16"
@@ -588,20 +635,12 @@
 {/if}
 
 <style>
-	h1 {
-		color: var(--red);
-		margin: 0.25rem 0;
-	}
-	.title-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		margin-bottom: 0.75rem;
-	}
-	.tools {
-		display: flex;
+	.text-tools {
+		display: inline-flex;
 		gap: 0.25rem;
+	}
+	.photo-input {
+		display: none;
 	}
 	textarea {
 		font: inherit;

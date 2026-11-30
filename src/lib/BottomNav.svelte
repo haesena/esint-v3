@@ -6,22 +6,24 @@
 	import { t, type MessageKey } from './i18n/index.svelte';
 	import { activeGroup } from './activeGroup.svelte';
 
-	type Tab = 'start' | 'groups' | 'lists' | 'gifts' | 'poems';
+	type Tab = 'start' | 'groups' | 'lists' | 'gifts' | 'poems' | 'archive';
 
 	const gid = $derived(activeGroup.groupId);
 	const path = $derived(page.url.pathname);
 	const current = $derived<Tab | null>(
 		path === '/'
 			? 'start'
-			: path === '/groups' || path === '/groups/new' || path.startsWith('/invite')
-				? 'groups'
-				: /^\/groups\/[^/]+\/gifts/.test(path)
-					? 'gifts'
-					: /^\/groups\/[^/]+\/poems/.test(path)
-						? 'poems'
-						: /^\/groups\/[^/]+/.test(path) && !/\/manage$/.test(path)
-							? 'lists'
-							: null
+			: path.startsWith('/archive')
+				? 'archive'
+				: path === '/groups' || path === '/groups/new' || path.startsWith('/invite')
+					? 'groups'
+					: /^\/groups\/[^/]+\/gifts/.test(path)
+						? 'gifts'
+						: /^\/groups\/[^/]+\/poems/.test(path)
+							? 'poems'
+							: /^\/groups\/[^/]+/.test(path) && !/\/manage$/.test(path)
+								? 'lists'
+								: null
 	);
 
 	const tabs = $derived<{ id: Tab; icon: IconName; label: MessageKey; href: string | null }[]>([
@@ -44,7 +46,8 @@
 			icon: 'feather',
 			label: 'nav.poems',
 			href: gid ? resolve('/groups/[gid]/poems', { gid }) : null
-		}
+		},
+		{ id: 'archive', icon: 'archive', label: 'nav.archive', href: resolve('/archive') }
 	]);
 </script>
 
@@ -104,6 +107,18 @@
 	}
 	.disabled {
 		opacity: 0.4;
+	}
+	/* Very narrow phones (320–359 px): six labels only fit a bit smaller. */
+	@media (max-width: 359px) {
+		.bottom-nav {
+			padding-left: 0;
+			padding-right: 0;
+		}
+		a,
+		.disabled {
+			font-size: 0.62rem;
+			letter-spacing: -0.01em;
+		}
 	}
 	span {
 		white-space: nowrap;
