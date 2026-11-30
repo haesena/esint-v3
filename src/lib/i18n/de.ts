@@ -469,5 +469,7 @@ export const de: Record<MessageKey, string> = {
 	'archive.scanFailed':
 		'Das Gedicht ist gespeichert, der Scan aber nicht (Speicher ist noch nicht eingeschaltet).',
 	'archive.scanMissing': 'Das Original konnte nicht geöffnet werden.',
-	'archive.tooBig': 'Dieses PDF ist zu groß (max. 6 MB).'
+	'archive.tooBig': 'Dieses PDF ist zu groß (max. 6 MB).',
+	'archive.takePhoto': 'Foto von einem gedruckten Gedicht machen',
+	'archive.uploadFile': 'PDF oder Foto hochladen'
 };

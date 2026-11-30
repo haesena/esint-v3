@@ -448,5 +448,7 @@ export const en: Record<MessageKey, string> = {
 	'archive.hasOriginal': 'The original is kept.',
 	'archive.scanFailed': 'The poem was saved, but the scan wasn’t (storage isn’t switched on yet).',
 	'archive.scanMissing': 'The original could not be opened.',
-	'archive.tooBig': 'This PDF is too big (max. 6 MB).'
+	'archive.tooBig': 'This PDF is too big (max. 6 MB).',
+	'archive.takePhoto': 'Take a photo of a printed poem',
+	'archive.uploadFile': 'Upload a PDF or photo'
 };

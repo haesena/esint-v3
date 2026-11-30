@@ -48,6 +48,7 @@
 	} = $props();
 
 	// --- scan → text ---
+	let cameraEl = $state<HTMLInputElement>();
 	let fileEl = $state<HTMLInputElement>();
 	let reading = $state(false);
 	let scanError = $state('');
@@ -237,9 +238,15 @@
 			<span class="text-tools">
 				<IconButton
 					icon="camera"
-					label={reading ? t('archive.reading') : t('archive.scan')}
+					label={reading ? t('archive.reading') : t('archive.takePhoto')}
 					disabled={reading}
 					aria-busy={reading}
+					onclick={() => cameraEl?.click()}
+				/>
+				<IconButton
+					icon="file-upload"
+					label={reading ? t('archive.reading') : t('archive.uploadFile')}
+					disabled={reading}
 					onclick={() => fileEl?.click()}
 				/>
 				<IconButton
@@ -248,10 +255,19 @@
 					onclick={() => (fullscreen = true)}
 				/>
 			</span>
+			<!-- Camera straight away; and a file picker for a PDF or a photo taken earlier. -->
 			<input
 				class="file-input"
 				type="file"
-				accept="image/*,application/pdf"
+				accept="image/*"
+				capture="environment"
+				bind:this={cameraEl}
+				onchange={fileChosen}
+			/>
+			<input
+				class="file-input"
+				type="file"
+				accept="application/pdf,image/*"
 				bind:this={fileEl}
 				onchange={fileChosen}
 			/>
