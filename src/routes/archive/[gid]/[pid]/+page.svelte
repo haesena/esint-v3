@@ -15,13 +15,22 @@
 		transcribePoem,
 		watchArchivePoem
 	} from '#lib/archive.js';
-	import { watchGroup, watchMembers } from '#lib/groups.js';
+	import {
+		watchEvent,
+		watchEventGifts,
+		watchGroup,
+		watchHouseholds,
+		watchMembers
+	} from '#lib/groups.js';
 	import { LOCALE_NAMES, t } from '#lib/i18n/index.svelte.js';
 	import { POEM_LANGUAGES, detectLanguage, type PoemLanguage } from '#lib/language.js';
-	import type { ArchivePoem, Group, Member } from '#lib/model.js';
+	import type { ArchivePoem, Gift, Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
 
-	/** Type in (or correct) a poem of an earlier year; "Save and next" for typing many in a row. */
+	/**
+	 * Type in (or correct) a poem of an earlier year: choose the group (the year), the person and,
+	 * once that group's pakjesavond is over, the gift they got. "Save and next" for many in a row.
+	 */
 	const gid = $derived(page.params.gid ?? '');
 	const pid = $derived(page.params.pid ?? 'new');
 	const isNew = $derived(pid === 'new');
@@ -34,6 +43,27 @@
 	const allowed = $derived(canArchive(group, me));
 	/** Other groups where I may add poems (to switch the group of a new poem). */
 	const myGroups = $derived(activeGroup.memberships ?? []);
+
+	let households = $state<Household[]>([]);
+	$effect(() => watchHouseholds(gid, (h) => (households = h)));
+	let sintEvent = $state<SintEvent | null>(null);
+	$effect(() => {
+		const eid = group?.currentEventId;
+		sintEvent = null;
+		if (!eid) return;
+		return watchEvent(gid, eid, (e) => (sintEvent = e));
+	});
+	/** Pakjesavond of this group is over: archivists may see all its gifts (rules). */
+	const passed = $derived(
+		!!sintEvent?.celebrationAt && sintEvent.celebrationAt.getTime() < Date.now()
+	);
+	let gifts = $state<Gift[]>([]);
+	$effect(() => {
+		const eid = group?.currentEventId;
+		gifts = [];
+		if (!eid || !allowed || !passed) return;
+		return watchEventGifts(gid, eid, (g) => (gifts = g));
+	});
 
 	// The last year typed stays for the next poem (and the next visit).
 	const YEAR_KEY = 'esint.archiveYear';
@@ -49,6 +79,13 @@
 
 	let year = $state(lastYear());
 	let forWhom = $state('');
+	/** The person it was for: a member of the group, or OTHER (a name typed in). */
+	const OTHER = '__other';
+	let person = $state('');
+	let memberId = $state<string | null>(null);
+	let recipientHouseholdId = $state<string | null>(null);
+	let giftId = $state<string | null>(null);
+	let giftName = $state('');
 	let from = $state('');
 	let title = $state('');
 	let text = $state('');
@@ -65,6 +102,11 @@
 			if (existing === undefined && p) {
 				year = p.year;
 				forWhom = p.forWhom;
+				memberId = p.memberId;
+				person = p.memberId ?? OTHER;
+				recipientHouseholdId = p.recipientHouseholdId;
+				giftId = p.giftId;
+				giftName = p.giftName ?? '';
 				from = p.from;
 				title = p.title;
 				text = p.text;
@@ -74,13 +116,42 @@
 		});
 	});
 	const readOnly = $derived(!!existing?.sourceEventId);
+
+	// A new poem in a group whose date is known: the year of that pakjesavond.
+	$effect(() => {
+		if (isNew && sintEvent?.celebrationAt) year = sintEvent.celebrationAt.getFullYear();
+	});
+
+	const people = $derived(
+		members.filter((m) => m.displayName).sort((a, b) => a.displayName.localeCompare(b.displayName))
+	);
+	function personChanged() {
+		const m = members.find((x) => x.id === person);
+		memberId = m?.id ?? null;
+		recipientHouseholdId = m?.householdId ?? null;
+		forWhom = m?.displayName ?? '';
+		giftId = null;
+		giftName = '';
+	}
+	/** Gifts the chosen person's household got (with "wie precies" first when it matches). */
+	const giftsFor = $derived(
+		recipientHouseholdId ? gifts.filter((g) => g.recipientHouseholdId === recipientHouseholdId) : []
+	);
+	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '';
+	const giftLabel = (g: Gift) => {
+		const by = householdName(g.buyerHouseholdId);
+		return `${g.name}${g.forWhom ? ` (${g.forWhom})` : ''}${by ? ` · ${by}` : ''}`;
+	};
+	function giftChanged(value: string) {
+		const g = giftsFor.find((x) => x.id === value);
+		giftId = g?.id ?? null;
+		giftName = g?.name ?? '';
+	}
 	const detected = $derived(detectLanguage(text));
-	const names = $derived([...new Set(members.map((m) => m.displayName))].sort());
 
 	let busy = $state(false);
 	let error = $state('');
 	let saved = $state(false);
-	let forWhomEl = $state<HTMLInputElement>();
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -94,7 +165,18 @@
 				gid,
 				isNew ? null : pid,
 				uid,
-				{ year, forWhom, from, title, text, language },
+				{
+					year,
+					forWhom,
+					from,
+					title,
+					text,
+					language,
+					memberId,
+					recipientHouseholdId,
+					giftId,
+					giftName
+				},
 				existing ? { addedBy: existing.addedBy } : undefined
 			);
 			try {
@@ -103,13 +185,13 @@
 				// Not remembered: fine.
 			}
 			if (isNew) {
-				// Next poem: same year and signature, the rest empty.
-				forWhom = '';
+				// Next poem: same group, year, person and signature; the gift and the poem empty.
+				giftId = null;
+				giftName = '';
 				title = '';
 				text = '';
 				language = null;
 				saved = true;
-				forWhomEl?.focus();
 				window.scrollTo({ top: 0, behavior: 'smooth' });
 			} else {
 				await goto(resolve('/archive'));
@@ -208,6 +290,62 @@
 			</label>
 		{/if}
 
+		<div class="two">
+			<label class="year">
+				{t('archive.year')}
+				<input type="number" min="1900" max="2100" required bind:value={year} />
+			</label>
+			<label class="grow">
+				{t('archive.person')}
+				<select
+					required
+					value={person}
+					onchange={(e) => {
+						person = e.currentTarget.value;
+						personChanged();
+					}}
+				>
+					<option value="" disabled>{t('archive.choosePerson')}</option>
+					{#each people as m (m.id)}
+						<option value={m.id}>{m.displayName}</option>
+					{/each}
+					<option value={OTHER}>{t('archive.someoneElse')}</option>
+				</select>
+			</label>
+		</div>
+		{#if person === OTHER}
+			<label>
+				{t('archive.forWhom')}
+				<input required maxlength="60" bind:value={forWhom} />
+			</label>
+		{/if}
+
+		{#if person && person !== OTHER}
+			{#if passed && giftsFor.length > 0}
+				<label>
+					{t('archive.gift')}
+					<select value={giftId ?? ''} onchange={(e) => giftChanged(e.currentTarget.value)}>
+						<option value="">{t('archive.noGift')}</option>
+						{#each giftsFor as g (g.id)}
+							<option value={g.id}>
+								{giftLabel(g)}
+							</option>
+						{/each}
+					</select>
+				</label>
+			{:else if !sintEvent?.celebrationAt}
+				<p class="info small">{t('archive.needDate')}</p>
+			{:else if !passed}
+				<p class="info small">{t('archive.notPassedYet')}</p>
+			{/if}
+		{/if}
+		{#if !giftId}
+			<label>
+				{t('archive.giftName')}
+				<input maxlength="200" bind:value={giftName} />
+			</label>
+		{/if}
+
 		<div class="photo">
 			<label class="button secondary with-icon" aria-busy={reading}>
 				<Icon name="camera" />
@@ -224,25 +362,6 @@
 			{#if photoError}<p class="error small" role="alert">{photoError}</p>{/if}
 		</div>
 
-		<div class="two">
-			<label class="year">
-				{t('archive.year')}
-				<input type="number" min="1900" max="2100" required bind:value={year} />
-			</label>
-			<label class="grow">
-				{t('archive.forWhom')}
-				<input
-					required
-					maxlength="60"
-					list="archive-names"
-					bind:value={forWhom}
-					bind:this={forWhomEl}
-				/>
-				<datalist id="archive-names">
-					{#each names as n (n)}<option value={n}></option>{/each}
-				</datalist>
-			</label>
-		</div>
 		<label>
 			{t('archive.from')}
 			<input maxlength="60" placeholder={t('archive.fromPlaceholder')} bind:value={from} />

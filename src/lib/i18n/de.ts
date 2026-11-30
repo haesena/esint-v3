@@ -453,5 +453,15 @@ export const de: Record<MessageKey, string> = {
 		'Admins können es immer. Schalte es für alle ein, die die Gedichte von früher abtippen oder fotografieren wollen.',
 	'archive.open': 'Archiv öffnen',
 	'archive.forLine': 'Für {name} · {year}',
-	'archive.count': '· {count}'
+	'archive.count': '· {count}',
+	'archive.person': 'Für wen',
+	'archive.choosePerson': 'Person wählen…',
+	'archive.someoneElse': 'Jemand anderes…',
+	'archive.gift': 'Zu welchem Geschenk?',
+	'archive.noGift': 'Kein Geschenk aus der App',
+	'archive.giftName': 'Geschenk (optional)',
+	'archive.needDate':
+		'Setz zuerst das Datum des Festes dieser Gruppe (Gruppe verwalten), dann kannst du das Geschenk wählen.',
+	'archive.notPassedYet':
+		'Das Fest dieser Gruppe ist noch nicht vorbei: die Geschenke sind noch geheim. Gedichte von diesem Jahr schreibst du zu den Geschenken; nach dem Fest kommen sie ins Archiv.'
 };

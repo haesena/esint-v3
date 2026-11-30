@@ -36,6 +36,12 @@ service cloud.firestore {
         && get(memberPath(gid, groupData(gid).accounts[request.auth.uid])).data.role == 'admin';
     }
 
+    // Members the admin chose to put poems of earlier years in the archive; admins always can.
+    function canArchive(gid) {
+      return isAdmin(gid) || (isMember(gid)
+        && groupData(gid).get('archivists', []).hasAny([groupData(gid).accounts[request.auth.uid]]));
+    }
+
     // An invite is usable when it belongs to the group, is not revoked or expired, and is meant
     // for this member (claim link) or for anyone (memberId == null: join as a new member).
     function validInvite(inviteId, gid, mid) {
@@ -253,17 +259,15 @@ service cloud.firestore {
       // members they chose (group.archivists) type them in; copies of this year's poems
       // (sourceEventId set) are written by the archivePoems function only.
       match /archivePoems/{poemId} {
-        function isArchivist() {
-          return isMember(gid)
-            && groupData(gid).get('archivists', []).hasAny([groupData(gid).accounts[request.auth.uid]]);
-        }
-
         function canType() {
-          return isAdmin(gid) || isArchivist();
+          return canArchive(gid);
         }
 
         function validArchivePoem(d) {
-          return d.keys().hasOnly(['year', 'forWhom', 'from', 'title', 'text', 'giftName', 'language', 'addedBy', 'createdAt', 'updatedAt'])
+          return d.keys().hasOnly(['year', 'forWhom', 'from', 'title', 'text', 'giftName', 'giftId', 'recipientHouseholdId', 'memberId', 'language', 'addedBy', 'createdAt', 'updatedAt'])
+            && (!('giftId' in d) || d.giftId == null || d.giftId is string)
+            && (!('recipientHouseholdId' in d) || d.recipientHouseholdId == null || d.recipientHouseholdId is string)
+            && (!('memberId' in d) || d.memberId == null || d.memberId is string)
             && d.year is int && d.year >= 1900 && d.year <= 2100
             && d.forWhom is string && d.forWhom.trim().size() > 0 && d.forWhom.size() <= 60
             && d.from is string && d.from.size() <= 60
@@ -288,6 +292,12 @@ service cloud.firestore {
       match /events/{eid} {
         function eventPath() {
           return /databases/$(database)/documents/groups/$(gid)/events/$(eid);
+        }
+
+        // Pakjesavond of this event is over (its date is set and has passed).
+        function eventPassed() {
+          let at = get(eventPath()).data.get('celebrationAt', null);
+          return at != null && at < request.time;
         }
 
         function activeEvent() {
@@ -332,7 +342,8 @@ service cloud.firestore {
               && g.createdBy == groupData(gid).accounts[request.auth.uid];
           }
 
-          allow read: if ours();
+          // Once the evening is over, archivists see all gifts, to link old poems to them.
+          allow read: if ours() || (canArchive(gid) && eventPassed());
 
           allow create: if isMember(gid) && activeEvent() && validGift(request.resource.data)
             && request.resource.data.createdAt == request.time

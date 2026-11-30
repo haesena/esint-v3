@@ -246,6 +246,20 @@ export function watchClaims(
 }
 
 /** Gifts bought by your household in this event (shared between partners). */
+/** All gifts of an event: for archivists, once pakjesavond is over (to link old poems). */
+export function watchEventGifts(
+	gid: string,
+	eventId: string,
+	next: (g: Gift[]) => void,
+	onError?: OnError
+): Unsubscribe {
+	return onSnapshot(
+		collection(db, 'groups', gid, 'events', eventId, 'gifts'),
+		(s) => next(s.docs.map((d) => withId<Gift>(d)).sort((a, b) => a.name.localeCompare(b.name))),
+		report(onError, 'load.gifts')
+	);
+}
+
 export function watchOurGifts(
 	gid: string,
 	eventId: string,

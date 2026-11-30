@@ -450,5 +450,15 @@ export const fr: Record<MessageKey, string> = {
 		'Les admins le peuvent toujours. Active-le pour qui veut taper ou photographier les poèmes d’avant.',
 	'archive.open': 'Ouvrir les archives',
 	'archive.forLine': 'Pour {name} · {year}',
-	'archive.count': '· {count}'
+	'archive.count': '· {count}',
+	'archive.person': 'Pour qui',
+	'archive.choosePerson': 'Choisir une personne…',
+	'archive.someoneElse': 'Quelqu’un d’autre…',
+	'archive.gift': 'Avec quel cadeau ?',
+	'archive.noGift': 'Pas de cadeau de l’app',
+	'archive.giftName': 'Cadeau (facultatif)',
+	'archive.needDate':
+		'Indique d’abord la date de la fête de ce groupe (Gérer le groupe), puis tu pourras choisir le cadeau.',
+	'archive.notPassedYet':
+		'La fête de ce groupe n’a pas encore eu lieu : les cadeaux sont encore secrets. Les poèmes de cette année s’écrivent avec les cadeaux et vont aux archives après la fête.'
 };

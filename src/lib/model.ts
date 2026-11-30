@@ -112,6 +112,10 @@ export interface ArchivePoem {
 	title: string;
 	text: string;
 	giftName: string | null;
+	/** The gift, person and household it was for, when linked (old groups: chosen by the archivist). */
+	giftId: string | null;
+	memberId: string | null;
+	recipientHouseholdId: string | null;
 	language: 'nl' | 'en' | 'de' | 'fr' | null;
 	/** Set on copies of this year's poems (managed by the archivePoems function). */
 	sourceEventId: string | null;

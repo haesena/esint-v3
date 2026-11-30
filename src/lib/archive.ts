@@ -31,6 +31,10 @@ function toArchivePoem(gid: string, id: string, d: DocumentData): ArchivePoem {
 		title: String(d.title ?? ''),
 		text: String(d.text ?? ''),
 		giftName: typeof d.giftName === 'string' ? d.giftName : null,
+		giftId: typeof d.giftId === 'string' ? d.giftId : null,
+		memberId: typeof d.memberId === 'string' ? d.memberId : null,
+		recipientHouseholdId:
+			typeof d.recipientHouseholdId === 'string' ? d.recipientHouseholdId : null,
 		language,
 		sourceEventId: typeof d.sourceEventId === 'string' ? d.sourceEventId : null,
 		addedBy: String(d.addedBy ?? '')
@@ -73,6 +77,11 @@ export interface ArchiveFields {
 	title: string;
 	text: string;
 	language: PoemLanguage | null;
+	/** Optional links: the person (member) and household it was for, and the gift. */
+	memberId: string | null;
+	recipientHouseholdId: string | null;
+	giftId: string | null;
+	giftName: string;
 }
 
 /** Add (id null) or change a poem typed in by hand; returns its id. */
@@ -90,7 +99,10 @@ export async function saveArchivePoem(
 		from: f.from.trim().slice(0, 60),
 		title: f.title.trim().slice(0, 200),
 		text: f.text.replace(/\s+$/, '').slice(0, 20000),
-		giftName: null,
+		giftName: f.giftName.trim().slice(0, 200) || null,
+		giftId: f.giftId,
+		memberId: f.memberId,
+		recipientHouseholdId: f.recipientHouseholdId,
 		language: f.language,
 		updatedAt: serverTimestamp()
 	};

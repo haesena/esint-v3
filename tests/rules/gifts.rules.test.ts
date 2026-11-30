@@ -6,9 +6,11 @@ import {
 	type RulesTestEnvironment
 } from '@firebase/rules-unit-testing';
 import {
+	collection,
 	deleteDoc,
 	doc,
 	getDoc,
+	getDocs,
 	serverTimestamp,
 	setDoc,
 	updateDoc,
@@ -453,6 +455,45 @@ describe('poem archive', () => {
 		);
 		await assertSucceeds(getDoc(doc(as('uTom'), `${A}/ev-sint-p1`)));
 		await assertFails(deleteDoc(doc(as('uLies'), `${A}/ev-sint-p1`)));
+	});
+
+	it('archivists see all gifts once the evening is over, to link old poems to them', async () => {
+		const setDate = (at: Date | null) =>
+			env.withSecurityRulesDisabled((ctx) =>
+				updateDoc(doc(ctx.firestore(), E), { celebrationAt: at })
+			);
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), `${E}/gifts/old1`), {
+				buyerHouseholdId: 'hT',
+				recipientHouseholdId: 'hL',
+				name: 'Sjaal'
+			})
+		);
+		const gifts = collection(as('uLies'), `${E}/gifts`);
+		// Not an archivist, or the evening hasn't happened yet: only your own household's gifts.
+		await setDate(new Date(Date.now() - 86400000));
+		await assertFails(getDocs(gifts));
+		await makeLiesArchivist();
+		await setDate(null);
+		await assertFails(getDocs(gifts));
+		await setDate(new Date(Date.now() + 86400000));
+		await assertFails(getDoc(doc(as('uLies'), `${E}/gifts/old1`)));
+		// Over: Lies sees them all, also the ones for herself.
+		await setDate(new Date(Date.now() - 86400000));
+		await assertSucceeds(getDocs(gifts));
+		await assertSucceeds(getDoc(doc(as('uLies'), `${E}/gifts/old1`)));
+		await assertFails(getDocs(collection(as('uTom'), `${E}/gifts`)));
+	});
+
+	it('an archived poem can be linked to a person and a gift', async () => {
+		await makeLiesArchivist();
+		await assertSucceeds(
+			setDoc(
+				doc(as('uLies'), `${A}/linked`),
+				entry({ giftId: 'old1', recipientHouseholdId: 'hL', memberId: 'lies', giftName: 'Sjaal' })
+			)
+		);
+		await assertFails(setDoc(doc(as('uLies'), `${A}/bad`), entry({ giftId: 5 })));
 	});
 
 	it('admins choose the archivists; others cannot', async () => {

@@ -433,5 +433,15 @@ export const en: Record<MessageKey, string> = {
 		'Admins always can. Turn it on for whoever wants to type in or photograph the poems of earlier years.',
 	'archive.open': 'Open the archive',
 	'archive.forLine': 'For {name} · {year}',
-	'archive.count': '· {count}'
+	'archive.count': '· {count}',
+	'archive.person': 'For whom',
+	'archive.choosePerson': 'Choose a person…',
+	'archive.someoneElse': 'Someone else…',
+	'archive.gift': 'With which gift?',
+	'archive.noGift': 'No gift from the app',
+	'archive.giftName': 'Gift (optional)',
+	'archive.needDate':
+		'Set this group’s date of the evening first (Manage group), then you can choose the gift.',
+	'archive.notPassedYet':
+		'This group’s evening hasn’t happened yet: the gifts are still secret. This year’s poems are written with the gifts and go to the archive after the evening.'
 };

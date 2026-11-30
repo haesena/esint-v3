@@ -445,7 +445,17 @@ export const nl = {
 		'Beheerders kunnen het altijd. Zet het aan voor wie de gedichten van vroeger wil overtypen of fotograferen.',
 	'archive.open': 'Archief openen',
 	'archive.forLine': 'Voor {name} · {year}',
-	'archive.count': '· {count}'
+	'archive.count': '· {count}',
+	'archive.person': 'Voor wie',
+	'archive.choosePerson': 'Kies een persoon…',
+	'archive.someoneElse': 'Iemand anders…',
+	'archive.gift': 'Bij welk cadeau?',
+	'archive.noGift': 'Geen cadeau uit de app',
+	'archive.giftName': 'Cadeau (optioneel)',
+	'archive.needDate':
+		'Zet eerst de datum van pakjesavond van deze groep (Groep beheren), dan kun je het cadeau kiezen.',
+	'archive.notPassedYet':
+		'Pakjesavond van deze groep is nog niet voorbij: de cadeaus zijn nog geheim. Gedichten van dit jaar schrijf je bij de cadeaus en gaan na pakjesavond naar het archief.'
 } as const;
 
 export type MessageKey = keyof typeof nl;
