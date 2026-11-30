@@ -8,13 +8,14 @@
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { activeGroup } from '#lib/activeGroup.svelte.js';
 	import { canArchive, watchArchive } from '#lib/archive.js';
-	import { watchGroup } from '#lib/groups.js';
+	import { watchEvent, watchGroup } from '#lib/groups.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { ArchivePoem, Group } from '#lib/model.js';
 
 	/**
-	 * The poem archive of all my groups: poems of earlier years typed in by hand, and each year's
-	 * poems once an admin put them in the archive. By year (newest first), then by recipient.
+	 * The poem archive of all my groups: poems of earlier groups typed in by hand, and each group's
+	 * poems once an admin put them in the archive. By group (newest pakjesavond first), then by
+	 * recipient.
 	 */
 	const memberships = $derived(activeGroup.memberships ?? []);
 	let groups = $state<Record<string, Group | null>>({});
@@ -36,6 +37,23 @@
 		return () => stops.forEach((stop) => stop());
 	});
 
+	// Pakjesavond of each group, to show the newest group first.
+	let dates = $state<Record<string, number>>({});
+	$effect(() => {
+		const stops = Object.entries(groups).flatMap(([gid, g]) =>
+			g?.currentEventId
+				? [
+						watchEvent(
+							gid,
+							g.currentEventId,
+							(e) => (dates[gid] = e?.celebrationAt?.getTime() ?? 0)
+						)
+					]
+				: []
+		);
+		return () => stops.forEach((stop) => stop());
+	});
+
 	const loaded = $derived(
 		activeGroup.memberships !== null && memberships.every((m) => poems[m.groupId])
 	);
@@ -48,9 +66,6 @@
 					Number(b.groupId === activeGroup.groupId) - Number(a.groupId === activeGroup.groupId)
 			)
 	);
-	const manyGroups = $derived(memberships.length > 1);
-
-	let filterGroup = $state('');
 	let search = $state('');
 	const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -58,26 +73,25 @@
 		const q = norm(search.trim());
 		return Object.values(poems)
 			.flat()
-			.filter((p) => !filterGroup || p.groupId === filterGroup)
 			.filter(
 				(p) =>
 					!q ||
-					[p.forWhom, p.from, p.title, p.text, p.giftName ?? '', String(p.year)].some((x) =>
-						norm(x).includes(q)
-					)
+					[p.forWhom, p.from, p.title, p.text, p.giftName ?? ''].some((x) => norm(x).includes(q))
 			);
 	});
-	const byYear = $derived(
-		Object.entries(Object.groupBy(shown, (p) => String(p.year)))
-			.sort(([a], [b]) => Number(b) - Number(a))
-			.map(([year, list]) => ({
-				year,
+	const groupName = (gid: string) => groups[gid]?.name ?? '';
+	const byGroup = $derived(
+		Object.entries(Object.groupBy(shown, (p) => p.groupId))
+			.sort(
+				([a], [b]) => (dates[b] ?? 0) - (dates[a] ?? 0) || groupName(b).localeCompare(groupName(a))
+			)
+			.map(([gid, list]) => ({
+				gid,
 				list: (list ?? []).sort(
 					(a, b) => a.forWhom.localeCompare(b.forWhom) || a.title.localeCompare(b.title)
 				)
 			}))
 	);
-
 	const signature = (p: ArchivePoem) => p.from || t('poems.sint');
 	const mayEdit = (p: ArchivePoem) =>
 		!p.sourceEventId &&
@@ -112,30 +126,15 @@
 	<input type="search" placeholder={t('archive.search')} bind:value={search} />
 </label>
 
-{#if manyGroups}
-	<div class="chips" role="group" aria-label={t('archive.group')}>
-		<button type="button" class:on={!filterGroup} onclick={() => (filterGroup = '')}>
-			{t('archive.allGroups')}
-		</button>
-		{#each memberships as m (m.groupId)}
-			<button
-				type="button"
-				class:on={filterGroup === m.groupId}
-				onclick={() => (filterGroup = m.groupId)}
-			>
-				<GroupName gid={m.groupId} />
-			</button>
-		{/each}
-	</div>
-{/if}
-
 {#if !loaded}
 	<p class="info">{t('common.loading')}</p>
 {:else if shown.length === 0}
-	<p class="card info">{search || filterGroup ? t('archive.noMatch') : t('archive.none')}</p>
+	<p class="card info">{search ? t('archive.noMatch') : t('archive.none')}</p>
 {:else}
-	{#each byYear as { year, list } (year)}
-		<h2>{year} <span class="count">{t('archive.count', { count: list.length })}</span></h2>
+	{#each byGroup as { gid, list } (gid)}
+		<h2>
+			<GroupName {gid} /> <span class="count">{t('archive.count', { count: list.length })}</span>
+		</h2>
 		<ul class="list">
 			{#each list as p (p.groupId + p.id)}
 				<li class="card row">
@@ -147,9 +146,6 @@
 								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
 							{/if}
 							<span class="info">– {signature(p)}</span>
-							{#if manyGroups}
-								<span class="group-label"><GroupName gid={p.groupId} /></span>
-							{/if}
 						</span>
 					</button>
 					{#if mayEdit(p)}
@@ -172,7 +168,7 @@
 	<PoemReader
 		title={reading.title}
 		text={reading.text}
-		heading={t('archive.forLine', { name: reading.forWhom, year: reading.year })}
+		heading={t('archive.forLine', { name: reading.forWhom, group: groupName(reading.groupId) })}
 		signature={signature(reading)}
 		onclose={() => (reading = null)}
 	/>
@@ -199,25 +195,6 @@
 		flex: 1;
 		padding: 0.6rem 0;
 		outline: none;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-bottom: 0.75rem;
-	}
-	.chips button {
-		border-radius: 999px;
-		padding: 0.25rem 0.75rem;
-		font-size: 0.85rem;
-		background: var(--surface);
-		color: var(--text);
-		border: 1px solid var(--border);
-	}
-	.chips button.on {
-		background: var(--red);
-		border-color: var(--red);
-		color: #fff;
 	}
 	h2 {
 		font-size: 1.2rem;
@@ -269,12 +246,6 @@
 		align-items: center;
 		gap: 0.2rem;
 		font-weight: 600;
-	}
-	.group-label {
-		font-size: 0.75rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		color: var(--muted);
 	}
 	.icon-link {
 		margin: 0;

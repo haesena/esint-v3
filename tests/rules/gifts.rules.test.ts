@@ -404,7 +404,6 @@ describe('secret gifts and poems (for someone in your own household)', () => {
 describe('poem archive', () => {
 	const A = 'groups/g1/archivePoems';
 	const entry = (over: object = {}) => ({
-		year: 2019,
 		forWhom: 'Tom',
 		from: '',
 		title: 'Voor Tom',
@@ -437,7 +436,7 @@ describe('poem archive', () => {
 
 	it('checks the fields', async () => {
 		await makeLiesArchivist();
-		await assertFails(setDoc(doc(as('uLies'), `${A}/b1`), entry({ year: 1800 })));
+		await assertFails(setDoc(doc(as('uLies'), `${A}/b1`), entry({ forWhom: ' ' })));
 		await assertFails(setDoc(doc(as('uLies'), `${A}/b2`), entry({ text: ' ' })));
 		await assertFails(setDoc(doc(as('uLies'), `${A}/b3`), entry({ addedBy: 'uTom' })));
 		await assertFails(setDoc(doc(as('uLies'), `${A}/b4`), entry({ sourceEventId: 'sint' })));

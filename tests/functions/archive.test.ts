@@ -58,7 +58,7 @@ beforeAll(async () => {
 			poem({ ownerUid: 'uAnna', recipientHouseholdId: 'hA', forWhom: 'Bob', revealAuthor: true })
 		);
 	// Typed in by hand earlier: stays when this year's poems are archived or taken out again.
-	await db.doc(`${A}/old`).set({ year: 2019, forWhom: 'Oma', from: '', title: '', text: 'x' });
+	await db.doc(`${A}/old`).set({ forWhom: 'Oma', from: '', title: '', text: 'x' });
 });
 afterAll(() => deleteAdminApp(admin));
 
@@ -72,7 +72,6 @@ describe('archivePoems', () => {
 		});
 		const anon = (await db.doc(`${A}/ev-sint-anon`).get()).data();
 		expect(anon).toMatchObject({
-			year: 2026,
 			forWhom: 'Lies',
 			from: '',
 			giftName: 'Lego',

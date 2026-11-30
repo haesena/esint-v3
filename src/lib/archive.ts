@@ -25,7 +25,6 @@ function toArchivePoem(gid: string, id: string, d: DocumentData): ArchivePoem {
 	return {
 		id,
 		groupId: gid,
-		year: Number(d.year ?? 0),
 		forWhom: String(d.forWhom ?? ''),
 		from: String(d.from ?? ''),
 		title: String(d.title ?? ''),
@@ -71,7 +70,6 @@ export const canArchive = (group: Group | null | undefined, me: Member | undefin
 	!!group && !!me && (me.role === 'admin' || (group.archivists ?? []).includes(me.id));
 
 export interface ArchiveFields {
-	year: number;
 	forWhom: string;
 	from: string;
 	title: string;
@@ -94,7 +92,6 @@ export async function saveArchivePoem(
 ): Promise<string> {
 	const ref = id ? doc(archiveOf(gid), id) : doc(archiveOf(gid));
 	const data = {
-		year: Math.round(f.year),
 		forWhom: f.forWhom.trim().slice(0, 60),
 		from: f.from.trim().slice(0, 60),
 		title: f.title.trim().slice(0, 200),

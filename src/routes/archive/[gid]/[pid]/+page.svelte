@@ -28,7 +28,7 @@
 	import { session } from '#lib/session.svelte.js';
 
 	/**
-	 * Type in (or correct) a poem of an earlier year: choose the group (the year), the person and,
+	 * Type in (or correct) a poem of an earlier year: choose the group, the person and,
 	 * once that group's pakjesavond is over, the gift they got. "Save and next" for many in a row.
 	 */
 	const gid = $derived(page.params.gid ?? '');
@@ -65,19 +65,6 @@
 		return watchEventGifts(gid, eid, (g) => (gifts = g));
 	});
 
-	// The last year typed stays for the next poem (and the next visit).
-	const YEAR_KEY = 'esint.archiveYear';
-	function lastYear(): number {
-		try {
-			const y = Number(localStorage.getItem(YEAR_KEY));
-			if (y >= 1900 && y <= 2100) return y;
-		} catch {
-			// No storage (private mode): use last year.
-		}
-		return new Date().getFullYear() - 1;
-	}
-
-	let year = $state(lastYear());
 	let forWhom = $state('');
 	/** The person it was for: a member of the group, or OTHER (a name typed in). */
 	const OTHER = '__other';
@@ -100,7 +87,6 @@
 		return watchArchivePoem(gid, pid, (p) => {
 			// Fill the form once; later changes from others don't overwrite typing.
 			if (existing === undefined && p) {
-				year = p.year;
 				forWhom = p.forWhom;
 				memberId = p.memberId;
 				person = p.memberId ?? OTHER;
@@ -116,11 +102,6 @@
 		});
 	});
 	const readOnly = $derived(!!existing?.sourceEventId);
-
-	// A new poem in a group whose date is known: the year of that pakjesavond.
-	$effect(() => {
-		if (isNew && sintEvent?.celebrationAt) year = sintEvent.celebrationAt.getFullYear();
-	});
 
 	const people = $derived(
 		members.filter((m) => m.displayName).sort((a, b) => a.displayName.localeCompare(b.displayName))
@@ -166,7 +147,6 @@
 				isNew ? null : pid,
 				uid,
 				{
-					year,
 					forWhom,
 					from,
 					title,
@@ -179,13 +159,8 @@
 				},
 				existing ? { addedBy: existing.addedBy } : undefined
 			);
-			try {
-				localStorage.setItem(YEAR_KEY, String(year));
-			} catch {
-				// Not remembered: fine.
-			}
 			if (isNew) {
-				// Next poem: same group, year, person and signature; the gift and the poem empty.
+				// Next poem: same group, person and signature; the gift and the poem empty.
 				giftId = null;
 				giftName = '';
 				title = '';
@@ -290,29 +265,23 @@
 			</label>
 		{/if}
 
-		<div class="two">
-			<label class="year">
-				{t('archive.year')}
-				<input type="number" min="1900" max="2100" required bind:value={year} />
-			</label>
-			<label class="grow">
-				{t('archive.person')}
-				<select
-					required
-					value={person}
-					onchange={(e) => {
-						person = e.currentTarget.value;
-						personChanged();
-					}}
-				>
-					<option value="" disabled>{t('archive.choosePerson')}</option>
-					{#each people as m (m.id)}
-						<option value={m.id}>{m.displayName}</option>
-					{/each}
-					<option value={OTHER}>{t('archive.someoneElse')}</option>
-				</select>
-			</label>
-		</div>
+		<label>
+			{t('archive.person')}
+			<select
+				required
+				value={person}
+				onchange={(e) => {
+					person = e.currentTarget.value;
+					personChanged();
+				}}
+			>
+				<option value="" disabled>{t('archive.choosePerson')}</option>
+				{#each people as m (m.id)}
+					<option value={m.id}>{m.displayName}</option>
+				{/each}
+				<option value={OTHER}>{t('archive.someoneElse')}</option>
+			</select>
+		</label>
 		{#if person === OTHER}
 			<label>
 				{t('archive.forWhom')}
@@ -425,18 +394,6 @@
 	}
 	.photo input {
 		display: none;
-	}
-	.two {
-		display: flex;
-		gap: 0.75rem;
-	}
-	.year {
-		width: 6.5rem;
-		flex-shrink: 0;
-	}
-	.grow {
-		flex: 1;
-		min-width: 0;
 	}
 	.poem-text {
 		font-family: Georgia, 'Times New Roman', serif;

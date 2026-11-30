@@ -105,7 +105,6 @@ export interface Poem {
 export interface ArchivePoem {
 	id: string;
 	groupId: string;
-	year: number;
 	forWhom: string;
 	/** Who signed it; empty = "Sint". */
 	from: string;

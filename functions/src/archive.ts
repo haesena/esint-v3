@@ -64,14 +64,11 @@ export async function archiveEventPoems(
 		return { archived: 0, removed: existing.size };
 	}
 
-	const [event, poems, secretPoems, households] = await Promise.all([
-		eventRef.get(),
+	const [poems, secretPoems, households] = await Promise.all([
 		eventRef.collection('poems').get(),
 		eventRef.collection('secretPoems').get(),
 		groupRef.collection('households').get()
 	]);
-	const at = (event.data()?.celebrationAt as Timestamp | null | undefined)?.toDate() ?? now;
-	const year = at.getFullYear();
 	const householdName = (hid: unknown) =>
 		String(households.docs.find((h) => h.id === hid)?.data().name ?? '');
 	const accounts = (group.data()?.accounts ?? {}) as Record<string, string>;
@@ -106,7 +103,6 @@ export async function archiveEventPoems(
 		const forWhom = str(p.forWhom, 60) || householdName(p.recipientHouseholdId).slice(0, 60) || '?';
 		const before = existing.docs.find((d) => d.id === id)?.data();
 		batch.set(archive.doc(id), {
-			year,
 			forWhom,
 			from,
 			title: str(p.title, 200),

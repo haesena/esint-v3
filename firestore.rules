@@ -264,11 +264,10 @@ service cloud.firestore {
         }
 
         function validArchivePoem(d) {
-          return d.keys().hasOnly(['year', 'forWhom', 'from', 'title', 'text', 'giftName', 'giftId', 'recipientHouseholdId', 'memberId', 'language', 'addedBy', 'createdAt', 'updatedAt'])
+          return d.keys().hasOnly(['forWhom', 'from', 'title', 'text', 'giftName', 'giftId', 'recipientHouseholdId', 'memberId', 'language', 'addedBy', 'createdAt', 'updatedAt'])
             && (!('giftId' in d) || d.giftId == null || d.giftId is string)
             && (!('recipientHouseholdId' in d) || d.recipientHouseholdId == null || d.recipientHouseholdId is string)
             && (!('memberId' in d) || d.memberId == null || d.memberId is string)
-            && d.year is int && d.year >= 1900 && d.year <= 2100
             && d.forWhom is string && d.forWhom.trim().size() > 0 && d.forWhom.size() <= 60
             && d.from is string && d.from.size() <= 60
             && d.title is string && d.title.size() <= 200
