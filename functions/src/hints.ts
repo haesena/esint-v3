@@ -9,12 +9,17 @@
  * language of the poem (chosen by the writers or recognised by the app).
  * Limited per household per day (HINTS_PER_DAY); looking up rhyme words is free and doesn't
  * count, with only a generous safety cap (RHYMES_PER_DAY). Uses Claude Haiku via the Anthropic API.
+ * Rhyme words come from our own rhyme lists (pronunciation dictionaries, see rhymeDict.ts); the
+ * model only picks the most usable ones. For words not in the lists the model suggests rhymes
+ * (given only the word, not the poem), and they are checked against the rhyme sound.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
+import { canCheckRhyme, rhymeTail, rhymesWith } from './rhyme.js';
+import { findRhymes, rhymeSound } from './rhymeDict.js';
 
 export const HINTS_PER_DAY = 30;
 /** Rhyme words don't count as hints; this only guards against runaway use. */
@@ -86,16 +91,7 @@ export function buildPrompt(input: HintInput): { system: string; user: string } 
 	]
 		.filter(Boolean)
 		.join('\n\n');
-	if (input.kind === 'rhymes') {
-		return {
-			system:
-				COMMON(input.lang) +
-				` Task: give 8 to 12 words or very short expressions (max 3 words) that rhyme with the ` +
-				`given word (end rhyme, as in a Sinterklaas poem), most usable first. Prefer everyday ` +
-				`words; include a few funny ones. Only the words, no explanations.`,
-			user: `Word: "${input.word}"${context ? `\n\n${context}` : ''}`
-		};
-	}
+	if (input.kind === 'rhymes') return rhymePrompt(input);
 	if (input.kind === 'nudge') {
 		return {
 			system:
@@ -119,12 +115,128 @@ export function buildPrompt(input: HintInput): { system: string; user: string } 
 	};
 }
 
+/** Rhyme words: only the rhyme counts, so no poem as context. */
+export function rhymePrompt(
+	input: HintInput,
+	notRhymes: string[] = []
+): { system: string; user: string } {
+	const lang = LANGS[input.lang];
+	const tail = canCheckRhyme(input.lang) ? rhymeTail(input.word, input.lang) : '';
+	return {
+		system:
+			`You find rhyme words for a Sinterklaas poem in ${lang}. Give 12 to 16 ${lang} words ` +
+			`that rhyme with the given word: a pure end rhyme, where the stressed vowel and ` +
+			`everything after it sound exactly the same (German "Knochen": kochen, Wochen, ` +
+			`gebrochen, versprochen, gerochen, pochen; Dutch "boek": zoek, hoek, broek, vloek, ` +
+			`bezoek). Words that only sound a bit alike (Brocken, Hunde) or are about the same ` +
+			`subject are not rhymes: leave them out. A short expression (max 3 words) is fine if ` +
+			`its last word rhymes. Everyday words first; a few funny ones are welcome. Only the ` +
+			`words, no explanations.`,
+		user: [
+			`Word: "${input.word}"`,
+			tail ? `Every word must end in the sound "-${tail}".` : '',
+			input.gift ? `If it helps choose between rhymes, the poem is about: ${input.gift}.` : '',
+			notRhymes.length ? `These do NOT rhyme, don't give them again: ${notRhymes.join(', ')}.` : ''
+		]
+			.filter(Boolean)
+			.join('\n')
+	};
+}
+
+/** How many rhyme words are shown. */
+const RHYMES_SHOWN = 12;
+
+/** Picking from real rhymes: the model only chooses, it can't add words. */
+export function pickPrompt(input: HintInput, words: string[]): { system: string; user: string } {
+	const lang = LANGS[input.lang];
+	return {
+		system:
+			`You help a family write a light-hearted Sinterklaas poem in ${lang}. From the list of ` +
+			`words that rhyme with the given word, pick the ${RHYMES_SHOWN} most usable ones: ` +
+			`everyday words first, a few funny ones are welcome; skip names, very rare, crude or ` +
+			`sad words. Only words from the list, spelled exactly as in the list, best first.`,
+		user: [
+			`Word: "${input.word}"`,
+			input.gift ? `The poem goes with this gift: ${input.gift}.` : '',
+			`Rhyme words: ${words.join(', ')}`
+		]
+			.filter(Boolean)
+			.join('\n')
+	};
+}
+
+/**
+ * Rhyme words: from our rhyme lists when the word is known (the model picks the best ones; with
+ * 12 or fewer no model call is needed), otherwise suggested by the model and checked.
+ */
+export async function askRhymes(ask: Ask, input: HintInput) {
+	const pool = findRhymes(input.word, input.lang);
+	if (pool.length >= 3) {
+		if (pool.length <= RHYMES_SHOWN) return { suggestions: pool, inputTokens: 0, outputTokens: 0 };
+		const { system, user } = pickPrompt(input, pool);
+		let answer = { suggestions: [] as string[], inputTokens: 0, outputTokens: 0 };
+		try {
+			answer = await ask(system, user);
+		} catch (e) {
+			// The list itself is good enough: show the most frequent ones.
+			console.error('Picking rhymes failed', e);
+		}
+		const byLc = new Map(pool.map((w) => [w.toLowerCase(), w]));
+		const picked = [
+			...new Set(
+				answer.suggestions
+					.map((s) => byLc.get(s.trim().toLowerCase()))
+					.filter((w): w is string => !!w)
+			)
+		];
+		for (const w of pool) if (picked.length < RHYMES_SHOWN && !picked.includes(w)) picked.push(w);
+		return {
+			suggestions: picked.slice(0, RHYMES_SHOWN),
+			inputTokens: answer.inputTokens,
+			outputTokens: answer.outputTokens
+		};
+	}
+	return generateRhymes(ask, input);
+}
+
+/** Does a suggested word rhyme? By pronunciation when both words are in our lists. */
+function rhymeOk(input: HintInput, candidate: string): boolean {
+	const a = rhymeSound(input.word, input.lang);
+	const b = rhymeSound(candidate, input.lang);
+	if (a && b) return a === b;
+	return !canCheckRhyme(input.lang) || rhymesWith(input.word, candidate, input.lang);
+}
+
+/**
+ * Words not in our lists: the model suggests rhymes; keep only words that really rhyme, and ask
+ * once more when some didn't rhyme and too few are left.
+ */
+export async function generateRhymes(ask: Ask, input: HintInput) {
+	const tokens = { inputTokens: 0, outputTokens: 0 };
+	const good: string[] = [];
+	const bad: string[] = [];
+	for (let round = 0; round < 2; round++) {
+		const { system, user } = rhymePrompt(input, bad);
+		const answer = await ask(system, user);
+		tokens.inputTokens += answer.inputTokens;
+		tokens.outputTokens += answer.outputTokens;
+		for (const w of postProcess('rhymes', answer.suggestions)) {
+			const ok = rhymeOk(input, w);
+			const known = [...good, ...bad].some((x) => x.toLowerCase() === w.toLowerCase());
+			if (!known) (ok ? good : bad).push(w);
+		}
+		// Ask again only when words were dropped and too few are left.
+		if (good.length >= 6 || bad.length === 0) break;
+	}
+	return { suggestions: good.slice(0, RHYMES_SHOWN), ...tokens };
+}
+
 /** Enforce the clue rules on what the model returned. */
 export function postProcess(kind: HintKind, raw: string[]): string[] {
 	const clean = raw.map((s) => s.trim().replace(/^["“'«]+|["”'»]+$/g, '')).filter(Boolean);
 	const seen = new Set<string>();
 	const unique = clean.filter((s) => !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
-	if (kind === 'rhymes') return unique.filter((s) => s.length <= 30).slice(0, 12);
+	if (kind === 'rhymes') return unique.filter((s) => s.length <= 30).slice(0, 20);
 	if (kind === 'nudge') return unique.map((s) => s.slice(0, 240)).slice(0, 3);
 	// Example couplets: two lines each (never a whole stanza), not too long.
 	return unique
@@ -208,8 +320,9 @@ export async function poemHint(
 		return hint.kind === 'rhymes' ? n : n + 1;
 	});
 
-	const { system, user } = buildPrompt(hint);
-	const answer = await ask(system, user);
+	const prompt = buildPrompt(hint);
+	const answer =
+		hint.kind === 'rhymes' ? await askRhymes(ask, hint) : await ask(prompt.system, prompt.user);
 	await db.runTransaction(async (tx) => {
 		const u = (await tx.get(userRef)).data() ?? {};
 		tx.update(userRef, {

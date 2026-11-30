@@ -22,6 +22,7 @@
 		"emulators": "firebase emulators:start --project demo-esint --only auth,firestore",
 		"dev:emulators": "PUBLIC_USE_EMULATORS=true PUBLIC_FIREBASE_PROJECT_ID=demo-esint vite dev",
 		"build:functions": "npm --prefix functions run build",
+		"build:rhymes": "node scripts/rhymes/build.ts",
 		"test:functions": "npm run build:functions && firebase emulators:exec --only auth,firestore,functions --project demo-esint 'vitest run --project functions'"
 	},
 	"devDependencies": {
