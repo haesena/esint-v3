@@ -470,6 +470,13 @@ export const de: Record<MessageKey, string> = {
 		'Das Gedicht ist gespeichert, der Scan aber nicht (Speicher ist noch nicht eingeschaltet).',
 	'archive.scanMissing': 'Das Original konnte nicht geöffnet werden.',
 	'archive.tooBig': 'Dieses PDF ist zu groß (max. 6 MB).',
+	'admin.partlyLinked': 'Noch nicht in allen Gruppen verknüpft ({count})',
+	'admin.partlyExplain':
+		'Diese Personen haben ein Konto (z. B. über einen Einladungslink in einer Gruppe), sind in ihren anderen Gruppen aber noch nicht verknüpft. Verknüpfen nutzt dasselbe Konto.',
+	'admin.missingIn': 'Noch nicht in: {groups}',
+	'admin.linkRest': 'Auch in den anderen Gruppen verknüpfen',
+	'admin.linkAllRest': 'Alle in allen Gruppen verknüpfen',
+	'admin.accountInUse': 'bereits verknüpft',
 	'archive.takePhoto': 'Foto von einem gedruckten Gedicht machen',
 	'archive.uploadFile': 'PDF oder Foto hochladen'
 };

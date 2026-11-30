@@ -42,8 +42,25 @@
 
 	const linkedUids = $derived(new Set(people.map((p) => p.linkedUid).filter(Boolean)));
 	const unlinked = $derived(people.filter((p) => !p.linkedUid));
-	const linked = $derived(people.filter((p) => p.linkedUid));
-	const freeAccounts = $derived(accounts.filter((a) => !linkedUids.has(a.uid)));
+	/** Linked in one group (e.g. with an invite link this year), not yet in their other groups. */
+	const partly = $derived(people.filter((p) => p.linkedUid && p.members.some((m) => !m.uid)));
+	const linked = $derived(people.filter((p) => p.linkedUid && p.members.every((m) => m.uid)));
+	/** Accounts not used yet first; used ones can still be chosen (e.g. someone who joined with a
+	 * group invite as a new member): linking checks that it doesn't clash in a group. */
+	const accountChoices = $derived(
+		[...accounts].sort((a, b) => Number(linkedUids.has(a.uid)) - Number(linkedUids.has(b.uid)))
+	);
+	const missingGroups = (p: LegacyPerson) =>
+		p.members.flatMap((m, i) => (m.uid ? [] : [p.groupNames[i]]));
+	const linkRest = (p: LegacyPerson) =>
+		run(p.legacyUid, async () => {
+			if (p.linkedUid) await linkPerson(p, p.linkedUid, await loadGroupAccounts());
+		});
+	const linkAllRest = () =>
+		run('all', async () => {
+			const groupAccounts = await loadGroupAccounts();
+			for (const p of partly) if (p.linkedUid) await linkPerson(p, p.linkedUid, groupAccounts);
+		});
 	const accountLabel = (a: AccountRow | undefined) =>
 		a ? `${a.displayName}${a.email ? ` (${a.email})` : ''}` : t('admin.unknownAccount');
 
@@ -92,6 +109,44 @@
 	{#if loading}
 		<p class="info">{t('common.loading')}</p>
 	{:else}
+		{#if partly.length > 0}
+			<div class="section-head">
+				<h2>{t('admin.partlyLinked', { count: partly.length })}</h2>
+				<IconButton
+					variant="primary"
+					icon="link"
+					label={t('admin.linkAllRest')}
+					disabled={busy !== null}
+					aria-busy={busy === 'all'}
+					onclick={linkAllRest}
+				/>
+			</div>
+			<p class="info small">{t('admin.partlyExplain')}</p>
+			<ul class="list">
+				{#each partly as p (p.legacyUid)}
+					<li class="card person">
+						<Avatar name={p.displayName} photoUrl={p.photoUrl} />
+						<div class="grow">
+							<strong>{p.displayName}</strong>
+							<p class="info small">
+								→ {accountLabel(accounts.find((a) => a.uid === p.linkedUid))}
+							</p>
+							<p class="info small">
+								{t('admin.missingIn', { groups: missingGroups(p).join(', ') })}
+							</p>
+						</div>
+						<IconButton
+							icon="link"
+							label={t('admin.linkRest')}
+							disabled={busy !== null}
+							aria-busy={busy === p.legacyUid}
+							onclick={() => linkRest(p)}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
 		<h2>{t('admin.stillToLink', { count: unlinked.length })}</h2>
 		{#if unlinked.length === 0}
 			<p class="info">{t('admin.allLinked')}</p>
@@ -110,8 +165,10 @@
 						{t('admin.accountLabel')}
 						<select bind:value={choice[p.legacyUid]}>
 							<option value="">{t('admin.chooseAccount')}</option>
-							{#each freeAccounts as a (a.uid)}
-								<option value={a.uid}>{accountLabel(a)}</option>
+							{#each accountChoices as a (a.uid)}
+								<option value={a.uid}>
+									{accountLabel(a)}{linkedUids.has(a.uid) ? ` · ${t('admin.accountInUse')}` : ''}
+								</option>
 							{/each}
 						</select>
 					</label>
@@ -128,7 +185,7 @@
 				</li>
 			{/each}
 		</ul>
-		{#if freeAccounts.length === 0 && unlinked.length > 0}
+		{#if accounts.length === 0 && unlinked.length > 0}
 			<p class="info small">
 				{t('admin.noFreeAccounts')}
 			</p>
@@ -175,6 +232,17 @@
 	}
 	.grow {
 		flex: 1;
+		min-width: 0;
+	}
+	.section-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+	.section-head h2 {
+		margin: 0;
 	}
 	.small {
 		font-size: 0.85rem;

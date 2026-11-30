@@ -466,6 +466,13 @@ export const fr: Record<MessageKey, string> = {
 		'Le poème est enregistré, mais pas le scan (le stockage n’est pas encore activé).',
 	'archive.scanMissing': 'L’original n’a pas pu être ouvert.',
 	'archive.tooBig': 'Ce PDF est trop gros (6 Mo max.).',
+	'admin.partlyLinked': 'Pas encore liés dans tous les groupes ({count})',
+	'admin.partlyExplain':
+		'Ces personnes ont un compte (p. ex. via un lien d’invitation dans un groupe), mais ne sont pas encore liées dans leurs autres groupes. Le lien utilise le même compte.',
+	'admin.missingIn': 'Pas encore dans : {groups}',
+	'admin.linkRest': 'Lier aussi dans les autres groupes',
+	'admin.linkAllRest': 'Lier tout le monde dans tous les groupes',
+	'admin.accountInUse': 'déjà lié',
 	'archive.takePhoto': 'Prendre en photo un poème imprimé',
 	'archive.uploadFile': 'Importer un PDF ou une photo'
 };

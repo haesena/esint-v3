@@ -549,6 +549,8 @@ groups/{gid}/events/{eid}/claims/{wishId}    recipientHouseholdId, wishId
 
 `groups/{gid}.accounts` is the index the security rules use to answer "is this account a member, and which member?".
 
+**Linking members to accounts** (_Beheer → Leden koppelen_, superadmin; `src/lib/admin.ts`): members are grouped per person by `legacyUid` across all groups. `linkPerson` links all of that person's memberships to one account in one batch, and refuses if the account is already another member in one of those groups. People who claimed a personal invite link in one group are linked there only. They show up under _Nog niet in alle groepen gekoppeld_, with a button to link their other (old) groups to the same account, per person or for everyone at once. When linking someone who isn't linked anywhere, accounts already in use can be chosen too (e.g. someone who joined with a group invite as a new member).
+
 ### v2 → v3 mapping (`scripts/migrate/transform.ts`)
 
 | v2 (Realtime Database)                                             | v3                                                                                                                                                     | ID             |
