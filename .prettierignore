@@ -10,3 +10,4 @@ bun.lockb
 
 # Cloud Functions build output
 /functions/lib
+functions/data/
