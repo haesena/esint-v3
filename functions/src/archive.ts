@@ -2,7 +2,7 @@
  * Poem archive: groups/{gid}/archivePoems, readable by everyone in the group.
  * - After the evening an admin puts this year's finished poems in the archive
  *   (`archiveEventPoems`): every poem marked "ready" (household and secret poems) is copied as if
- *   someone had typed it in, signed "Sint" unless the writers chose to show their name. Running it
+ *   someone had typed it in, with who wrote it. Running it
  *   again updates the copies; `undo` takes this year's copies out again.
  * - Admins and members the admin chose (group.archivists) type in poems from earlier years in
  *   the app (Firestore rules), helped by `transcribePoem`: a photo of a printed poem, read by
@@ -127,14 +127,12 @@ export async function archiveEventPoems(
 						.doc(p.giftId)
 						.get()
 				: null;
-		// Signed "Sint" (empty) unless the writers chose to show their name: the household, or for
-		// a secret poem the one person who wrote it (e.g. "Mama").
-		let from = '';
-		if (p.revealAuthor === true) {
-			if (secret && typeof p.ownerUid === 'string' && accounts[p.ownerUid]) {
-				const writer = await groupRef.collection('members').doc(accounts[p.ownerUid]).get();
-				from = str(writer.data()?.displayName, 60);
-			} else if (!secret) from = householdName(p.authorHouseholdId).slice(0, 60);
+		// In the archive the writers are always shown: the household, or for a secret poem the one
+		// person who wrote it (e.g. "Mama"). While writing, every poem is signed "Sint".
+		let from = householdName(p.authorHouseholdId).slice(0, 60);
+		if (secret && typeof p.ownerUid === 'string' && accounts[p.ownerUid]) {
+			const writer = await groupRef.collection('members').doc(accounts[p.ownerUid]).get();
+			from = str(writer.data()?.displayName, 60) || from;
 		}
 		const forWhom = str(p.forWhom, 60) || householdName(p.recipientHouseholdId).slice(0, 60) || '?';
 		const before = existing.docs.find((d) => d.id === id)?.data();

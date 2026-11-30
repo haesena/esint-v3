@@ -93,7 +93,9 @@
 				)
 			}))
 	);
-	const signature = (p: ArchivePoem) => p.from || t('poems.sint');
+	/** Signed "Sint" when read aloud; in the archive the writers are shown too. */
+	const signature = (p: ArchivePoem) =>
+		p.from ? `${t('poems.sint')} (${t('archive.writtenBy', { name: p.from })})` : t('poems.sint');
 	const mayEdit = (p: ArchivePoem) =>
 		!p.sourceEventId &&
 		canArchive(
@@ -160,7 +162,7 @@
 							{#if p.giftName}
 								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
 							{/if}
-							<span class="info">– {signature(p)}</span>
+							{#if p.from}<span class="info">{t('archive.writtenBy', { name: p.from })}</span>{/if}
 						</span>
 					</button>
 					{#if p.original}

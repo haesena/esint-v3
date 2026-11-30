@@ -359,10 +359,6 @@
 			/>
 			{t('poems.markReady')}
 		</label>
-		<label class="check">
-			<input type="checkbox" bind:checked={fields.revealAuthor} onchange={changed} />
-			{t('poems.revealAuthor')}
-		</label>
 		<p class="info small" role="status">
 			{#if error}<span class="error">{error}</span>{:else}{saveStatus}{/if}
 		</p>

@@ -285,7 +285,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.textPlaceholder':
 		'Sinterklaas réfléchissait…\n\nLaisse une ligne vide entre les strophes.',
 	'poems.markReady': 'Prêt à lire à voix haute',
-	'poems.revealAuthor': 'Montrer que le poème vient de nous (sinon : « Sint »)',
 	'profile.language': 'Langue',
 	'profile.loadFailed': 'Ton profil n’a pas pu être chargé. Réessaie plus tard.',
 	'profile.name': 'Nom que voit la famille',
@@ -413,9 +412,8 @@ export const fr: Record<MessageKey, string> = {
 	'archive.edit': 'Poème des archives',
 	'archive.group': 'Groupe',
 	'archive.forWhom': 'Pour qui',
-	'archive.from': 'De qui',
-	'archive.fromPlaceholder': 'Sint',
-	'archive.fromHint': 'Laisser vide si c’est signé par Sint.',
+	'archive.from': 'Écrit par',
+	'archive.fromHint': 'Qui a écrit le poème (Sint le signe). Laisser vide si tu ne sais pas.',
 	'archive.saveNext': 'Enregistrer et suivant',
 	'archive.saved': 'Enregistré. Prêt pour le poème suivant.',
 	'archive.fromThisYear':
@@ -431,7 +429,7 @@ export const fr: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Archives des poèmes',
 	'archive.thisYear': 'Poèmes de cette année',
 	'archive.thisYearExplain':
-		'Après la fête : mettre tous les poèmes prêts dans les archives. Tout le groupe peut alors les lire, signés par Sint (sauf si les auteurs montrent leur nom). Appuyer à nouveau les met à jour.',
+		'Après la fête : mettre tous les poèmes prêts dans les archives. Tout le groupe peut alors les lire, avec qui les a écrits. Appuyer à nouveau les met à jour.',
 	'archive.archiveNow': 'Mettre les poèmes aux archives',
 	'archive.confirmArchive':
 		'Mettre tous les poèmes prêts de cette année aux archives ? Tout le groupe pourra les lire.',
@@ -474,5 +472,6 @@ export const fr: Record<MessageKey, string> = {
 	'admin.linkAllRest': 'Lier tout le monde dans tous les groupes',
 	'admin.accountInUse': 'déjà lié',
 	'archive.takePhoto': 'Prendre en photo un poème imprimé',
-	'archive.uploadFile': 'Importer un PDF ou une photo'
+	'archive.uploadFile': 'Importer un PDF ou une photo',
+	'archive.writtenBy': 'par {name}'
 };
