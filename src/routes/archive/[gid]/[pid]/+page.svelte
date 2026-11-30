@@ -59,11 +59,23 @@
 		!!sintEvent?.celebrationAt && sintEvent.celebrationAt.getTime() < Date.now()
 	);
 	let gifts = $state<Gift[]>([]);
+	let giftsLoaded = $state(false);
+	let giftsError = $state(false);
 	$effect(() => {
 		const eid = group?.currentEventId;
 		gifts = [];
+		giftsLoaded = false;
+		giftsError = false;
 		if (!eid || !allowed || !passed) return;
-		return watchEventGifts(gid, eid, (g) => (gifts = g));
+		return watchEventGifts(
+			gid,
+			eid,
+			(g) => {
+				gifts = g;
+				giftsLoaded = true;
+			},
+			() => (giftsError = true)
+		);
 	});
 
 	let forWhom = $state('');
@@ -119,13 +131,15 @@
 	const giftsFor = $derived(
 		recipientHouseholdId ? gifts.filter((g) => g.recipientHouseholdId === recipientHouseholdId) : []
 	);
+	/** The group's other gifts: in case a gift is filed under another household. */
+	const otherGifts = $derived(gifts.filter((g) => !giftsFor.includes(g)));
 	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '';
 	const giftLabel = (g: Gift) => {
 		const by = householdName(g.buyerHouseholdId);
 		return `${g.name}${g.forWhom ? ` (${g.forWhom})` : ''}${by ? ` · ${by}` : ''}`;
 	};
 	function giftChanged(value: string) {
-		const g = giftsFor.find((x) => x.id === value);
+		const g = gifts.find((x) => x.id === value);
 		giftId = g?.id ?? null;
 		giftName = g?.name ?? '';
 	}
@@ -300,22 +314,45 @@
 		{/if}
 
 		{#if person && person !== OTHER}
-			{#if passed && giftsFor.length > 0}
+			{#if passed && gifts.length > 0}
 				<label>
 					{t('archive.gift')}
 					<select value={giftId ?? ''} onchange={(e) => giftChanged(e.currentTarget.value)}>
 						<option value="">{t('archive.noGift')}</option>
-						{#each giftsFor as g (g.id)}
-							<option value={g.id}>
-								{giftLabel(g)}
-							</option>
-						{/each}
+						{#if giftsFor.length > 0}
+							<optgroup label={t('gifts.for', { name: forWhom })}>
+								{#each giftsFor as g (g.id)}
+									<option value={g.id}>{giftLabel(g)}</option>
+								{/each}
+							</optgroup>
+						{/if}
+						{#if otherGifts.length > 0}
+							<optgroup label={t('archive.otherGifts')}>
+								{#each otherGifts as g (g.id)}
+									<option value={g.id}>
+										{giftLabel(g)} → {householdName(g.recipientHouseholdId)}
+									</option>
+								{/each}
+							</optgroup>
+						{/if}
 					</select>
 				</label>
+				{#if giftsFor.length === 0}
+					<p class="info small">{t('archive.noGiftsFor', { name: forWhom })}</p>
+				{/if}
 			{:else if !sintEvent?.celebrationAt}
-				<p class="info small">{t('archive.needDate')}</p>
+				<p class="warn-box">
+					{t('archive.needDate')}
+					{#if me?.role === 'admin'}
+						<a href={resolve('/groups/[gid]/manage', { gid })}>{t('manage.title')}</a>
+					{/if}
+				</p>
 			{:else if !passed}
-				<p class="info small">{t('archive.notPassedYet')}</p>
+				<p class="warn-box">{t('archive.notPassedYet')}</p>
+			{:else if giftsError}
+				<p class="error small">{t('archive.giftsFailed')}</p>
+			{:else if giftsLoaded}
+				<p class="info small">{t('archive.noGiftsInGroup')}</p>
 			{/if}
 		{/if}
 		{#if !giftId}
@@ -393,6 +430,14 @@
 {/if}
 
 <style>
+	.warn-box {
+		margin: 0;
+		padding: 0.6rem 0.75rem;
+		border-radius: 10px;
+		background: var(--border);
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
 	.small {
 		font-size: 0.85rem;
 		margin: 0;

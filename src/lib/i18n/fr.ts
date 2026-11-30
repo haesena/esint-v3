@@ -473,5 +473,10 @@ export const fr: Record<MessageKey, string> = {
 	'admin.accountInUse': 'déjà lié',
 	'archive.takePhoto': 'Prendre en photo un poème imprimé',
 	'archive.uploadFile': 'Importer un PDF ou une photo',
-	'archive.writtenBy': 'par {name}'
+	'archive.writtenBy': 'par {name}',
+	'archive.otherGifts': 'Autres cadeaux de ce groupe',
+	'archive.noGiftsFor':
+		'Aucun cadeau trouvé pour {name} ; choisis un autre cadeau ou tape le cadeau ci-dessous.',
+	'archive.giftsFailed': 'Les cadeaux de ce groupe n’ont pas pu être chargés.',
+	'archive.noGiftsInGroup': 'Ce groupe n’a pas de cadeaux dans l’app ; tape le cadeau ci-dessous.'
 };
