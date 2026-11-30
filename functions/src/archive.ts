@@ -6,7 +6,7 @@
  *   again updates the copies; `undo` takes this year's copies out again.
  * - Admins and members the admin chose (group.archivists) type in poems from earlier years in
  *   the app (Firestore rules), helped by `transcribePoem`: a photo of a printed poem, read by
- *   Claude Haiku, which the writer then corrects.
+ *   Claude Haiku, which the writer then corrects. Writers of this year's poems can use it too.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -190,8 +190,8 @@ export async function transcribePoem(
 	input: { groupId?: unknown; image?: unknown; mediaType?: unknown },
 	now = new Date()
 ): Promise<Transcript> {
-	const { groupRef, isAdmin, isArchivist } = await membership(db, uid, input);
-	if (!isAdmin && !isArchivist) throw new HttpsError('permission-denied', 'archivists-only');
+	// Everyone in the group: archivists for old poems, and writers who first wrote a poem on paper.
+	const { groupRef } = await membership(db, uid, input);
 	const image = typeof input.image === 'string' ? input.image : '';
 	const mediaType = MEDIA_TYPES.find((m) => m === input.mediaType);
 	if (!image || !mediaType || image.length > MAX_IMAGE || !/^[A-Za-z0-9+/=]+$/.test(image)) {

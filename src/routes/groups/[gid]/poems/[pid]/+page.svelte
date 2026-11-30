@@ -25,6 +25,7 @@
 		type PoemFields
 	} from '#lib/poems.js';
 	import { session } from '#lib/session.svelte.js';
+	import { transcribePoem } from '#lib/archive.js';
 
 	const gid = $derived(page.params.gid ?? '');
 	let pid = $state(page.params.pid ?? 'new');
@@ -244,6 +245,39 @@
 	}
 
 	// --- full-screen writing (phone): the hints become a toolbar above the keyboard ---
+	// --- photo → text (e.g. a poem written on paper first) ---
+	let photoEl = $state<HTMLInputElement>();
+	let readingPhoto = $state(false);
+	let photoError = $state('');
+	async function photoChosen(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		readingPhoto = true;
+		photoError = '';
+		try {
+			const r = await transcribePoem(gid, file);
+			if (!r.text) {
+				photoError = t('archive.readFailed');
+				return;
+			}
+			if (!fields.text.trim() || confirm(t('archive.replaceText'))) {
+				fields.text = r.text;
+				if (r.title && !fields.title.trim()) fields.title = r.title;
+				changed();
+			}
+		} catch (e) {
+			console.error(e);
+			photoError =
+				e instanceof FunctionsError && e.message === 'photo-limit'
+					? t('archive.photoLimit')
+					: t('archive.readFailed');
+		} finally {
+			readingPhoto = false;
+		}
+	}
+
 	let fullscreen = $state(false);
 	let viewport = $state('');
 	$effect(() => {
@@ -438,12 +472,31 @@
 			{:else}
 				<div class="text-label">
 					<span>{t('poems.text')}</span>
-					<IconButton
-						icon="maximize"
-						label={t('poems.fullscreen')}
-						onclick={() => (fullscreen = true)}
+					<span class="text-tools">
+						<IconButton
+							icon="camera"
+							label={readingPhoto ? t('archive.reading') : t('archive.photo')}
+							disabled={readingPhoto}
+							aria-busy={readingPhoto}
+							onclick={() => photoEl?.click()}
+						/>
+						<IconButton
+							icon="maximize"
+							label={t('poems.fullscreen')}
+							onclick={() => (fullscreen = true)}
+						/>
+					</span>
+					<input
+						class="photo-input"
+						type="file"
+						accept="image/*"
+						capture="environment"
+						bind:this={photoEl}
+						onchange={photoChosen}
 					/>
 				</div>
+				{#if readingPhoto}<p class="info small">{t('archive.reading')}</p>{/if}
+				{#if photoError}<p class="error small" role="alert">{photoError}</p>{/if}
 			{/if}
 			<textarea
 				rows="16"
@@ -582,6 +635,13 @@
 {/if}
 
 <style>
+	.text-tools {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+	.photo-input {
+		display: none;
+	}
 	textarea {
 		font: inherit;
 		font-family: Georgia, 'Times New Roman', serif;

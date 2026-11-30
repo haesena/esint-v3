@@ -108,6 +108,18 @@
 	.disabled {
 		opacity: 0.4;
 	}
+	/* Very narrow phones (320–359 px): six labels only fit a bit smaller. */
+	@media (max-width: 359px) {
+		.bottom-nav {
+			padding-left: 0;
+			padding-right: 0;
+		}
+		a,
+		.disabled {
+			font-size: 0.62rem;
+			letter-spacing: -0.01em;
+		}
+	}
 	span {
 		white-space: nowrap;
 		overflow: hidden;

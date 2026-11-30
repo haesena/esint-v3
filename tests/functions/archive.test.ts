@@ -122,7 +122,7 @@ describe('transcribePoem', () => {
 		});
 	const image = 'aGVsbG8=';
 
-	it('reads a photo for admins and archivists and counts it', async () => {
+	it('reads a photo for group members and counts it', async () => {
 		const r = await transcribePoem(db, read, 'uLies', {
 			groupId: 'ga',
 			image,
@@ -133,9 +133,16 @@ describe('transcribePoem', () => {
 			photo: 1,
 			inputTokens: 1500
 		});
+		// Also for writers of this year's poems (not only archivists).
+		const bob = await transcribePoem(db, read, 'uBob', {
+			groupId: 'ga',
+			image,
+			mediaType: 'image/jpeg'
+		});
+		expect(bob.title).toBe('Voor Oma');
 		await expect(
-			transcribePoem(db, read, 'uBob', { groupId: 'ga', image, mediaType: 'image/jpeg' })
-		).rejects.toThrow('archivists-only');
+			transcribePoem(db, read, 'stranger', { groupId: 'ga', image, mediaType: 'image/jpeg' })
+		).rejects.toThrow('not-a-member');
 	});
 
 	it('checks the image and the daily limit', async () => {
