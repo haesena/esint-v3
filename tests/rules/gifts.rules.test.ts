@@ -326,6 +326,20 @@ describe('poems', () => {
 		await assertSucceeds(setDoc(doc(as('uAnna'), `${E}/poems/auto`), poem({ language: null })));
 		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/x`), poem({ language: 'es' })));
 	});
+
+	it('can point to its scan, in its own folder', async () => {
+		const original = (path: string) => ({ original: { path, contentType: 'image/jpeg' } });
+		await assertSucceeds(
+			setDoc(doc(as('uAnna'), P), poem(original('groups/g1/events/e1/poems/p1/original.jpg')))
+		);
+		await assertFails(
+			setDoc(
+				doc(as('uAnna'), `${E}/poems/p2`),
+				poem(original('groups/g1/events/e1/poems/p1/original.jpg'))
+			)
+		);
+		await assertFails(setDoc(doc(as('uAnna'), P), poem(original('somewhere/else.jpg'))));
+	});
 });
 
 describe('secret gifts and poems (for someone in your own household)', () => {

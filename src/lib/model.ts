@@ -97,6 +97,8 @@ export interface Poem {
 	status: 'draft' | 'ready';
 	/** Show the writers' names once published (otherwise signed "Sint"). */
 	revealAuthor: boolean;
+	/** Scan of the poem written on paper (Storage, private like the poem). */
+	original: { path: string; contentType: 'image/jpeg' | 'application/pdf' } | null;
 	updatedBy: string;
 	updatedAt: Date | null;
 }

@@ -7,7 +7,8 @@
 	import PageHeader from '#lib/PageHeader.svelte';
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { activeGroup } from '#lib/activeGroup.svelte.js';
-	import { canArchive, scanUrl, watchArchive } from '#lib/archive.js';
+	import { canArchive, watchArchive } from '#lib/archive.js';
+	import { scanUrl } from '#lib/scans.js';
 	import { watchEvent, watchGroup } from '#lib/groups.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { ArchivePoem, Group } from '#lib/model.js';

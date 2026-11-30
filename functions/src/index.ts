@@ -12,6 +12,7 @@ import { defineSecret } from 'firebase-functions/params';
 import { changed, onWishWritten, syncGiftsWithWish } from './wishes.js';
 import { notifyBuyers, notifyNewWish, type Sender } from './notifications.js';
 import { getMessaging } from 'firebase-admin/messaging';
+import { getStorage } from 'firebase-admin/storage';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
@@ -82,8 +83,22 @@ export const leaveGroup = onCall<Record<string, unknown>>((request) =>
 	groups.leaveGroup(db, uidOf(request), request.data ?? {})
 );
 
+/** Storage bucket with the scans of poems (named explicitly: see firebase.json). */
+function scanBucket(): archive.ScanBucket {
+	// The app's bucket (src/env.ts); the project's "default bucket" lookup fails for this project.
+	const bucket = getStorage().bucket(`${process.env.GCLOUD_PROJECT}.firebasestorage.app`);
+	return {
+		copy: async (from, to) => {
+			await bucket.file(from).copy(bucket.file(to));
+		},
+		remove: async (path) => {
+			await bucket.file(path).delete({ ignoreNotFound: true });
+		}
+	};
+}
+
 export const archivePoems = onCall<Record<string, unknown>>((request) =>
-	archive.archiveEventPoems(db, uidOf(request), request.data ?? {})
+	archive.archiveEventPoems(db, uidOf(request), request.data ?? {}, new Date(), scanBucket())
 );
 
 /** Anthropic API key for the rhyme helper (Secret Manager; set via Admin tasks). */
