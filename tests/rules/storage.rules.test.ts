@@ -10,7 +10,8 @@ import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 // Storage rules look up the group in Firestore (cross-service rules): same project as the
-// emulators, so the storage emulator finds the Firestore data.
+// emulators, so the storage emulator finds the Firestore data. No other test file may use (and
+// clear) this project: the files run in parallel.
 let env: RulesTestEnvironment;
 
 beforeAll(async () => {
