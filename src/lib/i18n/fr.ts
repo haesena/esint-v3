@@ -420,12 +420,9 @@ export const fr: Record<MessageKey, string> = {
 	'archive.saved': 'Enregistré. Prêt pour le poème suivant.',
 	'archive.fromThisYear':
 		'Ce poème vient des poèmes de cette année et ne peut pas être modifié ici.',
-	'archive.photo': 'Photo d’un poème',
-	'archive.photoHint':
-		'Prends en photo un poème imprimé : le texte est recopié et tu corriges ce qui ne va pas. La photo n’est pas conservée.',
+	'archive.photo': 'Photo ou PDF d’un poème',
 	'archive.reading': 'Lecture de la photo…',
-	'archive.readFailed':
-		'La photo n’a pas pu être lue. Essaie une photo plus nette, ou tape le poème.',
+	'archive.readFailed': 'Le poème n’a pas pu être lu. Essaie une photo plus nette, ou tape-le.',
 	'archive.photoLimit': 'Assez de photos ont été lues pour ce groupe aujourd’hui. Réessaie demain.',
 	'archive.replaceText': 'Remplacer le texte déjà saisi par celui de la photo ?',
 	'archive.confirmDelete': 'Supprimer ce poème des archives ?',
@@ -458,5 +455,15 @@ export const fr: Record<MessageKey, string> = {
 	'archive.needDate':
 		'Indique d’abord la date de la fête de ce groupe (Gérer le groupe), puis tu pourras choisir le cadeau.',
 	'archive.notPassedYet':
-		'La fête de ce groupe n’a pas encore eu lieu : les cadeaux sont encore secrets. Les poèmes de cette année s’écrivent avec les cadeaux et vont aux archives après la fête.'
+		'La fête de ce groupe n’a pas encore eu lieu : les cadeaux sont encore secrets. Les poèmes de cette année s’écrivent avec les cadeaux et vont aux archives après la fête.',
+	'archive.scan': 'Photo ou PDF du poème',
+	'archive.scanHint':
+		'Prends une photo ou choisis un PDF du poème imprimé : le texte est recopié et tu corriges ce qui ne va pas. Le scan est gardé avec le poème pour voir l’original plus tard.',
+	'archive.original': 'Voir l’original',
+	'archive.scanReady': 'Le scan sera gardé avec le poème.',
+	'archive.hasOriginal': 'L’original est gardé.',
+	'archive.scanFailed':
+		'Le poème est enregistré, mais pas le scan (le stockage n’est pas encore activé).',
+	'archive.scanMissing': 'L’original n’a pas pu être ouvert.',
+	'archive.tooBig': 'Ce PDF est trop gros (6 Mo max.).'
 };

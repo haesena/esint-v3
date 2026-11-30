@@ -7,7 +7,7 @@
 	import PageHeader from '#lib/PageHeader.svelte';
 	import PoemReader from '#lib/PoemReader.svelte';
 	import { activeGroup } from '#lib/activeGroup.svelte.js';
-	import { canArchive, watchArchive } from '#lib/archive.js';
+	import { canArchive, scanUrl, watchArchive } from '#lib/archive.js';
 	import { watchEvent, watchGroup } from '#lib/groups.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { ArchivePoem, Group } from '#lib/model.js';
@@ -101,6 +101,20 @@
 		);
 
 	let reading = $state<ArchivePoem | null>(null);
+
+	/** The scan of the printed poem: open the window first (pop-up blockers), then load it. */
+	async function openOriginal(p: ArchivePoem) {
+		if (!p.original) return;
+		const w = window.open('', '_blank');
+		try {
+			const url = await scanUrl(p.original.path);
+			if (w) w.location.href = url;
+		} catch (e) {
+			console.error(e);
+			w?.close();
+			error = t('archive.scanMissing');
+		}
+	}
 </script>
 
 <svelte:head><title>{t('archive.title')} · eSint</title></svelte:head>
@@ -148,6 +162,9 @@
 							<span class="info">– {signature(p)}</span>
 						</span>
 					</button>
+					{#if p.original}
+						<IconButton icon="file" label={t('archive.original')} onclick={() => openOriginal(p)} />
+					{/if}
 					{#if mayEdit(p)}
 						<a
 							class="icon-link"

@@ -94,3 +94,10 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: npx --yes firebase-tools@latest deploy --only hosting,firestore:rules,firestore:indexes,functions --force --project "$FIREBASE_PROJECT" --non-interactive --message "${{ github.sha }}"
+      # Scans of archived poems. Fails until Firebase Storage is enabled in the console (Build ->
+      # Storage -> Get started); the rest of the deploy doesn't depend on it.
+      - name: Deploy Storage rules
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@latest deploy --only storage --project "$FIREBASE_PROJECT" --non-interactive --message "${{ github.sha }}"

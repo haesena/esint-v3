@@ -415,12 +415,10 @@ export const nl = {
 	'archive.saved': 'Bewaard. Klaar voor het volgende gedicht.',
 	'archive.fromThisYear':
 		'Dit gedicht komt uit de gedichten van dit jaar en kan hier niet aangepast worden.',
-	'archive.photo': 'Foto van een gedicht',
-	'archive.photoHint':
-		'Maak een foto van een geprint gedicht: de tekst wordt overgenomen en jij verbetert wat niet klopt. De foto wordt niet bewaard.',
+	'archive.photo': 'Foto of PDF van een gedicht',
 	'archive.reading': 'De foto wordt gelezen…',
 	'archive.readFailed':
-		'De foto kon niet gelezen worden. Probeer een scherpere foto, of typ het gedicht over.',
+		'Het gedicht kon niet gelezen worden. Probeer een scherpere foto, of typ het over.',
 	'archive.photoLimit':
 		'Vandaag zijn er al genoeg foto’s gelezen voor deze groep. Morgen kan het weer.',
 	'archive.replaceText': 'De tekst die er al staat vervangen door de tekst van de foto?',
@@ -453,7 +451,17 @@ export const nl = {
 	'archive.needDate':
 		'Zet eerst de datum van pakjesavond van deze groep (Groep beheren), dan kun je het cadeau kiezen.',
 	'archive.notPassedYet':
-		'Pakjesavond van deze groep is nog niet voorbij: de cadeaus zijn nog geheim. Gedichten van dit jaar schrijf je bij de cadeaus en gaan na pakjesavond naar het archief.'
+		'Pakjesavond van deze groep is nog niet voorbij: de cadeaus zijn nog geheim. Gedichten van dit jaar schrijf je bij de cadeaus en gaan na pakjesavond naar het archief.',
+	'archive.scan': 'Foto of PDF van het gedicht',
+	'archive.scanHint':
+		'Maak een foto of kies een PDF van het geprinte gedicht: de tekst wordt overgenomen en jij verbetert wat niet klopt. De scan wordt bij het gedicht bewaard, zodat je later het origineel kunt bekijken.',
+	'archive.original': 'Origineel bekijken',
+	'archive.scanReady': 'De scan wordt bij het gedicht bewaard.',
+	'archive.hasOriginal': 'Het origineel is bewaard.',
+	'archive.scanFailed':
+		'Het gedicht is bewaard, maar de scan niet (opslag is nog niet ingeschakeld).',
+	'archive.scanMissing': 'Het origineel kon niet geopend worden.',
+	'archive.tooBig': 'Deze PDF is te groot (max. 6 MB).'
 } as const;
 
 export type MessageKey = keyof typeof nl;

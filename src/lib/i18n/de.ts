@@ -422,12 +422,10 @@ export const de: Record<MessageKey, string> = {
 	'archive.saved': 'Gespeichert. Bereit für das nächste Gedicht.',
 	'archive.fromThisYear':
 		'Dieses Gedicht stammt aus den Gedichten dieses Jahres und kann hier nicht geändert werden.',
-	'archive.photo': 'Foto eines Gedichts',
-	'archive.photoHint':
-		'Mach ein Foto von einem gedruckten Gedicht: der Text wird übernommen und du korrigierst, was nicht stimmt. Das Foto wird nicht gespeichert.',
+	'archive.photo': 'Foto oder PDF eines Gedichts',
 	'archive.reading': 'Das Foto wird gelesen…',
 	'archive.readFailed':
-		'Das Foto konnte nicht gelesen werden. Versuch ein schärferes Foto oder tipp das Gedicht ab.',
+		'Das Gedicht konnte nicht gelesen werden. Versuch ein schärferes Foto oder tipp es ab.',
 	'archive.photoLimit':
 		'Für diese Gruppe wurden heute schon genug Fotos gelesen. Morgen geht es wieder.',
 	'archive.replaceText': 'Den vorhandenen Text durch den Text vom Foto ersetzen?',
@@ -461,5 +459,15 @@ export const de: Record<MessageKey, string> = {
 	'archive.needDate':
 		'Setz zuerst das Datum des Festes dieser Gruppe (Gruppe verwalten), dann kannst du das Geschenk wählen.',
 	'archive.notPassedYet':
-		'Das Fest dieser Gruppe ist noch nicht vorbei: die Geschenke sind noch geheim. Gedichte von diesem Jahr schreibst du zu den Geschenken; nach dem Fest kommen sie ins Archiv.'
+		'Das Fest dieser Gruppe ist noch nicht vorbei: die Geschenke sind noch geheim. Gedichte von diesem Jahr schreibst du zu den Geschenken; nach dem Fest kommen sie ins Archiv.',
+	'archive.scan': 'Foto oder PDF des Gedichts',
+	'archive.scanHint':
+		'Mach ein Foto oder wähl ein PDF des gedruckten Gedichts: der Text wird übernommen und du korrigierst, was nicht stimmt. Der Scan wird beim Gedicht gespeichert, damit du später das Original sehen kannst.',
+	'archive.original': 'Original ansehen',
+	'archive.scanReady': 'Der Scan wird beim Gedicht gespeichert.',
+	'archive.hasOriginal': 'Das Original ist gespeichert.',
+	'archive.scanFailed':
+		'Das Gedicht ist gespeichert, der Scan aber nicht (Speicher ist noch nicht eingeschaltet).',
+	'archive.scanMissing': 'Das Original konnte nicht geöffnet werden.',
+	'archive.tooBig': 'Dieses PDF ist zu groß (max. 6 MB).'
 };
