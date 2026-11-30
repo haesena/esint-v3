@@ -2,6 +2,19 @@
 <html lang="nl">
 	<head>
 		<meta charset="utf-8" />
+		<script>
+			// The app moved to e-sint.haesena.io: the old Firebase addresses send you there (same
+			// page). Preview links (esint-4cc67--pr…web.app) and the sign-in pages under /__/ stay.
+			if (
+				(location.hostname === 'esint-4cc67.web.app' ||
+					location.hostname === 'esint-4cc67.firebaseapp.com') &&
+				!location.pathname.startsWith('/__/')
+			) {
+				location.replace(
+					'https://e-sint.haesena.io' + location.pathname + location.search + location.hash
+				);
+			}
+		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<meta name="theme-color" content="#c62828" />
