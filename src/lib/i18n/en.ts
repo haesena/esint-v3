@@ -274,7 +274,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.text': 'Poem',
 	'poems.textPlaceholder': 'Sinterklaas sat and thought…\n\nLeave an empty line between stanzas.',
 	'poems.markReady': 'Ready to read aloud',
-	'poems.revealAuthor': 'Show that the poem is from us (otherwise: “Sint”)',
 	'profile.language': 'Language',
 	'profile.loadFailed': 'Your profile could not be loaded. Please try again later.',
 	'profile.name': 'Name the family sees',
@@ -399,9 +398,8 @@ export const en: Record<MessageKey, string> = {
 	'archive.edit': 'Poem in the archive',
 	'archive.group': 'Group',
 	'archive.forWhom': 'For whom',
-	'archive.from': 'From whom',
-	'archive.fromPlaceholder': 'Sint',
-	'archive.fromHint': 'Leave empty when it was signed by Sint.',
+	'archive.from': 'Written by',
+	'archive.fromHint': 'Who wrote the poem (Sint signs it). Leave empty if you don’t know.',
 	'archive.saveNext': 'Save and next',
 	'archive.saved': 'Saved. Ready for the next poem.',
 	'archive.fromThisYear': 'This poem comes from this year’s poems and can’t be changed here.',
@@ -415,7 +413,7 @@ export const en: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Poem archive',
 	'archive.thisYear': 'This year’s poems',
 	'archive.thisYearExplain':
-		'After the evening: put every poem marked ready in the archive. Everyone in the group can then read them, signed by Sint (unless the writers show their name). Pressing again updates them.',
+		'After the evening: put every poem marked ready in the archive. Everyone in the group can then read them, with who wrote them. Pressing again updates them.',
 	'archive.archiveNow': 'Put the poems in the archive',
 	'archive.confirmArchive':
 		'Put all of this year’s poems marked ready in the archive? Everyone in the group can then read them.',
@@ -457,5 +455,6 @@ export const en: Record<MessageKey, string> = {
 	'admin.linkAllRest': 'Link everyone in all groups',
 	'admin.accountInUse': 'already linked',
 	'archive.takePhoto': 'Take a photo of a printed poem',
-	'archive.uploadFile': 'Upload a PDF or photo'
+	'archive.uploadFile': 'Upload a PDF or photo',
+	'archive.writtenBy': 'by {name}'
 };

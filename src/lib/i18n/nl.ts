@@ -281,7 +281,6 @@ export const nl = {
 	'poems.textPlaceholder':
 		'Sinterklaas zat eens te denken…\n\nLaat een lege regel tussen de strofen.',
 	'poems.markReady': 'Klaar om voor te lezen',
-	'poems.revealAuthor': 'Toon dat het gedicht van ons is (anders: “Sint”)',
 	'profile.language': 'Taal',
 	'profile.loadFailed': 'Je profiel kon niet geladen worden. Probeer later opnieuw.',
 	'profile.name': 'Naam die de familie ziet',
@@ -408,9 +407,9 @@ export const nl = {
 	'archive.edit': 'Gedicht in het archief',
 	'archive.group': 'Groep',
 	'archive.forWhom': 'Voor wie',
-	'archive.from': 'Van wie',
-	'archive.fromPlaceholder': 'Sint',
-	'archive.fromHint': 'Leeg laten als het door de Sint ondertekend is.',
+	'archive.from': 'Geschreven door',
+	'archive.fromHint':
+		'Wie het gedicht schreef (de Sint ondertekent het). Leeg laten als je het niet weet.',
 	'archive.saveNext': 'Bewaren en volgende',
 	'archive.saved': 'Bewaard. Klaar voor het volgende gedicht.',
 	'archive.fromThisYear':
@@ -427,7 +426,7 @@ export const nl = {
 	'archive.manageTitle': 'Gedichtenarchief',
 	'archive.thisYear': 'Gedichten van dit jaar',
 	'archive.thisYearExplain':
-		'Na pakjesavond: zet alle gedichten die klaar zijn in het archief. Iedereen in de groep kan ze dan lezen, ondertekend door de Sint (tenzij de schrijvers hun naam tonen). Opnieuw drukken werkt ze bij.',
+		'Na pakjesavond: zet alle gedichten die klaar zijn in het archief. Iedereen in de groep kan ze dan lezen, met wie ze schreef. Opnieuw drukken werkt ze bij.',
 	'archive.archiveNow': 'Gedichten naar het archief',
 	'archive.confirmArchive':
 		'Alle gedichten van dit jaar die klaar zijn in het archief zetten? Iedereen in de groep kan ze dan lezen.',
@@ -470,7 +469,8 @@ export const nl = {
 	'admin.linkAllRest': 'Iedereen in alle groepen koppelen',
 	'admin.accountInUse': 'al gekoppeld',
 	'archive.takePhoto': 'Foto maken van een geprint gedicht',
-	'archive.uploadFile': 'PDF of foto uploaden'
+	'archive.uploadFile': 'PDF of foto uploaden',
+	'archive.writtenBy': 'door {name}'
 } as const;
 
 export type MessageKey = keyof typeof nl;

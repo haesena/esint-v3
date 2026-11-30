@@ -287,7 +287,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.textPlaceholder':
 		'Sinterklaas saß und dachte nach…\n\nLass eine leere Zeile zwischen den Strophen.',
 	'poems.markReady': 'Fertig zum Vorlesen',
-	'poems.revealAuthor': 'Zeigen, dass das Gedicht von uns ist (sonst: „Sint“)',
 	'profile.language': 'Sprache',
 	'profile.loadFailed': 'Dein Profil konnte nicht geladen werden. Bitte versuche es später erneut.',
 	'profile.name': 'Name, den die Familie sieht',
@@ -415,9 +414,9 @@ export const de: Record<MessageKey, string> = {
 	'archive.edit': 'Gedicht im Archiv',
 	'archive.group': 'Gruppe',
 	'archive.forWhom': 'Für wen',
-	'archive.from': 'Von wem',
-	'archive.fromPlaceholder': 'Sint',
-	'archive.fromHint': 'Leer lassen, wenn es vom Sint unterschrieben ist.',
+	'archive.from': 'Geschrieben von',
+	'archive.fromHint':
+		'Wer das Gedicht geschrieben hat (der Sint unterschreibt es). Leer lassen, wenn du es nicht weißt.',
 	'archive.saveNext': 'Speichern und weiter',
 	'archive.saved': 'Gespeichert. Bereit für das nächste Gedicht.',
 	'archive.fromThisYear':
@@ -435,7 +434,7 @@ export const de: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Gedichtarchiv',
 	'archive.thisYear': 'Gedichte von diesem Jahr',
 	'archive.thisYearExplain':
-		'Nach dem Fest: alle fertigen Gedichte ins Archiv stellen. Alle in der Gruppe können sie dann lesen, unterschrieben vom Sint (außer die Schreiber zeigen ihren Namen). Erneut drücken aktualisiert sie.',
+		'Nach dem Fest: alle fertigen Gedichte ins Archiv stellen. Alle in der Gruppe können sie dann lesen, mit wer sie geschrieben hat. Erneut drücken aktualisiert sie.',
 	'archive.archiveNow': 'Gedichte ins Archiv',
 	'archive.confirmArchive':
 		'Alle fertigen Gedichte dieses Jahres ins Archiv stellen? Alle in der Gruppe können sie dann lesen.',
@@ -478,5 +477,6 @@ export const de: Record<MessageKey, string> = {
 	'admin.linkAllRest': 'Alle in allen Gruppen verknüpfen',
 	'admin.accountInUse': 'bereits verknüpft',
 	'archive.takePhoto': 'Foto von einem gedruckten Gedicht machen',
-	'archive.uploadFile': 'PDF oder Foto hochladen'
+	'archive.uploadFile': 'PDF oder Foto hochladen',
+	'archive.writtenBy': 'von {name}'
 };

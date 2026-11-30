@@ -65,7 +65,7 @@ afterAll(() => deleteAdminApp(admin));
 describe('archivePoems', () => {
 	const now = new Date('2026-12-06T10:00:00Z');
 
-	it('copies the finished poems of this year, signed Sint unless the writers show their name', async () => {
+	it('copies the finished poems of this year, always with who wrote them', async () => {
 		expect(await archiveEventPoems(db, 'uAnna', { groupId: 'ga' }, now)).toEqual({
 			archived: 3,
 			removed: 0
@@ -73,7 +73,7 @@ describe('archivePoems', () => {
 		const anon = (await db.doc(`${A}/ev-sint-anon`).get()).data();
 		expect(anon).toMatchObject({
 			forWhom: 'Lies',
-			from: '',
+			from: 'Anna & Bob',
 			giftName: 'Lego',
 			text: 'tekst',
 			sourceEventId: 'sint'

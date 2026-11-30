@@ -327,7 +327,7 @@
 
 		<label>
 			{t('archive.from')}
-			<input maxlength="60" placeholder={t('archive.fromPlaceholder')} bind:value={from} />
+			<input maxlength="60" bind:value={from} />
 			<span class="info small">{t('archive.fromHint')}</span>
 		</label>
 		<label>
@@ -385,7 +385,9 @@
 		{title}
 		{text}
 		heading={forWhom ? t('gifts.for', { name: forWhom }) : ''}
-		signature={from || t('poems.sint')}
+		signature={from
+			? `${t('poems.sint')} (${t('archive.writtenBy', { name: from })})`
+			: t('poems.sint')}
 		onclose={() => (readingAloud = false)}
 	/>
 {/if}
