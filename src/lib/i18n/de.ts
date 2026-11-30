@@ -478,5 +478,11 @@ export const de: Record<MessageKey, string> = {
 	'admin.accountInUse': 'bereits verknüpft',
 	'archive.takePhoto': 'Foto von einem gedruckten Gedicht machen',
 	'archive.uploadFile': 'PDF oder Foto hochladen',
-	'archive.writtenBy': 'von {name}'
+	'archive.writtenBy': 'von {name}',
+	'archive.otherGifts': 'Andere Geschenke in dieser Gruppe',
+	'archive.noGiftsFor':
+		'Keine Geschenke für {name} gefunden; wähl eines der anderen Geschenke oder tipp das Geschenk unten ein.',
+	'archive.giftsFailed': 'Die Geschenke dieser Gruppe konnten nicht geladen werden.',
+	'archive.noGiftsInGroup':
+		'Diese Gruppe hat keine Geschenke in der App; tipp das Geschenk unten ein.'
 };

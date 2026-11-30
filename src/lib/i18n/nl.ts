@@ -470,7 +470,12 @@ export const nl = {
 	'admin.accountInUse': 'al gekoppeld',
 	'archive.takePhoto': 'Foto maken van een geprint gedicht',
 	'archive.uploadFile': 'PDF of foto uploaden',
-	'archive.writtenBy': 'door {name}'
+	'archive.writtenBy': 'door {name}',
+	'archive.otherGifts': 'Andere cadeaus in deze groep',
+	'archive.noGiftsFor':
+		'Geen cadeaus voor {name} gevonden; kies er een uit de andere cadeaus of typ het cadeau hieronder.',
+	'archive.giftsFailed': 'De cadeaus van deze groep konden niet geladen worden.',
+	'archive.noGiftsInGroup': 'Deze groep heeft geen cadeaus in de app; typ het cadeau hieronder.'
 } as const;
 
 export type MessageKey = keyof typeof nl;

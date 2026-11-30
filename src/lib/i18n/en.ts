@@ -456,5 +456,10 @@ export const en: Record<MessageKey, string> = {
 	'admin.accountInUse': 'already linked',
 	'archive.takePhoto': 'Take a photo of a printed poem',
 	'archive.uploadFile': 'Upload a PDF or photo',
-	'archive.writtenBy': 'by {name}'
+	'archive.writtenBy': 'by {name}',
+	'archive.otherGifts': 'Other gifts in this group',
+	'archive.noGiftsFor':
+		'No gifts found for {name}; pick one of the other gifts or type the gift below.',
+	'archive.giftsFailed': 'The gifts of this group could not be loaded.',
+	'archive.noGiftsInGroup': 'This group has no gifts in the app; type the gift below.'
 };
