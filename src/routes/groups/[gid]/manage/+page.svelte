@@ -9,12 +9,12 @@
 	import ShareLink from '#lib/ShareLink.svelte';
 	import {
 		setCelebration,
-		setPoemsShared,
+		setArchivists,
 		watchEvent,
 		watchGroup,
 		watchMembers
 	} from '#lib/groups.js';
-	import { publishPoems } from '#lib/poems.js';
+	import { archiveEventPoems } from '#lib/archive.js';
 	import { ensureCurrentEvent } from '#lib/gifts.js';
 	import { defaultPakjesavond, fromLocalInput, toLocalInput } from '#lib/countdown.js';
 	import {
@@ -106,21 +106,39 @@
 		}
 	}
 
-	// --- share the poems with everyone (after the evening) ---
-	let poemsBusy = $state(false);
-	async function togglePoems(event: Event) {
-		const shared = (event.currentTarget as HTMLInputElement).checked;
-		if (!eventId) return;
-		poemsBusy = true;
+	// --- poem archive ---
+	let archiveBusy = $state(false);
+	let archiveMessage = $state('');
+	async function archiveNow(undo: boolean) {
+		if (!confirm(undo ? t('archive.confirmUndo') : t('archive.confirmArchive'))) return;
+		archiveBusy = true;
 		error = '';
+		archiveMessage = '';
 		try {
-			await setPoemsShared(gid, eventId, shared);
-			await publishPoems(gid);
+			const r = await archiveEventPoems(gid, undo);
+			if (!undo) archiveMessage = t('archive.archived', { count: r.archived });
 		} catch (e) {
 			console.error(e);
 			error = t('common.saveFailed');
 		} finally {
-			poemsBusy = false;
+			archiveBusy = false;
+		}
+	}
+
+	/** Linked members who are not admins: the admin chooses who may type in old poems. */
+	const candidates = $derived(
+		members
+			.filter((m) => m.uid && m.role !== 'admin')
+			.sort((a, b) => a.displayName.localeCompare(b.displayName))
+	);
+	async function toggleArchivist(mid: string, on: boolean) {
+		const before = group?.archivists ?? [];
+		const next = on ? [...before.filter((x) => x !== mid), mid] : before.filter((x) => x !== mid);
+		try {
+			await setArchivists(gid, next);
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
 		}
 	}
 
@@ -255,20 +273,59 @@
 	</section>
 
 	<section class="card block">
-		<h2><Icon name="feather" /> {t('poems.title')}</h2>
-		<div class="stack">
-			<p class="small">{t('poems.shareExplain')}</p>
-			<label class="switch">
-				<input
-					type="checkbox"
-					role="switch"
-					checked={sintEvent?.poemsShared ?? false}
-					disabled={poemsBusy || !sintEvent}
-					onchange={togglePoems}
+		<h2><Icon name="archive" /> {t('archive.manageTitle')}</h2>
+		<h3>{t('archive.thisYear')}</h3>
+		<p class="small">{t('archive.thisYearExplain')}</p>
+		{#if sintEvent?.archivedAt}
+			<p class="small info">{t('archive.archivedAt', { date: date(sintEvent.archivedAt) })}</p>
+		{/if}
+		<div class="archive-buttons">
+			<IconButton
+				variant="primary"
+				icon="archive"
+				label={t('archive.archiveNow')}
+				disabled={archiveBusy || !eventId}
+				aria-busy={archiveBusy}
+				onclick={() => archiveNow(false)}
+			/>
+			{#if sintEvent?.archivedAt}
+				<IconButton
+					variant="secondary"
+					icon="history"
+					label={t('archive.undo')}
+					disabled={archiveBusy}
+					onclick={() => archiveNow(true)}
 				/>
-				{t('poems.share')}
-			</label>
+			{/if}
+			<a
+				class="icon-link"
+				href={resolve('/archive')}
+				aria-label={t('archive.open')}
+				title={t('archive.open')}
+			>
+				<Icon name="book" />
+			</a>
 		</div>
+		{#if archiveMessage}<p class="small info" role="status">{archiveMessage}</p>{/if}
+
+		<h3>{t('archive.archivists')}</h3>
+		<p class="small info">{t('archive.archivistsExplain')}</p>
+		<ul class="list">
+			{#each candidates as m (m.id)}
+				<li class="row">
+					<Avatar name={m.displayName} photoUrl={m.photoUrl} />
+					<span class="grow">{m.displayName}</span>
+					<input
+						type="checkbox"
+						role="switch"
+						class="toggle"
+						aria-label={m.displayName}
+						checked={(group?.archivists ?? []).includes(m.id)}
+						onchange={(e) => toggleArchivist(m.id, e.currentTarget.checked)}
+					/>
+				</li>
+			{/each}
+		</ul>
 	</section>
 
 	<section class="card block">
@@ -427,16 +484,18 @@
 		justify-content: flex-end;
 		gap: 0.5rem;
 	}
-	.switch {
+	.archive-buttons {
 		display: flex;
-		flex-direction: row;
 		align-items: center;
-		gap: 0.6rem;
-		font-weight: 600;
+		gap: 0.5rem;
 	}
-	.switch input {
-		width: 2.6rem;
-		height: 1.5rem;
+	.archive-buttons .icon-link {
+		margin: 0;
+	}
+	.toggle {
+		width: 1.4rem;
+		height: 1.4rem;
 		accent-color: var(--red);
+		flex-shrink: 0;
 	}
 </style>

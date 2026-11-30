@@ -251,7 +251,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.languageAutoDetected': 'Automatic ({language})',
 	'poems.openForGift': 'Poem for this gift',
 	'poems.writeForGift': 'Write a poem for this gift',
-	'poems.all': 'All poems',
 	'poems.title': 'Poems',
 	'poems.new': 'New poem',
 	'poems.edit': 'Poem',
@@ -262,9 +261,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.lastEdited': 'Last edited by {name}, {date}',
 	'poems.ready': 'ready',
 	'poems.draft': 'draft',
-	'poems.fromSintLater':
-		'After Sinterklaas evening an admin can share all finished poems here (Manage group → Poems).',
-	'poems.noneFromSint': 'No finished poems yet.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'The poems could not be loaded.',
 	'poems.closeReader': 'Close',
@@ -279,9 +275,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.textPlaceholder': 'Sinterklaas sat and thought…\n\nLeave an empty line between stanzas.',
 	'poems.markReady': 'Ready to read aloud',
 	'poems.revealAuthor': 'Show that the poem is from us (otherwise: “Sint”)',
-	'poems.share': 'Share poems with everyone',
-	'poems.shareExplain':
-		'After Sinterklaas evening: everyone in the group can then read all finished poems, signed by Sint (unless the writers reveal themselves). Turning it off hides them again.',
 	'profile.language': 'Language',
 	'profile.loadFailed': 'Your profile could not be loaded. Please try again later.',
 	'profile.name': 'Name the family sees',
@@ -393,5 +386,52 @@ export const en: Record<MessageKey, string> = {
 	'gift.confirmUntake':
 		'Not buy "{name}" after all? The wish becomes available again for the others.',
 	'gift.confirmDelete': 'Delete "{name}"?',
-	'gifts.privateHint': 'Only your household sees this list.'
+	'gifts.privateHint': 'Only your household sees this list.',
+	'nav.archive': 'Archive',
+	'archive.title': 'Poem archive',
+	'archive.explain':
+		'The poems of all your groups: from earlier years, and this year’s after the evening.',
+	'archive.none': 'No poems in the archive yet.',
+	'archive.noMatch': 'No poems found.',
+	'archive.search': 'Search by name or word',
+	'archive.allGroups': 'All groups',
+	'archive.add': 'Add a poem',
+	'archive.new': 'Add a poem',
+	'archive.edit': 'Poem in the archive',
+	'archive.group': 'Group',
+	'archive.year': 'Year',
+	'archive.forWhom': 'For whom',
+	'archive.from': 'From whom',
+	'archive.fromPlaceholder': 'Sint',
+	'archive.fromHint': 'Leave empty when it was signed by Sint.',
+	'archive.saveNext': 'Save and next',
+	'archive.saved': 'Saved. Ready for the next poem.',
+	'archive.fromThisYear': 'This poem comes from this year’s poems and can’t be changed here.',
+	'archive.photo': 'Photo of a poem',
+	'archive.photoHint':
+		'Take a photo of a printed poem: the text is copied and you correct what’s wrong. The photo is not kept.',
+	'archive.reading': 'Reading the photo…',
+	'archive.readFailed': 'The photo could not be read. Try a sharper photo, or type the poem.',
+	'archive.photoLimit': 'Enough photos have been read for this group today. Try again tomorrow.',
+	'archive.replaceText': 'Replace the text that is already there with the text from the photo?',
+	'archive.confirmDelete': 'Delete this poem from the archive?',
+	'archive.notAllowed': 'Only admins and the members they choose can add poems.',
+	'archive.manageTitle': 'Poem archive',
+	'archive.thisYear': 'This year’s poems',
+	'archive.thisYearExplain':
+		'After the evening: put every poem marked ready in the archive. Everyone in the group can then read them, signed by Sint (unless the writers show their name). Pressing again updates them.',
+	'archive.archiveNow': 'Put the poems in the archive',
+	'archive.confirmArchive':
+		'Put all of this year’s poems marked ready in the archive? Everyone in the group can then read them.',
+	'archive.archived': '{count} poems put in the archive.',
+	'archive.archivedAt': 'In the archive since {date}.',
+	'archive.undo': 'Take them out of the archive',
+	'archive.confirmUndo':
+		'Take this year’s poems out of the archive again? The poems themselves stay.',
+	'archive.archivists': 'Who can add old poems?',
+	'archive.archivistsExplain':
+		'Admins always can. Turn it on for whoever wants to type in or photograph the poems of earlier years.',
+	'archive.open': 'Open the archive',
+	'archive.forLine': 'For {name} · {year}',
+	'archive.count': '· {count}'
 };

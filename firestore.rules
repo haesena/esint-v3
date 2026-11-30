@@ -144,8 +144,12 @@ service cloud.firestore {
       allow update: if
         // superadmin links/unlinks accounts
         (isSuper() && onlyChanges(['accounts']))
-        // admins edit name and description
-        || (isAdmin(gid) && onlyChanges(['name', 'description']) && validGroupText())
+        // admins edit name and description, and choose who may type in old poems (archivists:
+        // member ids)
+        || (isAdmin(gid) && onlyChanges(['name', 'description', 'archivists']) && validGroupText()
+            && (!('archivists' in request.resource.data)
+              || (request.resource.data.archivists is list
+                && request.resource.data.archivists.size() <= 100)))
         // joining or claiming with an invite: add yourself, pointing at your (new) member
         || (signedIn() && onlyChanges(['accounts']) && addsOnlyMe(gid)
             && myNewMember().uid == request.auth.uid
@@ -245,6 +249,42 @@ service cloud.firestore {
         }
       }
 
+      // Poem archive: poems of earlier years, readable by everyone in the group. Admins and the
+      // members they chose (group.archivists) type them in; copies of this year's poems
+      // (sourceEventId set) are written by the archivePoems function only.
+      match /archivePoems/{poemId} {
+        function isArchivist() {
+          return isMember(gid)
+            && groupData(gid).get('archivists', []).hasAny([groupData(gid).accounts[request.auth.uid]]);
+        }
+
+        function canType() {
+          return isAdmin(gid) || isArchivist();
+        }
+
+        function validArchivePoem(d) {
+          return d.keys().hasOnly(['year', 'forWhom', 'from', 'title', 'text', 'giftName', 'language', 'addedBy', 'createdAt', 'updatedAt'])
+            && d.year is int && d.year >= 1900 && d.year <= 2100
+            && d.forWhom is string && d.forWhom.trim().size() > 0 && d.forWhom.size() <= 60
+            && d.from is string && d.from.size() <= 60
+            && d.title is string && d.title.size() <= 200
+            && d.text is string && d.text.trim().size() > 0 && d.text.size() <= 20000
+            && (d.giftName == null || (d.giftName is string && d.giftName.size() <= 200))
+            && (d.language == null || d.language in ['nl', 'en', 'de', 'fr'])
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if isMember(gid);
+        allow create: if canType() && validArchivePoem(request.resource.data)
+          && request.resource.data.addedBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if canType() && !('sourceEventId' in resource.data)
+          && validArchivePoem(request.resource.data)
+          && request.resource.data.addedBy == resource.data.addedBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canType() && !('sourceEventId' in resource.data);
+      }
+
       match /events/{eid} {
         function eventPath() {
           return /databases/$(database)/documents/groups/$(gid)/events/$(eid);
@@ -267,14 +307,12 @@ service cloud.firestore {
         }
 
         // Created by the ensureCurrentEvent Cloud Function. Admins of the group set the date of
-        // pakjesavond (null = not known yet; the start page counts down to it) and, after the
-        // evening, share the poems with everyone (poemsShared).
+        // pakjesavond (null = not known yet; the start page counts down to it). archivedAt is set
+        // by the archivePoems function.
         allow read: if isMember(gid);
-        allow update: if isAdmin(gid) && onlyChanges(['celebrationAt', 'poemsShared'])
-          && (!('celebrationAt' in request.resource.data)
-            || request.resource.data.celebrationAt == null
-            || request.resource.data.celebrationAt is timestamp)
-          && (!('poemsShared' in request.resource.data) || request.resource.data.poemsShared is bool);
+        allow update: if isAdmin(gid) && onlyChanges(['celebrationAt'])
+          && (request.resource.data.celebrationAt == null
+            || request.resource.data.celebrationAt is timestamp);
 
         // Gifts are private to the buying household (both partners see them).
         // A gift for a wish has the wish id as document id and goes together with a claim.
@@ -427,12 +465,6 @@ service cloud.firestore {
           allow update: if mySecretPoem(resource.data) && mySecretPoem(request.resource.data)
             && validSecretPoem(request.resource.data)
             && request.resource.data.createdAt == resource.data.createdAt;
-        }
-
-        // Finished poems, readable by the whole group from pakjesavond on. Written by the
-        // publishPoems function, signed "Sint" unless the writers chose to reveal themselves.
-        match /publishedPoems/{poemId} {
-          allow read: if isMember(gid);
         }
       }
     }

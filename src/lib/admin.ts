@@ -235,6 +235,7 @@ export interface AiUsage {
 	count: number;
 	rhymes: number;
 	nudge: number;
+	photo: number;
 	start: number;
 	inputTokens: number;
 	outputTokens: number;
@@ -260,6 +261,7 @@ export async function loadAiUsage(): Promise<AiUsage[]> {
 				count: num(u.count),
 				rhymes: num(u.rhymes),
 				nudge: num(u.nudge),
+				photo: num(u.photo),
 				start: num(u.start),
 				inputTokens,
 				outputTokens,

@@ -198,11 +198,9 @@ describe('date of pakjesavond', () => {
 		await assertFails(updateDoc(doc(as('uAnna'), E), { status: 'archived' }));
 	});
 
-	it('admins share the poems with everyone; other members cannot', async () => {
-		await assertFails(updateDoc(doc(as('uLies'), E), { poemsShared: true }));
+	it('archivedAt is set by the function only', async () => {
 		await makeAnnaAdmin();
-		await assertSucceeds(updateDoc(doc(as('uAnna'), E), { poemsShared: true }));
-		await assertFails(updateDoc(doc(as('uAnna'), E), { poemsShared: 'yes' }));
+		await assertFails(updateDoc(doc(as('uAnna'), E), { archivedAt: new Date() }));
 	});
 });
 
@@ -326,14 +324,6 @@ describe('poems', () => {
 		await assertSucceeds(setDoc(doc(as('uAnna'), `${E}/poems/auto`), poem({ language: null })));
 		await assertFails(setDoc(doc(as('uAnna'), `${E}/poems/x`), poem({ language: 'es' })));
 	});
-
-	it('published poems are readable by the group, written by the function only', async () => {
-		await env.withSecurityRulesDisabled((ctx) =>
-			setDoc(doc(ctx.firestore(), `${E}/publishedPoems/p1`), { title: 'x', text: 'y' })
-		);
-		await assertSucceeds(getDoc(doc(as('uLies'), `${E}/publishedPoems/p1`)));
-		await assertFails(setDoc(doc(as('uLies'), `${E}/publishedPoems/p2`), { title: 'x' }));
-	});
 });
 
 describe('secret gifts and poems (for someone in your own household)', () => {
@@ -406,5 +396,69 @@ describe('secret gifts and poems (for someone in your own household)', () => {
 		await assertFails(
 			setDoc(doc(as('uBob'), `${E}/secretPoems/sp2`), poem({ ownerUid: 'uBob', updatedBy: 'bob' }))
 		);
+	});
+});
+
+describe('poem archive', () => {
+	const A = 'groups/g1/archivePoems';
+	const entry = (over: object = {}) => ({
+		year: 2019,
+		forWhom: 'Tom',
+		from: '',
+		title: 'Voor Tom',
+		text: 'Sinterklaas zat te denken',
+		giftName: null,
+		language: null,
+		addedBy: 'uLies',
+		createdAt: serverTimestamp(),
+		updatedAt: serverTimestamp(),
+		...over
+	});
+	const makeAnnaAdmin = () =>
+		env.withSecurityRulesDisabled((ctx) =>
+			updateDoc(doc(ctx.firestore(), 'groups/g1/members/anna'), { role: 'admin' })
+		);
+	const makeLiesArchivist = () =>
+		env.withSecurityRulesDisabled((ctx) =>
+			updateDoc(doc(ctx.firestore(), 'groups/g1'), { archivists: ['lies'] })
+		);
+
+	it('only admins and chosen members type in poems; everyone in the group reads them', async () => {
+		await assertFails(setDoc(doc(as('uLies'), `${A}/a1`), entry()));
+		await makeLiesArchivist();
+		await assertSucceeds(setDoc(doc(as('uLies'), `${A}/a1`), entry()));
+		await assertSucceeds(getDoc(doc(as('uTom'), `${A}/a1`)));
+		await assertFails(setDoc(doc(as('uTom'), `${A}/a2`), entry({ addedBy: 'uTom' })));
+		await makeAnnaAdmin();
+		await assertSucceeds(setDoc(doc(as('uAnna'), `${A}/a3`), entry({ addedBy: 'uAnna' })));
+	});
+
+	it('checks the fields', async () => {
+		await makeLiesArchivist();
+		await assertFails(setDoc(doc(as('uLies'), `${A}/b1`), entry({ year: 1800 })));
+		await assertFails(setDoc(doc(as('uLies'), `${A}/b2`), entry({ text: ' ' })));
+		await assertFails(setDoc(doc(as('uLies'), `${A}/b3`), entry({ addedBy: 'uTom' })));
+		await assertFails(setDoc(doc(as('uLies'), `${A}/b4`), entry({ sourceEventId: 'sint' })));
+	});
+
+	it("this year's copies are managed by the function only", async () => {
+		await makeLiesArchivist();
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), `${A}/ev-sint-p1`), {
+				...entry(),
+				createdAt: new Date(),
+				updatedAt: new Date(),
+				sourceEventId: 'sint'
+			})
+		);
+		await assertSucceeds(getDoc(doc(as('uTom'), `${A}/ev-sint-p1`)));
+		await assertFails(deleteDoc(doc(as('uLies'), `${A}/ev-sint-p1`)));
+	});
+
+	it('admins choose the archivists; others cannot', async () => {
+		await assertFails(updateDoc(doc(as('uLies'), 'groups/g1'), { archivists: ['lies'] }));
+		await makeAnnaAdmin();
+		await assertSucceeds(updateDoc(doc(as('uAnna'), 'groups/g1'), { archivists: ['lies'] }));
+		await assertFails(updateDoc(doc(as('uAnna'), 'groups/g1'), { archivists: 'lies' }));
 	});
 });

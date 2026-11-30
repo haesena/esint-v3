@@ -8,6 +8,8 @@ export interface Group {
 	legacy?: boolean;
 	/** The group's event (one per group; gifts and claims live there); set by ensureCurrentEvent. */
 	currentEventId?: string;
+	/** Members (ids) the admin chose to type in poems of earlier years (besides the admins). */
+	archivists?: string[];
 }
 
 export interface Member {
@@ -62,8 +64,8 @@ export interface SintEvent {
 	title: string;
 	/** Date and time of pakjesavond; null = not set yet. */
 	celebrationAt: Date | null;
-	/** Admins share the finished poems with the whole group (after the evening). */
-	poemsShared: boolean;
+	/** When an admin put this year's finished poems in the archive (null = not yet). */
+	archivedAt: Date | null;
 }
 
 export interface Gift {
@@ -99,19 +101,21 @@ export interface Poem {
 	updatedAt: Date | null;
 }
 
-/** A finished poem, readable by the whole group from pakjesavond on. */
-export interface PublishedPoem {
+/** A poem in the group's archive: typed in from earlier years, or this year's after the evening. */
+export interface ArchivePoem {
 	id: string;
-	recipientHouseholdId: string;
-	/** Name of the gift the poem went with (null when none was chosen). */
-	giftName: string | null;
-	forWhom: string | null;
+	groupId: string;
+	year: number;
+	forWhom: string;
+	/** Who signed it; empty = "Sint". */
+	from: string;
 	title: string;
 	text: string;
-	/** Writer's name for a revealed secret poem (from one partner to the other). */
-	authorName?: string | null;
-	/** null = signed "Sint". */
-	authorHouseholdId: string | null;
+	giftName: string | null;
+	language: 'nl' | 'en' | 'de' | 'fr' | null;
+	/** Set on copies of this year's poems (managed by the archivePoems function). */
+	sourceEventId: string | null;
+	addedBy: string;
 }
 
 export interface Account {

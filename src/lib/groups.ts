@@ -180,7 +180,7 @@ export function watchEvent(
 							id: s.id,
 							title: String(data.title ?? ''),
 							celebrationAt: at ? at.toDate() : null,
-							poemsShared: data.poemsShared === true
+							archivedAt: (data.archivedAt as Timestamp | null | undefined)?.toDate() ?? null
 						}
 					: null
 			);
@@ -196,9 +196,9 @@ export function setCelebration(gid: string, eventId: string, at: Date | null) {
 	});
 }
 
-/** Admins: share the finished poems with the whole group, or take them back. */
-export function setPoemsShared(gid: string, eventId: string, shared: boolean) {
-	return updateDoc(doc(db, 'groups', gid, 'events', eventId), { poemsShared: shared });
+/** Admins: choose who may type in poems of earlier years (member ids). */
+export function setArchivists(gid: string, memberIds: string[]) {
+	return updateDoc(doc(db, 'groups', gid), { archivists: memberIds });
 }
 
 /** Name of the group and whether my list is shared with others (asked before leaving). */

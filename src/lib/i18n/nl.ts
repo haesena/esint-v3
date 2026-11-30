@@ -257,7 +257,6 @@ export const nl = {
 	'poems.languageAutoDetected': 'Automatisch ({language})',
 	'poems.openForGift': 'Gedicht bij dit cadeau',
 	'poems.writeForGift': 'Gedicht schrijven voor dit cadeau',
-	'poems.all': 'Alle gedichten',
 	'poems.title': 'Gedichten',
 	'poems.new': 'Nieuw gedicht',
 	'poems.edit': 'Gedicht',
@@ -268,9 +267,6 @@ export const nl = {
 	'poems.lastEdited': 'Laatst aangepast door {name}, {date}',
 	'poems.ready': 'klaar',
 	'poems.draft': 'concept',
-	'poems.fromSintLater':
-		'Na pakjesavond kan een beheerder hier alle gedichten die klaar zijn delen (Groep beheren → Gedichten).',
-	'poems.noneFromSint': 'Nog geen gedichten die klaar zijn.',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'De gedichten konden niet geladen worden.',
 	'poems.closeReader': 'Sluiten',
@@ -286,9 +282,6 @@ export const nl = {
 		'Sinterklaas zat eens te denken…\n\nLaat een lege regel tussen de strofen.',
 	'poems.markReady': 'Klaar om voor te lezen',
 	'poems.revealAuthor': 'Toon dat het gedicht van ons is (anders: “Sint”)',
-	'poems.share': 'Gedichten delen met iedereen',
-	'poems.shareExplain':
-		'Na pakjesavond: iedereen in de groep kan dan alle gedichten lezen die klaar zijn, ondertekend door de Sint (tenzij de schrijvers zich bekendmaken). Uitzetten verbergt ze weer.',
 	'profile.language': 'Taal',
 	'profile.loadFailed': 'Je profiel kon niet geladen worden. Probeer later opnieuw.',
 	'profile.name': 'Naam die de familie ziet',
@@ -402,7 +395,57 @@ export const nl = {
 		'{name} heeft deze wens verwijderd. Hopelijk had je het cadeau nog niet gekocht…',
 	'gift.confirmUntake': '"{name}" niet meer kopen? De wens wordt weer vrij voor de anderen.',
 	'gift.confirmDelete': '"{name}" verwijderen?',
-	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.'
+	'gifts.privateHint': 'Alleen jullie huishouden ziet deze lijst.',
+	'nav.archive': 'Archief',
+	'archive.title': 'Gedichtenarchief',
+	'archive.explain':
+		'De gedichten van al je groepen: van vroeger, en die van dit jaar na pakjesavond.',
+	'archive.none': 'Nog geen gedichten in het archief.',
+	'archive.noMatch': 'Geen gedichten gevonden.',
+	'archive.search': 'Zoek op naam of woord',
+	'archive.allGroups': 'Alle groepen',
+	'archive.add': 'Gedicht toevoegen',
+	'archive.new': 'Gedicht toevoegen',
+	'archive.edit': 'Gedicht in het archief',
+	'archive.group': 'Groep',
+	'archive.year': 'Jaar',
+	'archive.forWhom': 'Voor wie',
+	'archive.from': 'Van wie',
+	'archive.fromPlaceholder': 'Sint',
+	'archive.fromHint': 'Leeg laten als het door de Sint ondertekend is.',
+	'archive.saveNext': 'Bewaren en volgende',
+	'archive.saved': 'Bewaard. Klaar voor het volgende gedicht.',
+	'archive.fromThisYear':
+		'Dit gedicht komt uit de gedichten van dit jaar en kan hier niet aangepast worden.',
+	'archive.photo': 'Foto van een gedicht',
+	'archive.photoHint':
+		'Maak een foto van een geprint gedicht: de tekst wordt overgenomen en jij verbetert wat niet klopt. De foto wordt niet bewaard.',
+	'archive.reading': 'De foto wordt gelezen…',
+	'archive.readFailed':
+		'De foto kon niet gelezen worden. Probeer een scherpere foto, of typ het gedicht over.',
+	'archive.photoLimit':
+		'Vandaag zijn er al genoeg foto’s gelezen voor deze groep. Morgen kan het weer.',
+	'archive.replaceText': 'De tekst die er al staat vervangen door de tekst van de foto?',
+	'archive.confirmDelete': 'Dit gedicht uit het archief verwijderen?',
+	'archive.notAllowed': 'Alleen beheerders en de leden die zij kiezen kunnen gedichten toevoegen.',
+	'archive.manageTitle': 'Gedichtenarchief',
+	'archive.thisYear': 'Gedichten van dit jaar',
+	'archive.thisYearExplain':
+		'Na pakjesavond: zet alle gedichten die klaar zijn in het archief. Iedereen in de groep kan ze dan lezen, ondertekend door de Sint (tenzij de schrijvers hun naam tonen). Opnieuw drukken werkt ze bij.',
+	'archive.archiveNow': 'Gedichten naar het archief',
+	'archive.confirmArchive':
+		'Alle gedichten van dit jaar die klaar zijn in het archief zetten? Iedereen in de groep kan ze dan lezen.',
+	'archive.archived': '{count} gedichten in het archief gezet.',
+	'archive.archivedAt': 'In het archief sinds {date}.',
+	'archive.undo': 'Weer uit het archief halen',
+	'archive.confirmUndo':
+		'De gedichten van dit jaar weer uit het archief halen? De gedichten zelf blijven bestaan.',
+	'archive.archivists': 'Wie mag oude gedichten toevoegen?',
+	'archive.archivistsExplain':
+		'Beheerders kunnen het altijd. Zet het aan voor wie de gedichten van vroeger wil overtypen of fotograferen.',
+	'archive.open': 'Archief openen',
+	'archive.forLine': 'Voor {name} · {year}',
+	'archive.count': '· {count}'
 } as const;
 
 export type MessageKey = keyof typeof nl;

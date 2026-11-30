@@ -6,7 +6,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as events from './events.js';
 import * as households from './households.js';
 import * as groups from './groups.js';
-import * as poems from './poems.js';
+import * as archive from './archive.js';
 import * as hints from './hints.js';
 import { defineSecret } from 'firebase-functions/params';
 import { changed, onWishWritten, syncGiftsWithWish } from './wishes.js';
@@ -82,8 +82,8 @@ export const leaveGroup = onCall<Record<string, unknown>>((request) =>
 	groups.leaveGroup(db, uidOf(request), request.data ?? {})
 );
 
-export const publishPoems = onCall<Record<string, unknown>>((request) =>
-	poems.publishPoems(db, uidOf(request), request.data ?? {})
+export const archivePoems = onCall<Record<string, unknown>>((request) =>
+	archive.archiveEventPoems(db, uidOf(request), request.data ?? {})
 );
 
 /** Anthropic API key for the rhyme helper (Secret Manager; set via Admin tasks). */
@@ -96,6 +96,20 @@ export const poemHint = onCall<Record<string, unknown>>(
 		return hints.poemHint(
 			db,
 			key ? hints.anthropicAsk(key) : null,
+			uidOf(request),
+			request.data ?? {}
+		);
+	}
+);
+
+/** Photo of a printed poem → text, for typing in the archive. */
+export const transcribePoem = onCall<Record<string, unknown>>(
+	{ secrets: [anthropicKey], timeoutSeconds: 120, memory: '512MiB' },
+	(request) => {
+		const key = anthropicKey.value();
+		return archive.transcribePoem(
+			db,
+			key ? archive.anthropicRead(key) : null,
 			uidOf(request),
 			request.data ?? {}
 		);
