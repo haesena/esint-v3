@@ -33,9 +33,12 @@
 		"rules": "firestore.rules",
 		"indexes": "firestore.indexes.json"
 	},
-	"storage": {
-		"rules": "storage.rules"
-	},
+	"storage": [
+		{
+			"target": "archive",
+			"rules": "storage.rules"
+		}
+	],
 	"emulators": {
 		"auth": {
 			"port": 9099

@@ -1,5 +1,21 @@
 {
 	"projects": {
 		"default": "esint-4cc67"
+	},
+	"targets": {
+		"esint-4cc67": {
+			"storage": {
+				"archive": [
+					"esint-4cc67.firebasestorage.app"
+				]
+			}
+		},
+		"demo-esint": {
+			"storage": {
+				"archive": [
+					"esint-4cc67.firebasestorage.app"
+				]
+			}
+		}
 	}
 }
