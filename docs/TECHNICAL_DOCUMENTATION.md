@@ -673,3 +673,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 - Claims ("taken") are never readable by the household the wish belongs to — also not by the partner.
 - Gifts are readable only by the buying household (both partners).
 - Workflow output contains counts and ids only, no names or wishes.
+
+### Domain
+
+The app runs on **https://e-sint.haesena.io** (Firebase Hosting custom domain; add it under Authentication → Authorized domains). A small script at the top of `src/app.html` sends visitors of the old addresses `esint-4cc67.web.app` and `esint-4cc67.firebaseapp.com` to the same page on the new domain. Preview channels (`esint-4cc67--…web.app`) and Firebase's own pages under `/__/` (sign-in handler, password reset) are not redirected. Installed apps and push notifications belong to one address: after the move, install the app again and turn notifications on again in the profile.
