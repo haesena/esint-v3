@@ -2,25 +2,20 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { FunctionsError } from 'firebase/functions';
 	import GroupName from '#lib/GroupName.svelte';
-	import Icon from '#lib/Icon.svelte';
 	import IconButton from '#lib/IconButton.svelte';
 	import PageHeader from '#lib/PageHeader.svelte';
 	import { activeGroup } from '#lib/activeGroup.svelte.js';
 	import {
 		canArchive,
 		deleteArchivePoem,
-		deleteScan,
 		newArchiveId,
-		prepareScan,
-		readScan,
 		saveArchivePoem,
-		scanUrl,
-		uploadScan,
-		type Scan,
 		watchArchivePoem
 	} from '#lib/archive.js';
+	import { deleteScan, uploadScan, type Scan } from '#lib/scans.js';
+	import PoemWriter from '#lib/PoemWriter.svelte';
+	import PoemReader from '#lib/PoemReader.svelte';
 	import {
 		watchEvent,
 		watchEventGifts,
@@ -28,7 +23,7 @@
 		watchHouseholds,
 		watchMembers
 	} from '#lib/groups.js';
-	import { LOCALE_NAMES, t } from '#lib/i18n/index.svelte.js';
+	import { LOCALE_NAMES, i18n, t } from '#lib/i18n/index.svelte.js';
 	import { POEM_LANGUAGES, detectLanguage, type PoemLanguage } from '#lib/language.js';
 	import type { ArchivePoem, Gift, Group, Household, Member, SintEvent } from '#lib/model.js';
 	import { session } from '#lib/session.svelte.js';
@@ -154,7 +149,7 @@
 			let scanFailed = false;
 			if (scan) {
 				try {
-					original = await uploadScan(gid, id, scan);
+					original = await uploadScan(`groups/${gid}/archive/${id}`, scan);
 				} catch (e) {
 					console.error('Scan not stored', e);
 					scanFailed = true;
@@ -182,7 +177,6 @@
 				void deleteScan(existing.original.path);
 			}
 			scan = null;
-			photoError = '';
 			if (scanFailed) {
 				error = t('archive.scanFailed');
 				if (!isNew) return;
@@ -218,67 +212,11 @@
 		}
 	}
 
-	// --- scan (photo or PDF) → text; the scan is stored with the poem on saving ---
-	let reading = $state(false);
-	let photoError = $state('');
+	// --- scan and rhyme helper (shared poem writer); the scan is stored on saving ---
+	let helping = $state(false);
 	let scan = $state<Scan | null>(null);
-	async function openOriginal() {
-		// Open the window right away (pop-up blockers), then point it at the scan.
-		const w = window.open('', '_blank');
-		try {
-			const url = scan
-				? URL.createObjectURL(scan.blob)
-				: existing?.original
-					? await scanUrl(existing.original.path)
-					: null;
-			if (url && w) w.location.href = url;
-			else w?.close();
-		} catch (e) {
-			console.error(e);
-			w?.close();
-			error = t('archive.scanMissing');
-		}
-	}
-	async function photoChosen(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file) return;
-		reading = true;
-		photoError = '';
-		saved = false;
-		try {
-			let s: Scan;
-			try {
-				s = await prepareScan(file);
-			} catch (e) {
-				photoError =
-					e instanceof Error && e.message === 'too-big'
-						? t('archive.tooBig')
-						: t('archive.readFailed');
-				return;
-			}
-			// Kept even when reading fails: the original is worth keeping, the text can be typed.
-			scan = s;
-			const r = await readScan(gid, s);
-			if (!r.text) {
-				photoError = t('archive.readFailed');
-				return;
-			}
-			if (!text.trim() || confirm(t('archive.replaceText'))) {
-				text = r.text;
-				if (r.title && !title.trim()) title = r.title;
-			}
-		} catch (e) {
-			console.error(e);
-			photoError =
-				e instanceof FunctionsError && e.message === 'photo-limit'
-					? t('archive.photoLimit')
-					: t('archive.readFailed');
-		} finally {
-			reading = false;
-		}
-	}
+	let readingAloud = $state(false);
+	const poemLanguage = $derived(language ?? detected ?? i18n.locale);
 </script>
 
 <svelte:head><title>{t('archive.title')} · eSint</title></svelte:head>
@@ -290,6 +228,20 @@
 	backLabel={t('archive.title')}
 >
 	{#snippet actions()}
+		{#if allowed && !readOnly}
+			<IconButton
+				icon="bulb"
+				label={t('hints.open')}
+				aria-expanded={helping}
+				onclick={() => (helping = !helping)}
+			/>
+			<IconButton
+				icon="book"
+				label={t('poems.read')}
+				disabled={!text.trim()}
+				onclick={() => (readingAloud = true)}
+			/>
+		{/if}
 		{#if !isNew && allowed && !readOnly}
 			<IconButton icon="trash" label={t('poems.delete')} onclick={remove} />
 		{/if}
@@ -373,28 +325,6 @@
 			</label>
 		{/if}
 
-		<div class="photo">
-			<label class="button secondary with-icon" aria-busy={reading}>
-				<Icon name="camera" />
-				{reading ? t('archive.reading') : t('archive.scan')}
-				<input
-					type="file"
-					accept="image/*,application/pdf"
-					disabled={reading}
-					onchange={photoChosen}
-				/>
-			</label>
-			<p class="info small">{t('archive.scanHint')}</p>
-			{#if scan || existing?.original}
-				<p class="small original">
-					<Icon name="file" size={16} />
-					<span>{scan ? t('archive.scanReady') : t('archive.hasOriginal')}</span>
-					<button type="button" class="link" onclick={openOriginal}>{t('archive.original')}</button>
-				</p>
-			{/if}
-			{#if photoError}<p class="error small" role="alert">{photoError}</p>{/if}
-		</div>
-
 		<label>
 			{t('archive.from')}
 			<input maxlength="60" placeholder={t('archive.fromPlaceholder')} bind:value={from} />
@@ -403,10 +333,6 @@
 		<label>
 			{t('poems.titleLabel')}
 			<input maxlength="200" bind:value={title} />
-		</label>
-		<label>
-			{t('poems.text')}
-			<textarea required rows="14" maxlength="20000" class="poem-text" bind:value={text}></textarea>
 		</label>
 		<label>
 			{t('poems.language')}
@@ -427,6 +353,18 @@
 				{/each}
 			</select>
 		</label>
+		<PoemWriter
+			{gid}
+			bind:text
+			bind:title
+			bind:helping
+			bind:scan
+			original={existing?.original ?? null}
+			lang={poemLanguage}
+			gift={giftName}
+			{forWhom}
+			heading={forWhom ? t('gifts.for', { name: forWhom }) : ''}
+		/>
 
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		<div class="buttons">
@@ -435,51 +373,24 @@
 				variant="primary"
 				icon="check"
 				label={isNew ? t('archive.saveNext') : t('common.save')}
-				disabled={busy || reading}
+				disabled={busy}
 				aria-busy={busy}
 			/>
 		</div>
 	</form>
 {/if}
 
+{#if readingAloud}
+	<PoemReader
+		{title}
+		{text}
+		heading={forWhom ? t('gifts.for', { name: forWhom }) : ''}
+		signature={from || t('poems.sint')}
+		onclose={() => (readingAloud = false)}
+	/>
+{/if}
+
 <style>
-	.original {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		flex-wrap: wrap;
-	}
-	.link {
-		background: none;
-		border: none;
-		padding: 0;
-		color: var(--red);
-		font: inherit;
-		font-weight: 600;
-		text-decoration: underline;
-		cursor: pointer;
-	}
-	.photo {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-	}
-	.photo label {
-		align-self: flex-start;
-		flex-direction: row;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		cursor: pointer;
-	}
-	.photo input {
-		display: none;
-	}
-	.poem-text {
-		font-family: Georgia, 'Times New Roman', serif;
-		font-size: 1.05rem;
-		line-height: 1.5;
-	}
 	.small {
 		font-size: 0.85rem;
 		margin: 0;

@@ -455,5 +455,7 @@ export const en: Record<MessageKey, string> = {
 	'admin.missingIn': 'Not yet in: {groups}',
 	'admin.linkRest': 'Link in the other groups too',
 	'admin.linkAllRest': 'Link everyone in all groups',
-	'admin.accountInUse': 'already linked'
+	'admin.accountInUse': 'already linked',
+	'archive.takePhoto': 'Take a photo of a printed poem',
+	'archive.uploadFile': 'Upload a PDF or photo'
 };

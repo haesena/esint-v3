@@ -67,6 +67,14 @@ service cloud.firestore {
         || (d.forWhom is string && d.forWhom.size() <= 60);
     }
 
+    // The scan of a printed poem in Storage (photo or PDF), stored in the poem's own folder.
+    function validOriginal(d, folder) {
+      return !('original' in d) || d.original == null
+        || (d.original is map && d.original.keys().hasOnly(['path', 'contentType'])
+          && d.original.path is string && d.original.path.matches(folder + '/[^/]+')
+          && d.original.contentType in ['image/jpeg', 'application/pdf']);
+    }
+
     function validName(name) {
       return name is string && name.trim().size() > 0 && name.size() <= 50;
     }
@@ -268,12 +276,7 @@ service cloud.firestore {
             && (!('giftId' in d) || d.giftId == null || d.giftId is string)
             && (!('recipientHouseholdId' in d) || d.recipientHouseholdId == null || d.recipientHouseholdId is string)
             && (!('memberId' in d) || d.memberId == null || d.memberId is string)
-            // The scan of the printed poem in Storage (groups/{gid}/archive/{poemId}/…).
-            && (!('original' in d) || d.original == null
-              || (d.original is map && d.original.keys().hasOnly(['path', 'contentType'])
-                && d.original.path is string
-                && d.original.path.matches('groups/' + gid + '/archive/' + poemId + '/[^/]+')
-                && d.original.contentType in ['image/jpeg', 'application/pdf']))
+            && validOriginal(d, 'groups/' + gid + '/archive/' + poemId)
             && d.forWhom is string && d.forWhom.trim().size() > 0 && d.forWhom.size() <= 60
             && d.from is string && d.from.size() <= 60
             && d.title is string && d.title.size() <= 200
@@ -399,7 +402,8 @@ service cloud.firestore {
           }
 
           function validPoem(p) {
-            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
+            return p.keys().hasOnly(['authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'original', 'createdAt', 'updatedAt', 'updatedBy'])
+              && validOriginal(p, 'groups/' + gid + '/events/' + eid + '/poems/' + poemId)
               && p.recipientHouseholdId is string && p.recipientHouseholdId != myHousehold(gid)
               && exists(/databases/$(database)/documents/groups/$(gid)/households/$(p.recipientHouseholdId))
               && p.title is string && p.title.size() <= 100
@@ -459,7 +463,8 @@ service cloud.firestore {
           }
 
           function validSecretPoem(p) {
-            return p.keys().hasOnly(['ownerUid', 'authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'createdAt', 'updatedAt', 'updatedBy'])
+            return p.keys().hasOnly(['ownerUid', 'authorHouseholdId', 'recipientHouseholdId', 'giftId', 'forWhom', 'title', 'text', 'language', 'status', 'revealAuthor', 'original', 'createdAt', 'updatedAt', 'updatedBy'])
+              && validOriginal(p, 'groups/' + gid + '/events/' + eid + '/secretPoems/' + poemId)
               && p.authorHouseholdId == myHousehold(gid)
               && p.recipientHouseholdId == myHousehold(gid)
               && (p.giftId == null

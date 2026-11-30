@@ -468,7 +468,9 @@ export const nl = {
 	'admin.missingIn': 'Nog niet in: {groups}',
 	'admin.linkRest': 'Ook in de andere groepen koppelen',
 	'admin.linkAllRest': 'Iedereen in alle groepen koppelen',
-	'admin.accountInUse': 'al gekoppeld'
+	'admin.accountInUse': 'al gekoppeld',
+	'archive.takePhoto': 'Foto maken van een geprint gedicht',
+	'archive.uploadFile': 'PDF of foto uploaden'
 } as const;
 
 export type MessageKey = keyof typeof nl;

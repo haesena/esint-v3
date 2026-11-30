@@ -472,5 +472,7 @@ export const fr: Record<MessageKey, string> = {
 	'admin.missingIn': 'Pas encore dans : {groups}',
 	'admin.linkRest': 'Lier aussi dans les autres groupes',
 	'admin.linkAllRest': 'Lier tout le monde dans tous les groupes',
-	'admin.accountInUse': 'déjà lié'
+	'admin.accountInUse': 'déjà lié',
+	'archive.takePhoto': 'Prendre en photo un poème imprimé',
+	'archive.uploadFile': 'Importer un PDF ou une photo'
 };

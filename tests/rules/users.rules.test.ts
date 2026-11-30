@@ -12,7 +12,7 @@ let env: RulesTestEnvironment;
 
 beforeAll(async () => {
 	env = await initializeTestEnvironment({
-		projectId: 'demo-esint',
+		projectId: 'demo-esint-users',
 		firestore: { rules: readFileSync('firestore.rules', 'utf8') }
 	});
 });

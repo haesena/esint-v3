@@ -476,5 +476,7 @@ export const de: Record<MessageKey, string> = {
 	'admin.missingIn': 'Noch nicht in: {groups}',
 	'admin.linkRest': 'Auch in den anderen Gruppen verknüpfen',
 	'admin.linkAllRest': 'Alle in allen Gruppen verknüpfen',
-	'admin.accountInUse': 'bereits verknüpft'
+	'admin.accountInUse': 'bereits verknüpft',
+	'archive.takePhoto': 'Foto von einem gedruckten Gedicht machen',
+	'archive.uploadFile': 'PDF oder Foto hochladen'
 };
