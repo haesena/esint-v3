@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Firebase Storage: only the scans of archived poems (the original printed poem, photo or PDF).
+// Firebase Storage: only scans of poems (the original printed poem, photo or PDF), next to the
+// poem they belong to.
 // Everything else is denied.
 service firebase.storage {
   match /b/{bucket}/o {
@@ -20,12 +21,38 @@ service firebase.storage {
       );
     }
 
+    function validScan() {
+      return request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/jpeg|application/pdf');
+    }
+
+    function myHousehold(gid) {
+      return firestore.get(/databases/(default)/documents/groups/$(gid)/members/$(group(gid).accounts[request.auth.uid])).data.householdId;
+    }
+
+    // This year's poems: the scan is as private as the poem. Household poems: the writing
+    // household; secret poems: only the writer. The poem is saved before its scan.
+    match /groups/{gid}/events/{eid}/poems/{poemId}/{file} {
+      function ours() {
+        return isMember(gid)
+          && firestore.get(/databases/(default)/documents/groups/$(gid)/events/$(eid)/poems/$(poemId)).data.authorHouseholdId == myHousehold(gid);
+      }
+      allow read, delete: if ours();
+      allow create, update: if ours() && validScan();
+    }
+    match /groups/{gid}/events/{eid}/secretPoems/{poemId}/{file} {
+      function mine() {
+        return isMember(gid)
+          && firestore.get(/databases/(default)/documents/groups/$(gid)/events/$(eid)/secretPoems/$(poemId)).data.ownerUid == request.auth.uid;
+      }
+      allow read, delete: if mine();
+      allow create, update: if mine() && validScan();
+    }
+
     // groups/{gid}/archive/{poemId}/original.jpg|pdf: readable by the group.
     match /groups/{gid}/archive/{poemId}/{file} {
       allow read: if isMember(gid);
-      allow create, update: if canArchive(gid)
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/jpeg|application/pdf');
+      allow create, update: if canArchive(gid) && validScan();
       allow delete: if canArchive(gid);
     }
   }

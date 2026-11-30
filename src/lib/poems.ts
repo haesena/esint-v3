@@ -16,6 +16,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from './firebase';
 import type { Poem } from './model';
+import { parseOriginal, type Original } from './scans';
 import { POEM_LANGUAGES, type PoemLanguage } from './language';
 
 const isPoemLanguage = (v: unknown): v is PoemLanguage =>
@@ -38,6 +39,7 @@ function toPoem(id: string, d: DocumentData): Poem {
 		text: String(d.text ?? ''),
 		status: d.status === 'ready' ? 'ready' : 'draft',
 		revealAuthor: d.revealAuthor === true,
+		original: parseOriginal(d.original),
 		language: isPoemLanguage(d.language) ? d.language : null,
 		updatedBy: String(d.updatedBy ?? ''),
 		updatedAt: (d.updatedAt as Timestamp | null | undefined)?.toDate() ?? null
@@ -145,6 +147,26 @@ export function savePoem(
 ) {
 	return updateDoc(doc(poemsOf(gid, eid, store), pid), {
 		...clean(fields),
+		updatedBy: memberId,
+		updatedAt: serverTimestamp()
+	});
+}
+
+/** Storage folder for the scan of this year's poem (private like the poem itself). */
+export const poemScanFolder = (gid: string, eid: string, pid: string, store: PoemStore = 'poems') =>
+	`groups/${gid}/events/${eid}/${store}/${pid}`;
+
+/** Link the stored scan to the poem. */
+export function setPoemOriginal(
+	gid: string,
+	eid: string,
+	pid: string,
+	memberId: string,
+	original: Original | null,
+	store: PoemStore = 'poems'
+) {
+	return updateDoc(doc(poemsOf(gid, eid, store), pid), {
+		original,
 		updatedBy: memberId,
 		updatedAt: serverTimestamp()
 	});

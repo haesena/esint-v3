@@ -465,5 +465,7 @@ export const fr: Record<MessageKey, string> = {
 	'archive.scanFailed':
 		'Le poème est enregistré, mais pas le scan (le stockage n’est pas encore activé).',
 	'archive.scanMissing': 'L’original n’a pas pu être ouvert.',
-	'archive.tooBig': 'Ce PDF est trop gros (6 Mo max.).'
+	'archive.tooBig': 'Ce PDF est trop gros (6 Mo max.).',
+	'archive.takePhoto': 'Prendre en photo un poème imprimé',
+	'archive.uploadFile': 'Importer un PDF ou une photo'
 };

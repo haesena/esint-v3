@@ -112,6 +112,50 @@ describe('archivePoems', () => {
 	});
 });
 
+describe('archivePoems with scans', () => {
+	it('copies the scan to the archive folder, and removes it again on undo', async () => {
+		const G2 = 'groups/gb';
+		await db.doc(G2).set({ name: 'B', accounts: { uAnna: 'anna' }, currentEventId: 'sint' });
+		await db
+			.doc(`${G2}/members/anna`)
+			.set({ displayName: 'Anna', role: 'admin', householdId: 'hA' });
+		await db.doc(`${G2}/events/sint`).set({ title: 'S', status: 'active' });
+		const scan = `${G2}/events/sint/poems/p1/original.pdf`;
+		await db.doc(`${G2}/events/sint/poems/p1`).set({
+			authorHouseholdId: 'hA',
+			recipientHouseholdId: 'hL',
+			forWhom: 'Lucas',
+			title: '',
+			text: 'tekst',
+			status: 'ready',
+			revealAuthor: false,
+			original: { path: scan, contentType: 'application/pdf' }
+		});
+		await db.doc(`${G2}/events/sint/poems/p2`).set({
+			authorHouseholdId: 'hA',
+			recipientHouseholdId: 'hL',
+			text: 'zonder scan',
+			status: 'ready'
+		});
+		const files = new Set([scan]);
+		const bucket = {
+			copy: (from: string, to: string) =>
+				files.has(from) ? (files.add(to), Promise.resolve()) : Promise.reject(new Error('404')),
+			remove: (path: string) => (files.delete(path), Promise.resolve())
+		};
+		await archiveEventPoems(db, 'uAnna', { groupId: 'gb' }, new Date(), bucket);
+		const copy = 'groups/gb/archive/ev-sint-p1/original.pdf';
+		expect((await db.doc(`${G2}/archivePoems/ev-sint-p1`).get()).data()?.original).toEqual({
+			path: copy,
+			contentType: 'application/pdf'
+		});
+		expect((await db.doc(`${G2}/archivePoems/ev-sint-p2`).get()).data()?.original).toBeNull();
+		expect(files.has(copy) && files.has(scan)).toBe(true);
+		await archiveEventPoems(db, 'uAnna', { groupId: 'gb', undo: true }, new Date(), bucket);
+		expect([...files]).toEqual([scan]);
+	});
+});
+
 describe('transcribePoem', () => {
 	const read: Read = () =>
 		Promise.resolve({

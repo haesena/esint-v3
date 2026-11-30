@@ -42,11 +42,46 @@ async function membership(db: Firestore, uid: string, input: { groupId?: unknown
 export const archiveId = (eventId: string, poemId: string, secret: boolean) =>
 	`ev-${eventId}-${secret ? 'secret-' : ''}${poemId}`;
 
+/** The part of a Storage bucket used here (injectable for tests; null = no Storage). */
+export interface ScanBucket {
+	copy(from: string, to: string): Promise<void>;
+	remove(path: string): Promise<void>;
+}
+
+/** Copy of a poem's scan in the archive folder (the event poem's scan stays private). */
+async function copyScan(
+	bucket: ScanBucket | null,
+	original: unknown,
+	gid: string,
+	id: string
+): Promise<{ path: string; contentType: string } | null> {
+	const o = (original ?? {}) as { path?: unknown; contentType?: unknown };
+	if (!bucket || typeof o.path !== 'string' || typeof o.contentType !== 'string') return null;
+	const to = `groups/${gid}/archive/${id}/${o.path.split('/').pop()}`;
+	try {
+		await bucket.copy(o.path, to);
+		return { path: to, contentType: o.contentType };
+	} catch (e) {
+		// The poem goes to the archive anyway, without its scan.
+		console.warn('Scan not copied', id, e);
+		return null;
+	}
+}
+
+async function removeScans(bucket: ScanBucket | null, docs: { data(): Record<string, unknown> }[]) {
+	if (!bucket) return;
+	for (const d of docs) {
+		const path = (d.data().original as { path?: unknown } | null | undefined)?.path;
+		if (typeof path === 'string') await bucket.remove(path).catch(() => undefined);
+	}
+}
+
 export async function archiveEventPoems(
 	db: Firestore,
 	uid: string,
 	input: { groupId?: unknown; undo?: unknown },
-	now = new Date()
+	now = new Date(),
+	bucket: ScanBucket | null = null
 ): Promise<{ archived: number; removed: number }> {
 	const { groupRef, group, isAdmin } = await membership(db, uid, input);
 	if (!isAdmin) throw new HttpsError('permission-denied', 'admins-only');
@@ -61,6 +96,7 @@ export async function archiveEventPoems(
 		existing.docs.forEach((d) => batch.delete(d.ref));
 		batch.update(eventRef, { archivedAt: null });
 		await batch.commit();
+		await removeScans(bucket, existing.docs);
 		return { archived: 0, removed: existing.size };
 	}
 
@@ -112,6 +148,7 @@ export async function archiveEventPoems(
 			recipientHouseholdId:
 				typeof p.recipientHouseholdId === 'string' ? p.recipientHouseholdId : null,
 			memberId: null,
+			original: await copyScan(bucket, p.original, groupRef.id, id),
 			language: typeof p.language === 'string' ? p.language : null,
 			sourceEventId: eventId,
 			addedBy: uid,
@@ -124,6 +161,7 @@ export async function archiveEventPoems(
 	stale.forEach((d) => batch.delete(d.ref));
 	batch.update(eventRef, { archivedAt: now });
 	await batch.commit();
+	await removeScans(bucket, stale);
 	return { archived: keep.size, removed: stale.length };
 }
 

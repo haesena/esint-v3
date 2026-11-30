@@ -461,7 +461,9 @@ export const nl = {
 	'archive.scanFailed':
 		'Het gedicht is bewaard, maar de scan niet (opslag is nog niet ingeschakeld).',
 	'archive.scanMissing': 'Het origineel kon niet geopend worden.',
-	'archive.tooBig': 'Deze PDF is te groot (max. 6 MB).'
+	'archive.tooBig': 'Deze PDF is te groot (max. 6 MB).',
+	'archive.takePhoto': 'Foto maken van een geprint gedicht',
+	'archive.uploadFile': 'PDF of foto uploaden'
 } as const;
 
 export type MessageKey = keyof typeof nl;
