@@ -18,7 +18,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest --project unit",
 		"test": "npm run test:unit -- --run",
-		"test:rules": "firebase emulators:exec --only firestore --project demo-esint 'vitest run --project rules'",
+		"test:rules": "firebase emulators:exec --only firestore,storage --project demo-esint 'vitest run --project rules'",
 		"emulators": "firebase emulators:start --project demo-esint --only auth,firestore",
 		"dev:emulators": "PUBLIC_USE_EMULATORS=true PUBLIC_FIREBASE_PROJECT_ID=demo-esint vite dev",
 		"build:functions": "npm --prefix functions run build",

@@ -264,10 +264,16 @@ service cloud.firestore {
         }
 
         function validArchivePoem(d) {
-          return d.keys().hasOnly(['forWhom', 'from', 'title', 'text', 'giftName', 'giftId', 'recipientHouseholdId', 'memberId', 'language', 'addedBy', 'createdAt', 'updatedAt'])
+          return d.keys().hasOnly(['forWhom', 'from', 'title', 'text', 'giftName', 'giftId', 'recipientHouseholdId', 'memberId', 'original', 'language', 'addedBy', 'createdAt', 'updatedAt'])
             && (!('giftId' in d) || d.giftId == null || d.giftId is string)
             && (!('recipientHouseholdId' in d) || d.recipientHouseholdId == null || d.recipientHouseholdId is string)
             && (!('memberId' in d) || d.memberId == null || d.memberId is string)
+            // The scan of the printed poem in Storage (groups/{gid}/archive/{poemId}/…).
+            && (!('original' in d) || d.original == null
+              || (d.original is map && d.original.keys().hasOnly(['path', 'contentType'])
+                && d.original.path is string
+                && d.original.path.matches('groups/' + gid + '/archive/' + poemId + '/[^/]+')
+                && d.original.contentType in ['image/jpeg', 'application/pdf']))
             && d.forWhom is string && d.forWhom.trim().size() > 0 && d.forWhom.size() <= 60
             && d.from is string && d.from.size() <= 60
             && d.title is string && d.title.size() <= 200

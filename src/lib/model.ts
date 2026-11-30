@@ -116,6 +116,8 @@ export interface ArchivePoem {
 	memberId: string | null;
 	recipientHouseholdId: string | null;
 	language: 'nl' | 'en' | 'de' | 'fr' | null;
+	/** The scan of the printed poem (photo or PDF) in Storage, to see the original layout. */
+	original: { path: string; contentType: 'image/jpeg' | 'application/pdf' } | null;
 	/** Set on copies of this year's poems (managed by the archivePoems function). */
 	sourceEventId: string | null;
 	addedBy: string;

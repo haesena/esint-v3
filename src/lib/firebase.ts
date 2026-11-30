@@ -7,6 +7,7 @@ import {
 	persistentLocalCache
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import {
 	PUBLIC_FIREBASE_API_KEY,
 	PUBLIC_FIREBASE_APP_ID,
@@ -34,9 +35,12 @@ export const db = initializeFirestore(app, {
 	localCache: PUBLIC_USE_EMULATORS ? memoryLocalCache() : persistentLocalCache()
 });
 export const functions = getFunctions(app, 'europe-west1');
+/** Scans of archived poems. */
+export const storage = getStorage(app);
 
 if (PUBLIC_USE_EMULATORS) {
 	connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 	connectFirestoreEmulator(db, '127.0.0.1', 8080);
 	connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+	connectStorageEmulator(storage, '127.0.0.1', 9199);
 }

@@ -145,6 +145,15 @@ describe('transcribePoem', () => {
 		).rejects.toThrow('not-a-member');
 	});
 
+	it('also reads PDFs', async () => {
+		const r = await transcribePoem(db, read, 'uLies', {
+			groupId: 'ga',
+			image,
+			mediaType: 'application/pdf'
+		});
+		expect(r.text).toContain('Sint');
+	});
+
 	it('checks the image and the daily limit', async () => {
 		const day = new Date('2026-12-07T10:00:00Z');
 		await expect(

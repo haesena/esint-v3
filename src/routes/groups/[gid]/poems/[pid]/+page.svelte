@@ -489,8 +489,7 @@
 					<input
 						class="photo-input"
 						type="file"
-						accept="image/*"
-						capture="environment"
+						accept="image/*,application/pdf"
 						bind:this={photoEl}
 						onchange={photoChosen}
 					/>

@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Firebase Storage: only the scans of archived poems (the original printed poem, photo or PDF).
+// Everything else is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function group(gid) {
+      return firestore.get(/databases/(default)/documents/groups/$(gid)).data;
+    }
+
+    function isMember(gid) {
+      return request.auth != null && request.auth.uid in group(gid).accounts;
+    }
+
+    // Admins of the group and the members they chose to put old poems in the archive.
+    function canArchive(gid) {
+      return isMember(gid) && (
+        group(gid).get('archivists', []).hasAny([group(gid).accounts[request.auth.uid]])
+        || firestore.get(/databases/(default)/documents/groups/$(gid)/members/$(group(gid).accounts[request.auth.uid])).data.role == 'admin'
+      );
+    }
+
+    // groups/{gid}/archive/{poemId}/original.jpg|pdf: readable by the group.
+    match /groups/{gid}/archive/{poemId}/{file} {
+      allow read: if isMember(gid);
+      allow create, update: if canArchive(gid)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/jpeg|application/pdf');
+      allow delete: if canArchive(gid);
+    }
+  }
+}

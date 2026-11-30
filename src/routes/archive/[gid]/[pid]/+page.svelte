@@ -11,8 +11,14 @@
 	import {
 		canArchive,
 		deleteArchivePoem,
+		deleteScan,
+		newArchiveId,
+		prepareScan,
+		readScan,
 		saveArchivePoem,
-		transcribePoem,
+		scanUrl,
+		uploadScan,
+		type Scan,
 		watchArchivePoem
 	} from '#lib/archive.js';
 	import {
@@ -142,9 +148,21 @@
 		error = '';
 		saved = false;
 		try {
+			const id = isNew ? newArchiveId(gid) : pid;
+			// The scan first (the poem points to it); without Storage the poem is still saved.
+			let original: { path: string; contentType: Scan['contentType'] } | undefined;
+			let scanFailed = false;
+			if (scan) {
+				try {
+					original = await uploadScan(gid, id, scan);
+				} catch (e) {
+					console.error('Scan not stored', e);
+					scanFailed = true;
+				}
+			}
 			await saveArchivePoem(
 				gid,
-				isNew ? null : pid,
+				id,
 				uid,
 				{
 					forWhom,
@@ -157,10 +175,20 @@
 					giftId,
 					giftName
 				},
-				existing ? { addedBy: existing.addedBy } : undefined
+				existing ? { addedBy: existing.addedBy } : undefined,
+				original
 			);
+			if (original && existing?.original && existing.original.path !== original.path) {
+				void deleteScan(existing.original.path);
+			}
+			scan = null;
+			photoError = '';
+			if (scanFailed) {
+				error = t('archive.scanFailed');
+				if (!isNew) return;
+			}
 			if (isNew) {
-				// Next poem: same group, person and signature; the gift and the poem empty.
+				// Next poem: same group, person and signature; the gift, poem and scan empty.
 				giftId = null;
 				giftName = '';
 				title = '';
@@ -182,7 +210,7 @@
 	async function remove() {
 		if (isNew || readOnly || !confirm(t('archive.confirmDelete'))) return;
 		try {
-			await deleteArchivePoem(gid, pid);
+			if (existing) await deleteArchivePoem(gid, existing);
 			await goto(resolve('/archive'));
 		} catch (e) {
 			console.error(e);
@@ -190,9 +218,27 @@
 		}
 	}
 
-	// --- photo → text ---
+	// --- scan (photo or PDF) → text; the scan is stored with the poem on saving ---
 	let reading = $state(false);
 	let photoError = $state('');
+	let scan = $state<Scan | null>(null);
+	async function openOriginal() {
+		// Open the window right away (pop-up blockers), then point it at the scan.
+		const w = window.open('', '_blank');
+		try {
+			const url = scan
+				? URL.createObjectURL(scan.blob)
+				: existing?.original
+					? await scanUrl(existing.original.path)
+					: null;
+			if (url && w) w.location.href = url;
+			else w?.close();
+		} catch (e) {
+			console.error(e);
+			w?.close();
+			error = t('archive.scanMissing');
+		}
+	}
 	async function photoChosen(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
@@ -202,7 +248,19 @@
 		photoError = '';
 		saved = false;
 		try {
-			const r = await transcribePoem(gid, file);
+			let s: Scan;
+			try {
+				s = await prepareScan(file);
+			} catch (e) {
+				photoError =
+					e instanceof Error && e.message === 'too-big'
+						? t('archive.tooBig')
+						: t('archive.readFailed');
+				return;
+			}
+			// Kept even when reading fails: the original is worth keeping, the text can be typed.
+			scan = s;
+			const r = await readScan(gid, s);
 			if (!r.text) {
 				photoError = t('archive.readFailed');
 				return;
@@ -318,16 +376,22 @@
 		<div class="photo">
 			<label class="button secondary with-icon" aria-busy={reading}>
 				<Icon name="camera" />
-				{reading ? t('archive.reading') : t('archive.photo')}
+				{reading ? t('archive.reading') : t('archive.scan')}
 				<input
 					type="file"
-					accept="image/*"
-					capture="environment"
+					accept="image/*,application/pdf"
 					disabled={reading}
 					onchange={photoChosen}
 				/>
 			</label>
-			<p class="info small">{t('archive.photoHint')}</p>
+			<p class="info small">{t('archive.scanHint')}</p>
+			{#if scan || existing?.original}
+				<p class="small original">
+					<Icon name="file" size={16} />
+					<span>{scan ? t('archive.scanReady') : t('archive.hasOriginal')}</span>
+					<button type="button" class="link" onclick={openOriginal}>{t('archive.original')}</button>
+				</p>
+			{/if}
 			{#if photoError}<p class="error small" role="alert">{photoError}</p>{/if}
 		</div>
 
@@ -379,6 +443,22 @@
 {/if}
 
 <style>
+	.original {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		flex-wrap: wrap;
+	}
+	.link {
+		background: none;
+		border: none;
+		padding: 0;
+		color: var(--red);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+	}
 	.photo {
 		display: flex;
 		flex-direction: column;

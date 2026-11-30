@@ -131,10 +131,10 @@ export async function archiveEventPoems(
 
 /** Photos read per group per day: a family typing in its archive, not a scanning service. */
 export const PHOTOS_PER_DAY = 100;
-const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
-/** Base64 length of an image of about 4.5 MB (the app sends a resized JPEG of ~0.5 MB). */
-const MAX_IMAGE = 6_000_000;
+/** Base64 length of a file of about 6.5 MB (photos are sent resized, ~0.5 MB; PDFs as they are). */
+const MAX_IMAGE = 9_000_000;
 
 export interface Transcript {
 	title: string;
@@ -148,7 +148,7 @@ export type Read = (
 ) => Promise<Transcript & { inputTokens: number; outputTokens: number }>;
 
 const READ_PROMPT =
-	'This is a photo of a printed or handwritten Sinterklaas poem. Copy the poem exactly as it ' +
+	'This is a photo or scan (image or PDF) of a printed or handwritten Sinterklaas poem. Copy the poem exactly as it ' +
 	'is written: same words, spelling, line breaks, and an empty line between stanzas. Do not ' +
 	'correct, translate, complete or explain anything. If there is a heading or title above the ' +
 	'poem (not "Sinterklaas" alone and not a date), give it as the title, otherwise an empty ' +
@@ -167,7 +167,12 @@ export function anthropicRead(apiKey: string): Read {
 				{
 					role: 'user',
 					content: [
-						{ type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
+						mediaType === 'application/pdf'
+							? {
+									type: 'document',
+									source: { type: 'base64', media_type: 'application/pdf', data: image }
+								}
+							: { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
 						{ type: 'text', text: READ_PROMPT }
 					]
 				}

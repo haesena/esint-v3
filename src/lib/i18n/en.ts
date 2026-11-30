@@ -405,11 +405,9 @@ export const en: Record<MessageKey, string> = {
 	'archive.saveNext': 'Save and next',
 	'archive.saved': 'Saved. Ready for the next poem.',
 	'archive.fromThisYear': 'This poem comes from this year’s poems and can’t be changed here.',
-	'archive.photo': 'Photo of a poem',
-	'archive.photoHint':
-		'Take a photo of a printed poem: the text is copied and you correct what’s wrong. The photo is not kept.',
+	'archive.photo': 'Photo or PDF of a poem',
 	'archive.reading': 'Reading the photo…',
-	'archive.readFailed': 'The photo could not be read. Try a sharper photo, or type the poem.',
+	'archive.readFailed': 'The poem could not be read. Try a sharper photo, or type it.',
 	'archive.photoLimit': 'Enough photos have been read for this group today. Try again tomorrow.',
 	'archive.replaceText': 'Replace the text that is already there with the text from the photo?',
 	'archive.confirmDelete': 'Delete this poem from the archive?',
@@ -441,5 +439,14 @@ export const en: Record<MessageKey, string> = {
 	'archive.needDate':
 		'Set this group’s date of the evening first (Manage group), then you can choose the gift.',
 	'archive.notPassedYet':
-		'This group’s evening hasn’t happened yet: the gifts are still secret. This year’s poems are written with the gifts and go to the archive after the evening.'
+		'This group’s evening hasn’t happened yet: the gifts are still secret. This year’s poems are written with the gifts and go to the archive after the evening.',
+	'archive.scan': 'Photo or PDF of the poem',
+	'archive.scanHint':
+		'Take a photo or choose a PDF of the printed poem: the text is copied and you correct what’s wrong. The scan is kept with the poem, so you can see the original later.',
+	'archive.original': 'View the original',
+	'archive.scanReady': 'The scan will be kept with the poem.',
+	'archive.hasOriginal': 'The original is kept.',
+	'archive.scanFailed': 'The poem was saved, but the scan wasn’t (storage isn’t switched on yet).',
+	'archive.scanMissing': 'The original could not be opened.',
+	'archive.tooBig': 'This PDF is too big (max. 6 MB).'
 };
