@@ -461,7 +461,14 @@ export const nl = {
 	'archive.scanFailed':
 		'Het gedicht is bewaard, maar de scan niet (opslag is nog niet ingeschakeld).',
 	'archive.scanMissing': 'Het origineel kon niet geopend worden.',
-	'archive.tooBig': 'Deze PDF is te groot (max. 6 MB).'
+	'archive.tooBig': 'Deze PDF is te groot (max. 6 MB).',
+	'admin.partlyLinked': 'Nog niet in alle groepen gekoppeld ({count})',
+	'admin.partlyExplain':
+		'Deze personen hebben een account (bv. via een uitnodigingslink in één groep), maar zijn in hun andere groepen nog niet gekoppeld. Koppelen gebruikt hetzelfde account.',
+	'admin.missingIn': 'Nog niet in: {groups}',
+	'admin.linkRest': 'Ook in de andere groepen koppelen',
+	'admin.linkAllRest': 'Iedereen in alle groepen koppelen',
+	'admin.accountInUse': 'al gekoppeld'
 } as const;
 
 export type MessageKey = keyof typeof nl;

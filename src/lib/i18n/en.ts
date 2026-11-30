@@ -448,5 +448,12 @@ export const en: Record<MessageKey, string> = {
 	'archive.hasOriginal': 'The original is kept.',
 	'archive.scanFailed': 'The poem was saved, but the scan wasn’t (storage isn’t switched on yet).',
 	'archive.scanMissing': 'The original could not be opened.',
-	'archive.tooBig': 'This PDF is too big (max. 6 MB).'
+	'archive.tooBig': 'This PDF is too big (max. 6 MB).',
+	'admin.partlyLinked': 'Not linked in all groups yet ({count})',
+	'admin.partlyExplain':
+		'These people have an account (e.g. through an invite link in one group), but aren’t linked in their other groups yet. Linking uses the same account.',
+	'admin.missingIn': 'Not yet in: {groups}',
+	'admin.linkRest': 'Link in the other groups too',
+	'admin.linkAllRest': 'Link everyone in all groups',
+	'admin.accountInUse': 'already linked'
 };
