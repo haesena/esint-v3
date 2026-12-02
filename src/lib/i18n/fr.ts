@@ -315,7 +315,7 @@ export const fr: Record<MessageKey, string> = {
 	'hints.open': 'Aide aux rimes',
 	'hints.title': 'Bloqué ?',
 	'hints.explain':
-		'De petits indices, comme dans un jeu. Le poème, c’est toi qui l’écris. Seule la strophe sur laquelle tu travailles est envoyée à l’IA (Claude).',
+		'De petits indices, comme dans un jeu. Le poème, c’est toi qui l’écris. Pour un indice, le poème est envoyé à l’IA (Claude), sans être conservé.',
 	'hints.rhymeWord': 'Mot à faire rimer',
 	'hints.rhymes': 'Rimes',
 	'hints.nudge': 'Un coup de pouce',
@@ -478,5 +478,12 @@ export const fr: Record<MessageKey, string> = {
 	'archive.noGiftsFor':
 		'Aucun cadeau trouvé pour {name} ; choisis un autre cadeau ou tape le cadeau ci-dessous.',
 	'archive.giftsFailed': 'Les cadeaux de ce groupe n’ont pas pu être chargés.',
-	'archive.noGiftsInGroup': 'Ce groupe n’a pas de cadeaux dans l’app ; tape le cadeau ci-dessous.'
+	'archive.noGiftsInGroup': 'Ce groupe n’a pas de cadeaux dans l’app ; tape le cadeau ci-dessous.',
+	'hints.smooth': 'Rendre plus fluide',
+	'hints.smoothExplain':
+		'Proposition : les mêmes rimes, des phrases plus fluides. Les lignes modifiées sont marquées.',
+	'hints.smoothNone': 'Le poème coule déjà bien : pas de proposition.',
+	'hints.apply': 'Reprendre',
+	'hints.smoothApplied': 'La proposition a été reprise.',
+	'hints.undo': 'Annuler'
 };

@@ -317,7 +317,7 @@ export const de: Record<MessageKey, string> = {
 	'hints.open': 'Reimhilfe',
 	'hints.title': 'Festgefahren?',
 	'hints.explain':
-		'Kleine Hinweise, wie in einem Spiel. Das Gedicht schreibst du selbst. Nur die Strophe, an der du arbeitest, wird an die KI (Claude) geschickt.',
+		'Kleine Hinweise, wie in einem Spiel. Das Gedicht schreibst du selbst. Für einen Hinweis wird das Gedicht an die KI (Claude) geschickt, nicht gespeichert.',
 	'hints.rhymeWord': 'Wort zum Reimen',
 	'hints.rhymes': 'Reimwörter',
 	'hints.nudge': 'Ein Schubs',
@@ -484,5 +484,12 @@ export const de: Record<MessageKey, string> = {
 		'Keine Geschenke für {name} gefunden; wähl eines der anderen Geschenke oder tipp das Geschenk unten ein.',
 	'archive.giftsFailed': 'Die Geschenke dieser Gruppe konnten nicht geladen werden.',
 	'archive.noGiftsInGroup':
-		'Diese Gruppe hat keine Geschenke in der App; tipp das Geschenk unten ein.'
+		'Diese Gruppe hat keine Geschenke in der App; tipp das Geschenk unten ein.',
+	'hints.smooth': 'Flüssiger machen',
+	'hints.smoothExplain':
+		'Vorschlag: dieselben Reimwörter, flüssigere Sätze. Geänderte Zeilen sind markiert.',
+	'hints.smoothNone': 'Das Gedicht fließt schon gut: kein Vorschlag.',
+	'hints.apply': 'Übernehmen',
+	'hints.smoothApplied': 'Der Vorschlag wurde übernommen.',
+	'hints.undo': 'Rückgängig'
 };

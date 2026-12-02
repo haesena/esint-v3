@@ -311,7 +311,7 @@ export const nl = {
 	'hints.open': 'Hulp bij rijmen',
 	'hints.title': 'Even vast?',
 	'hints.explain':
-		'Kleine hints, zoals in een spel. Het gedicht schrijf je zelf. Alleen de strofe waaraan je werkt wordt naar de AI (Claude) gestuurd.',
+		'Kleine hints, zoals in een spel. Het gedicht schrijf je zelf. Voor een hint wordt het gedicht naar de AI (Claude) gestuurd, niet bewaard.',
 	'hints.rhymeWord': 'Woord om op te rijmen',
 	'hints.rhymes': 'Rijmwoorden',
 	'hints.nudge': 'Een duwtje',
@@ -475,7 +475,14 @@ export const nl = {
 	'archive.noGiftsFor':
 		'Geen cadeaus voor {name} gevonden; kies er een uit de andere cadeaus of typ het cadeau hieronder.',
 	'archive.giftsFailed': 'De cadeaus van deze groep konden niet geladen worden.',
-	'archive.noGiftsInGroup': 'Deze groep heeft geen cadeaus in de app; typ het cadeau hieronder.'
+	'archive.noGiftsInGroup': 'Deze groep heeft geen cadeaus in de app; typ het cadeau hieronder.',
+	'hints.smooth': 'Vloeiender maken',
+	'hints.smoothExplain':
+		'Voorstel: dezelfde rijmwoorden, vloeiendere zinnen. Aangepaste regels zijn gemarkeerd.',
+	'hints.smoothNone': 'Het gedicht loopt al goed: geen voorstel.',
+	'hints.apply': 'Overnemen',
+	'hints.smoothApplied': 'Het voorstel is overgenomen.',
+	'hints.undo': 'Ongedaan maken'
 } as const;
 
 export type MessageKey = keyof typeof nl;

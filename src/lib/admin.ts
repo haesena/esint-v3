@@ -237,6 +237,7 @@ export interface AiUsage {
 	nudge: number;
 	photo: number;
 	start: number;
+	smooth: number;
 	inputTokens: number;
 	outputTokens: number;
 	/** Estimated cost in US dollars (Claude Haiku 5.5: $0.10 / $0.50 per million tokens). */
@@ -263,6 +264,7 @@ export async function loadAiUsage(): Promise<AiUsage[]> {
 				nudge: num(u.nudge),
 				photo: num(u.photo),
 				start: num(u.start),
+				smooth: num(u.smooth),
 				inputTokens,
 				outputTokens,
 				costUsd:

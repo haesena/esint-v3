@@ -55,7 +55,8 @@
 						<span class="count">{r.count}</span>
 					</div>
 					<p class="info small">
-						{t('hints.rhymes')}: {r.rhymes} · {t('hints.nudge')}: {r.nudge} · {t('hints.start')}: {r.start}{#if r.photo}
+						{t('hints.rhymes')}: {r.rhymes} · {t('hints.nudge')}: {r.nudge} · {t('hints.start')}: {r.start}{#if r.smooth}
+							· {t('hints.smooth')}: {r.smooth}{/if}{#if r.photo}
 							· {t('archive.photo')}: {r.photo}{/if}
 					</p>
 					<p class="info small">

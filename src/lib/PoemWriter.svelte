@@ -182,6 +182,27 @@
 	});
 	/** Keep the keyboard open: toolbar buttons must not take the focus from the text. */
 	const keepFocus = (e: PointerEvent) => e.preventDefault();
+	// --- smoother poem: a proposal, taken over only when the writers want it ---
+	let beforeSmooth = $state<string | null>(null);
+	const smoothLines = $derived.by(() => {
+		if (hint?.kind !== 'smooth' || !hint.items[0]) return [];
+		const old = text.split('\n');
+		return hint.items[0].split('\n').map((line, i) => ({ line, changed: line !== old[i] }));
+	});
+	function applySmooth() {
+		if (hint?.kind !== 'smooth' || !hint.items[0]) return;
+		beforeSmooth = text;
+		text = hint.items[0];
+		hint = null;
+		onchange?.();
+	}
+	function undoSmooth() {
+		if (beforeSmooth === null) return;
+		text = beforeSmooth;
+		beforeSmooth = null;
+		onchange?.();
+	}
+
 	function rhymeAtCursor() {
 		hintWord = cursorWord;
 		if (hintWord) void getHint('rhymes');
@@ -195,8 +216,22 @@
 		{:else if hintError}
 			<p class="error small">{hintError}</p>
 		{:else if hint}
-			{#if hint.items.length === 0}
+			{#if hint.kind === 'smooth' && hint.items.length === 0}
+				<p class="info small">{t('hints.smoothNone')}</p>
+			{:else if hint.items.length === 0}
 				<p class="info small">{t('hints.none')}</p>
+			{:else if hint.kind === 'smooth'}
+				<p class="info small">{t('hints.smoothExplain')}</p>
+				<div class="smooth-preview">
+					{#each smoothLines as l, i (i)}
+						<div class:changed={l.changed}>{l.line || '\u00a0'}</div>
+					{/each}
+				</div>
+				<div>
+					<button type="button" class="small-button" onclick={applySmooth}>
+						{t('hints.apply')}
+					</button>
+				</div>
 			{:else if hint.kind === 'rhymes'}
 				<ul class="chips">
 					{#each hint.items as item (item)}<li>{item}</li>{/each}
@@ -206,6 +241,12 @@
 					{#each hint.items as item (item)}<li>{item}</li>{/each}
 				</ul>
 			{/if}
+		{/if}
+		{#if beforeSmooth !== null && !hint}
+			<p class="info small">
+				{t('hints.smoothApplied')}
+				<button type="button" class="link" onclick={undoSmooth}>{t('hints.undo')}</button>
+			</p>
 		{/if}
 		{#if hintsLeft !== null}
 			<p class="info small">{t('hints.left', { count: hintsLeft })}</p>
@@ -343,6 +384,15 @@
 			>
 				{t('hints.start')}
 			</button>
+			<button
+				type="button"
+				class="secondary small-button"
+				disabled={hintBusy !== null || !text.trim()}
+				onpointerdown={keepFocus}
+				onclick={() => getHint('smooth')}
+			>
+				{t('hints.smooth')}
+			</button>
 		</div>
 	{/if}
 </div>
@@ -383,12 +433,33 @@
 			>
 				{t('hints.start')}
 			</button>
+			<button
+				type="button"
+				class="secondary small-button"
+				disabled={hintBusy !== null || !text.trim()}
+				onclick={() => getHint('smooth')}
+			>
+				{t('hints.smooth')}
+			</button>
 		</div>
 		{@render hintResults()}
 	</div>
 {/if}
 
 <style>
+	.smooth-preview {
+		font-family: Georgia, 'Times New Roman', serif;
+		line-height: 1.5;
+		white-space: pre-wrap;
+		padding: 0.5rem 0.75rem;
+		border-radius: 10px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+	}
+	.smooth-preview .changed {
+		background: color-mix(in srgb, var(--red) 12%, transparent);
+		border-radius: 4px;
+	}
 	.text-tools {
 		display: inline-flex;
 		gap: 0.25rem;
