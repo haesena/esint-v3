@@ -304,7 +304,7 @@ export const en: Record<MessageKey, string> = {
 	'hints.open': 'Rhyme help',
 	'hints.title': 'Stuck?',
 	'hints.explain':
-		'Small hints, like in a game. You write the poem yourself. Only the stanza you are working on is sent to the AI (Claude).',
+		'Small hints, like in a game. You write the poem yourself. For a hint the poem is sent to the AI (Claude), not stored.',
 	'hints.rhymeWord': 'Word to rhyme with',
 	'hints.rhymes': 'Rhymes',
 	'hints.nudge': 'A nudge',
@@ -461,5 +461,12 @@ export const en: Record<MessageKey, string> = {
 	'archive.noGiftsFor':
 		'No gifts found for {name}; pick one of the other gifts or type the gift below.',
 	'archive.giftsFailed': 'The gifts of this group could not be loaded.',
-	'archive.noGiftsInGroup': 'This group has no gifts in the app; type the gift below.'
+	'archive.noGiftsInGroup': 'This group has no gifts in the app; type the gift below.',
+	'hints.smooth': 'Make it flow',
+	'hints.smoothExplain':
+		'Suggestion: the same rhyme words, smoother sentences. Changed lines are marked.',
+	'hints.smoothNone': 'The poem already flows well: no suggestion.',
+	'hints.apply': 'Use this',
+	'hints.smoothApplied': 'The suggestion was used.',
+	'hints.undo': 'Undo'
 };

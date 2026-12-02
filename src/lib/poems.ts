@@ -201,7 +201,7 @@ export function lastWordBefore(text: string, pos: number): string {
 	return words?.at(-1)?.replace(/^['’-]+|['’-]+$/g, '') ?? '';
 }
 
-export type HintKind = 'rhymes' | 'nudge' | 'start';
+export type HintKind = 'rhymes' | 'nudge' | 'start' | 'smooth';
 
 /** Rhyme helper (Cloud Function `poemHint`): clues only, never whole lines. */
 export async function askHint(input: {

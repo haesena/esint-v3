@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	askRhymes,
 	buildPrompt,
+	smoothPoem,
 	cleanHintInput,
 	generateRhymes,
 	postProcess,
@@ -190,5 +191,38 @@ describe('rhyme lists', () => {
 		expect(boek.suggestions).toContain('zoek');
 		expect(boek.inputTokens).toBe(0);
 		expect(asked).toHaveLength(1);
+	});
+});
+
+describe('smoothing a poem', () => {
+	const poem =
+		'Lucio war im Garten am graben\nUmringt von Bienen und Raben\n\nSeine Schaufel stößt auf etwas Festes!';
+
+	it('takes reworked lines only when they keep their last word', () => {
+		expect(
+			smoothPoem(poem, [
+				'Im Garten war Lucio am Graben,',
+				'umringt von Bienen und von Raben.',
+				'',
+				'Da stößt die Schaufel auf was Hartes!'
+			])
+		).toBe(
+			'Im Garten war Lucio am Graben,\numringt von Bienen und von Raben.\n\nSeine Schaufel stößt auf etwas Festes!'
+		);
+	});
+
+	it('keeps empty lines where they were, and gives nothing back without a change', () => {
+		expect(smoothPoem(poem, ['Lucio war im Garten am graben\nUmringt von Bienen und Raben'])).toBe(
+			''
+		);
+		expect(smoothPoem(poem, [])).toBe('');
+	});
+
+	it('asks to keep the rhymes and the poem as it is, in its own language', () => {
+		const p = buildPrompt(cleanHintInput({ kind: 'smooth', poem, lang: 'de', gift: 'Dino' }));
+		expect(p.system).toContain('same last word');
+		expect(p.system).toContain('German');
+		expect(p.user).toContain('Bienen und Raben');
+		expect(() => cleanHintInput({ kind: 'smooth', poem: ' ' })).toThrow('poem-required');
 	});
 });

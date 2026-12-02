@@ -5,6 +5,8 @@
  * - nudge:  two or three ideas, in full sentences, for what could come next (no poem lines)
  * - start:  two or three example couplets (two lines that rhyme) to continue the poem, as
  *           inspiration to rewrite
+ * - smooth: on request, the writers' own poem reworked to read fluently, every line keeping its
+ *           last word (the rhyme); shown as a proposal they can take over or not
  * Context: the whole poem so far, the stanza at the cursor, the gift and who it is for, and the
  * language of the poem (chosen by the writers or recognised by the app).
  * Limited per household per day (HINTS_PER_DAY); looking up rhyme words is free and doesn't
@@ -26,8 +28,8 @@ export const HINTS_PER_DAY = 30;
 export const RHYMES_PER_DAY = 200;
 export const HINT_MODEL = 'claude-haiku-5-5';
 
-export type HintKind = 'rhymes' | 'nudge' | 'start';
-const KINDS: HintKind[] = ['rhymes', 'nudge', 'start'];
+export type HintKind = 'rhymes' | 'nudge' | 'start' | 'smooth';
+const KINDS: HintKind[] = ['rhymes', 'nudge', 'start', 'smooth'];
 const LANGS = { nl: 'Dutch', en: 'English', de: 'German', fr: 'French' } as const;
 type Lang = keyof typeof LANGS;
 
@@ -59,6 +61,9 @@ export function cleanHintInput(input: Record<string, unknown>): HintInput {
 	const lang = (Object.keys(LANGS) as Lang[]).find((l) => l === input.lang) ?? 'nl';
 	const word = str(input.word, 40);
 	if (kind === 'rhymes' && !word) throw new HttpsError('invalid-argument', 'word-required');
+	if (kind === 'smooth' && !str(input.poem, 4000)) {
+		throw new HttpsError('invalid-argument', 'poem-required');
+	}
 	return {
 		kind,
 		word,
@@ -79,8 +84,64 @@ const COMMON = (lang: Lang) =>
 	`fit this poem: its subject, the gift and the person it is for. Keep it warm and ` +
 	`light-hearted; nothing hurtful.`;
 
+/**
+ * Smoothing (asked for by the writers): their own poem, reworked so it reads fluently, with
+ * every line keeping its last word (the rhyme). The writers see it as a proposal first.
+ */
+export function smoothPrompt(input: HintInput): { system: string; user: string } {
+	const lang = LANGS[input.lang];
+	return {
+		system:
+			`You help a family polish a Sinterklaas poem they wrote themselves (the Dutch/Flemish ` +
+			`tradition of funny rhyming poems signed "Sint" that accompany a gift). The poem is in ` +
+			`${lang}; keep it in ${lang}. Rework the lines so the poem reads fluently when read ` +
+			`aloud: natural word order, a steady rhythm, lines of similar length. Strict rules: ` +
+			`keep exactly the same lines and stanzas (same number, same order); every line must ` +
+			`end with exactly the same last word as the original line, so the rhymes stay; keep ` +
+			`the content, names, jokes and the writers' own voice; change as little as needed and ` +
+			`leave lines that already flow as they are. Return the poem as a list: one item per ` +
+			`line, and an empty string for each empty line between stanzas.`,
+		user: [
+			input.forWhom ? `The poem is for: ${input.forWhom}.` : '',
+			input.gift ? `The gift it comes with: ${input.gift}.` : '',
+			`The poem:\n"""\n${input.poem}\n"""`
+		]
+			.filter(Boolean)
+			.join('\n\n')
+	};
+}
+
+/** The last word of a line, to compare rhymes (case and punctuation don't matter). */
+const lastWord = (line: string) =>
+	(line.match(/[\p{L}\p{N}'’-]+(?=[^\p{L}\p{N}]*$)/u)?.[0] ?? '')
+		.toLowerCase()
+		.replace(/^['’-]+|['’-]+$/g, '');
+
+/**
+ * The smoothed poem, line by line against the original: a line is only replaced when it still
+ * ends with the same word; empty lines stay where they were. '' when nothing changed.
+ */
+export function smoothPoem(original: string, raw: string[]): string {
+	const lines = original.replace(/\r\n/g, '\n').split('\n');
+	const proposed = raw
+		.flatMap((s) => s.split('\n'))
+		.map((s) => s.trim())
+		.filter(Boolean);
+	let i = 0;
+	let changed = false;
+	const out = lines.map((line) => {
+		if (!line.trim()) return line;
+		const candidate = proposed[i++]?.slice(0, 200);
+		if (!candidate || !lastWord(line) || lastWord(candidate) !== lastWord(line)) return line;
+		if (candidate !== line.trim()) changed = true;
+		return candidate;
+	});
+	return changed ? out.join('\n') : '';
+}
+
 /** System and user prompt for one hint request. */
 export function buildPrompt(input: HintInput): { system: string; user: string } {
+	if (input.kind === 'smooth') return smoothPrompt(input);
 	const context = [
 		input.forWhom ? `The poem is for: ${input.forWhom}.` : '',
 		input.gift ? `The gift it comes with: ${input.gift}.` : '',
@@ -259,7 +320,7 @@ export function anthropicAsk(apiKey: string): Ask {
 	return async (system, user) => {
 		const res = await client.messages.parse({
 			model: HINT_MODEL,
-			max_tokens: 1024,
+			max_tokens: 4096,
 			// Short answers; thinking adds latency here.
 			thinking: { type: 'disabled' },
 			system,
@@ -330,8 +391,9 @@ export async function poemHint(
 			outputTokens: Number(u.outputTokens ?? 0) + answer.outputTokens
 		});
 	});
-	return {
-		suggestions: postProcess(hint.kind, answer.suggestions),
-		remaining: HINTS_PER_DAY - used
-	};
+	const suggestions =
+		hint.kind === 'smooth'
+			? [smoothPoem(hint.poem, answer.suggestions)].filter(Boolean)
+			: postProcess(hint.kind, answer.suggestions);
+	return { suggestions, remaining: HINTS_PER_DAY - used };
 }
