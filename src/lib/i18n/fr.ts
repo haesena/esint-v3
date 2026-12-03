@@ -486,5 +486,6 @@ export const fr: Record<MessageKey, string> = {
 	'hints.apply': 'Reprendre',
 	'hints.smoothApplied': 'La proposition a été reprise.',
 	'hints.undo': 'Annuler',
-	'poems.print': 'Imprimer'
+	'poems.print': 'Imprimer',
+	'poems.allGiftsHavePoem': 'Tous les cadeaux ont déjà un poème.'
 };

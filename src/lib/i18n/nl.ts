@@ -483,7 +483,8 @@ export const nl = {
 	'hints.apply': 'Overnemen',
 	'hints.smoothApplied': 'Het voorstel is overgenomen.',
 	'hints.undo': 'Ongedaan maken',
-	'poems.print': 'Afdrukken'
+	'poems.print': 'Afdrukken',
+	'poems.allGiftsHavePoem': 'Alle cadeaus hebben al een gedicht.'
 } as const;
 
 export type MessageKey = keyof typeof nl;
