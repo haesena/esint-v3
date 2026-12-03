@@ -492,5 +492,6 @@ export const de: Record<MessageKey, string> = {
 	'hints.apply': 'Übernehmen',
 	'hints.smoothApplied': 'Der Vorschlag wurde übernommen.',
 	'hints.undo': 'Rückgängig',
-	'poems.print': 'Drucken'
+	'poems.print': 'Drucken',
+	'poems.allGiftsHavePoem': 'Alle Geschenke haben schon ein Gedicht.'
 };

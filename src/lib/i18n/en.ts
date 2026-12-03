@@ -469,5 +469,6 @@ export const en: Record<MessageKey, string> = {
 	'hints.apply': 'Use this',
 	'hints.smoothApplied': 'The suggestion was used.',
 	'hints.undo': 'Undo',
-	'poems.print': 'Print'
+	'poems.print': 'Print',
+	'poems.allGiftsHavePoem': 'Every gift already has a poem.'
 };

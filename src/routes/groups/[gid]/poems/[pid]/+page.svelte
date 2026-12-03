@@ -18,7 +18,9 @@
 		poemScanFolder,
 		savePoem,
 		setPoemOriginal,
+		watchOurPoems,
 		watchPoem,
+		watchSecretPoems,
 		type PoemFields
 	} from '#lib/poems.js';
 	import PoemWriter from '#lib/PoemWriter.svelte';
@@ -72,13 +74,29 @@
 		}
 		return watchOurGifts(gid, eventId, me.householdId, (g) => (gifts = g));
 	});
+	// Gifts that already have a poem (another one than this) are left out of the list.
+	let otherPoems = $state<Poem[]>([]);
+	$effect(() => {
+		if (!me || !eventId) return;
+		const uid = session.user?.uid;
+		if (secret) {
+			if (!uid) return;
+			return watchSecretPoems(gid, eventId, uid, (p) => (otherPoems = p));
+		}
+		return watchOurPoems(gid, eventId, me.householdId, (p) => (otherPoems = p));
+	});
+	const takenGiftIds = $derived(
+		new Set(otherPoems.filter((p) => p.id !== pid && p.giftId).map((p) => p.giftId))
+	);
 	const giftOptions = $derived(
-		[...gifts].sort(
-			(a, b) =>
-				householdName(a.recipientHouseholdId).localeCompare(
-					householdName(b.recipientHouseholdId)
-				) || a.name.localeCompare(b.name)
-		)
+		gifts
+			.filter((g) => g.id === fields.giftId || !takenGiftIds.has(g.id))
+			.sort(
+				(a, b) =>
+					householdName(a.recipientHouseholdId).localeCompare(
+						householdName(b.recipientHouseholdId)
+					) || a.name.localeCompare(b.name)
+			)
 	);
 	const giftLabel = (g: Gift) =>
 		`${g.name} – ${t('gifts.for', { name: g.forWhom || householdName(g.recipientHouseholdId) })}`;
@@ -303,6 +321,8 @@
 				{t('poems.noGifts')}
 				<a href={resolve('/groups/[gid]/gifts', { gid })}>{t('group.archiveGifts')}</a>
 			</p>
+		{:else if giftOptions.length === 0}
+			<p class="info small">{t('poems.allGiftsHavePoem')}</p>
 		{:else}
 			<label>
 				{t('poems.gift')}
