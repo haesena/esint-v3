@@ -3,6 +3,7 @@
 	import IconButton from './IconButton.svelte';
 	import { t } from './i18n/index.svelte';
 	import { stanzas } from './poems';
+	import { printPoem } from './print.svelte';
 
 	/** Full-screen reading mode for reading a poem aloud: big text, one stanza at a time. */
 	let {
@@ -49,7 +50,14 @@
 <div class="reader" role="dialog" aria-modal="true" aria-label={title || heading}>
 	<header>
 		<span class="heading">{heading}</span>
-		<IconButton icon="x" label={t('poems.closeReader')} onclick={onclose} />
+		<span class="tools">
+			<IconButton
+				icon="printer"
+				label={t('poems.print')}
+				onclick={() => printPoem({ title, text, heading, signature })}
+			/>
+			<IconButton icon="x" label={t('poems.closeReader')} onclick={onclose} />
+		</span>
 	</header>
 
 	<button class="page" type="button" onclick={next} aria-label={t('poems.nextStanza')}>
@@ -94,6 +102,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
+	}
+	.tools {
+		display: flex;
+		gap: 0.25rem;
 	}
 	.heading {
 		font-weight: 700;

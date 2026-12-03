@@ -677,3 +677,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 ### Domain
 
 The app runs on **https://e-sint.haesena.io** (Firebase Hosting custom domain; add it under Authentication → Authorized domains). A small script at the top of `src/app.html` sends visitors of the old addresses `esint-4cc67.web.app` and `esint-4cc67.firebaseapp.com` to the same page on the new domain. Preview channels (`esint-4cc67--…web.app`) and Firebase's own pages under `/__/` (sign-in handler, password reset) are not redirected. Installed apps and push notifications belong to one address: after the move, install the app again and turn notifications on again in the profile.
+
+### Printing poems
+
+A printer icon in the poem editor and in the read-aloud mode (so also in the archive) prints the poem: "Voor …", the title, the poem with its stanzas, and the signature ("Sint"; in the archive "Sint (door …)"). `printPoem()` (`src/lib/print.svelte.ts`) puts the poem in `<PrintSheet>` (rendered by the layout) and calls `window.print()`. Print styles hide the rest of the app (`:has()`), and the poem is printed as a centred serif block on A4 with 2 cm margins.
