@@ -468,5 +468,6 @@ export const en: Record<MessageKey, string> = {
 	'hints.smoothNone': 'The poem already flows well: no suggestion.',
 	'hints.apply': 'Use this',
 	'hints.smoothApplied': 'The suggestion was used.',
-	'hints.undo': 'Undo'
+	'hints.undo': 'Undo',
+	'poems.print': 'Print'
 };

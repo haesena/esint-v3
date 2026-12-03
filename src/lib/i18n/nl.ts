@@ -482,7 +482,8 @@ export const nl = {
 	'hints.smoothNone': 'Het gedicht loopt al goed: geen voorstel.',
 	'hints.apply': 'Overnemen',
 	'hints.smoothApplied': 'Het voorstel is overgenomen.',
-	'hints.undo': 'Ongedaan maken'
+	'hints.undo': 'Ongedaan maken',
+	'poems.print': 'Afdrukken'
 } as const;
 
 export type MessageKey = keyof typeof nl;

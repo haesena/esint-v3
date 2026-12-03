@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintSheet from '#lib/PrintSheet.svelte';
 	import { i18n, t } from '#lib/i18n/index.svelte.js';
 	import '../app.css';
 	import { goto } from '$app/navigation';
@@ -75,6 +76,8 @@
 {#if canRender && session.user && !publicPage}
 	<BottomNav />
 {/if}
+
+<PrintSheet />
 
 <style>
 	header {

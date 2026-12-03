@@ -485,5 +485,6 @@ export const fr: Record<MessageKey, string> = {
 	'hints.smoothNone': 'Le poème coule déjà bien : pas de proposition.',
 	'hints.apply': 'Reprendre',
 	'hints.smoothApplied': 'La proposition a été reprise.',
-	'hints.undo': 'Annuler'
+	'hints.undo': 'Annuler',
+	'poems.print': 'Imprimer'
 };

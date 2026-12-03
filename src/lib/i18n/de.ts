@@ -491,5 +491,6 @@ export const de: Record<MessageKey, string> = {
 	'hints.smoothNone': 'Das Gedicht fließt schon gut: kein Vorschlag.',
 	'hints.apply': 'Übernehmen',
 	'hints.smoothApplied': 'Der Vorschlag wurde übernommen.',
-	'hints.undo': 'Rückgängig'
+	'hints.undo': 'Rückgängig',
+	'poems.print': 'Drucken'
 };

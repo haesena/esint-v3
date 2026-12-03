@@ -22,6 +22,7 @@
 		type PoemFields
 	} from '#lib/poems.js';
 	import PoemWriter from '#lib/PoemWriter.svelte';
+	import { printPoem } from '#lib/print.svelte.js';
 	import { deleteScan, uploadScan, type Scan } from '#lib/scans.js';
 	import { session } from '#lib/session.svelte.js';
 
@@ -271,6 +272,18 @@
 				label={t('poems.read')}
 				disabled={!fields.text.trim()}
 				onclick={() => (reading = true)}
+			/>
+			<IconButton
+				icon="printer"
+				label={t('poems.print')}
+				disabled={!fields.text.trim()}
+				onclick={() =>
+					printPoem({
+						title: fields.title,
+						text: fields.text,
+						heading: recipientName ? t('gifts.for', { name: recipientName }) : '',
+						signature: t('poems.sint')
+					})}
 			/>
 			<IconButton icon="trash" label={t('poems.delete')} onclick={remove} />
 		{/snippet}
