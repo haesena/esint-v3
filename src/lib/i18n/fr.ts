@@ -489,5 +489,15 @@ export const fr: Record<MessageKey, string> = {
 	'poems.print': 'Imprimer',
 	'poems.allGiftsHavePoem': 'Tous les cadeaux ont déjà un poème.',
 	'poems.exportWord': 'Poèmes prêts vers Word ({count})',
-	'poems.exportFailed': 'Le fichier Word n’a pas pu être créé.'
+	'poems.exportFailed': 'Le fichier Word n’a pas pu être créé.',
+	'gifts.revealTitle': 'Qui a offert quoi',
+	'gifts.revealExplain':
+		'Après la fête : tout le groupe voit dans les archives et sur les listes quels cadeaux chacun a reçus et de qui, cadeaux secrets compris. Désactiver les cache à nouveau.',
+	'gifts.reveal': 'Révéler les cadeaux',
+	'gifts.confirmReveal': 'Révéler les cadeaux ? Tout le groupe verra qui a offert quoi.',
+	'gifts.received': 'Reçu',
+	'gifts.from': 'de {name}',
+	'gifts.receivedFrom': 'Reçu de {name}',
+	'gifts.revealedTitle': 'Cadeaux',
+	'gifts.readPoem': 'Lire le poème'
 };

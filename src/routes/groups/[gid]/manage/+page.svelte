@@ -10,6 +10,7 @@
 	import {
 		setCelebration,
 		setArchivists,
+		setGiftsRevealed,
 		watchEvent,
 		watchGroup,
 		watchMembers
@@ -131,6 +132,27 @@
 			.filter((m) => m.uid && m.role !== 'admin')
 			.sort((a, b) => a.displayName.localeCompare(b.displayName))
 	);
+	// --- after the evening: who gave what, for everyone ---
+	let revealBusy = $state(false);
+	async function toggleGifts(input: HTMLInputElement) {
+		const on = input.checked;
+		if (!eventId) return;
+		if (on && !confirm(t('gifts.confirmReveal'))) {
+			input.checked = false;
+			return;
+		}
+		revealBusy = true;
+		error = '';
+		try {
+			await setGiftsRevealed(gid, eventId, on);
+		} catch (e) {
+			console.error(e);
+			error = t('common.saveFailed');
+		} finally {
+			revealBusy = false;
+		}
+	}
+
 	async function toggleArchivist(mid: string, on: boolean) {
 		const before = group?.archivists ?? [];
 		const next = on ? [...before.filter((x) => x !== mid), mid] : before.filter((x) => x !== mid);
@@ -307,6 +329,20 @@
 			</a>
 		</div>
 		{#if archiveMessage}<p class="small info" role="status">{archiveMessage}</p>{/if}
+
+		<h3>{t('gifts.revealTitle')}</h3>
+		<p class="small">{t('gifts.revealExplain')}</p>
+		<label class="reveal">
+			<input
+				type="checkbox"
+				role="switch"
+				class="toggle"
+				checked={sintEvent?.giftsRevealed ?? false}
+				disabled={revealBusy || !sintEvent}
+				onchange={(e) => toggleGifts(e.currentTarget)}
+			/>
+			{t('gifts.reveal')}
+		</label>
 
 		<h3>{t('archive.archivists')}</h3>
 		<p class="small info">{t('archive.archivistsExplain')}</p>
@@ -491,6 +527,13 @@
 	}
 	.archive-buttons .icon-link {
 		margin: 0;
+	}
+	.reveal {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 600;
 	}
 	.toggle {
 		width: 1.4rem;

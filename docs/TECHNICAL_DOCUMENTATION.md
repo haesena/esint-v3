@@ -683,3 +683,12 @@ The app runs on **https://e-sint.haesena.io** (Firebase Hosting custom domain; a
 A printer icon in the poem editor and in the read-aloud mode (so also in the archive) prints the poem: "Voor …", the title, the poem with its stanzas, and the signature ("Sint"; in the archive "Sint (door …)"). `printPoem()` (`src/lib/print.svelte.ts`) puts the poem in `<PrintSheet>` (rendered by the layout) and calls `window.print()`. Print styles hide the rest of the app (`:has()`), and the poem is printed as a centred serif block on A4 with 2 cm margins.
 
 **Word export:** the download icon on the Gedichten page saves every poem marked _klaar_ as a Word file: the household's poems and your own secret poems, sorted by recipient, one per page (A4, Georgia, laid out like the printout). `src/lib/exportWord.ts` builds it in the browser with the `docx` library, which is only loaded when you export.
+
+### Revealing the gifts (after the evening)
+
+In _Groep beheren → Gedichtenarchief_, an admin switches on **"Cadeaus bekendmaken"**. This sets `events/{eid}.giftsRevealed` (admins only; it can be switched off again). With the switch on, the rules let every group member read that event's `gifts` and `secretGifts`, but not change them; without it, gifts stay private to the buyer. Each group has its own switch, so earlier years can be revealed too.
+
+Where it shows:
+
+- **Archief:** each group gets a _Cadeaus_ part: per recipient ("wie precies", else the household) the gifts and the giver. The giver is the buying household, or for a secret gift the person who added it (`createdBy` → member). A book button opens the archived poem that goes with the gift (`archivePoems.giftId`, now also set for secret poems). The search also searches gifts.
+- **Wish lists:** a wish that was given shows _"Gekregen van …"_. Below the list, _Gekregen_ shows everything the household got, including gifts that weren't on the list and secret gifts.

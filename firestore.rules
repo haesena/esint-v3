@@ -302,6 +302,11 @@ service cloud.firestore {
           return /databases/$(database)/documents/groups/$(gid)/events/$(eid);
         }
 
+        // An admin revealed the gifts of this event (after the evening).
+        function giftsRevealed() {
+          return get(eventPath()).data.get('giftsRevealed', false) == true;
+        }
+
         // Pakjesavond of this event is over (its date is set and has passed).
         function eventPassed() {
           let at = get(eventPath()).data.get('celebrationAt', null);
@@ -328,9 +333,11 @@ service cloud.firestore {
         // pakjesavond (null = not known yet; the start page counts down to it). archivedAt is set
         // by the archivePoems function.
         allow read: if isMember(gid);
-        allow update: if isAdmin(gid) && onlyChanges(['celebrationAt'])
-          && (request.resource.data.celebrationAt == null
-            || request.resource.data.celebrationAt is timestamp);
+        // After the evening admins reveal the gifts (giftsRevealed): who gave what, for everyone.
+        allow update: if isAdmin(gid) && onlyChanges(['celebrationAt', 'giftsRevealed'])
+          && (request.resource.data.get('celebrationAt', null) == null
+            || request.resource.data.celebrationAt is timestamp)
+          && request.resource.data.get('giftsRevealed', false) is bool;
 
         // Gifts are private to the buying household (both partners see them).
         // A gift for a wish has the wish id as document id and goes together with a claim.
@@ -351,7 +358,8 @@ service cloud.firestore {
           }
 
           // Once the evening is over, archivists see all gifts, to link old poems to them.
-          allow read: if ours() || (canArchive(gid) && eventPassed());
+          allow read: if ours() || (canArchive(gid) && eventPassed())
+            || (isMember(gid) && giftsRevealed());
 
           allow create: if isMember(gid) && activeEvent() && validGift(request.resource.data)
             && request.resource.data.createdAt == request.time
@@ -441,7 +449,8 @@ service cloud.firestore {
             return isMember(gid) && d.ownerUid == request.auth.uid;
           }
 
-          allow read, delete: if mySecret(resource.data);
+          allow read: if mySecret(resource.data) || (isMember(gid) && giftsRevealed());
+          allow delete: if mySecret(resource.data);
           allow create: if mySecret(request.resource.data)
             && request.resource.data.keys().hasOnly(['ownerUid', 'householdId', 'name', 'forWhom', 'createdBy', 'createdAt'])
             && request.resource.data.householdId == myHousehold(gid)

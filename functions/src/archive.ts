@@ -142,7 +142,7 @@ export async function archiveEventPoems(
 			title: str(p.title, 200),
 			text: str(p.text, 20000),
 			giftName: str(gift?.data()?.name, 200) || null,
-			giftId: secret ? null : typeof p.giftId === 'string' ? p.giftId : null,
+			giftId: typeof p.giftId === 'string' ? p.giftId : null,
 			recipientHouseholdId:
 				typeof p.recipientHouseholdId === 'string' ? p.recipientHouseholdId : null,
 			memberId: null,

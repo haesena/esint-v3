@@ -66,6 +66,8 @@ export interface SintEvent {
 	celebrationAt: Date | null;
 	/** When an admin put this year's finished poems in the archive (null = not yet). */
 	archivedAt: Date | null;
+	/** After the evening: everyone in the group sees who gave what (admins switch it on). */
+	giftsRevealed: boolean;
 }
 
 export interface Gift {
@@ -78,6 +80,8 @@ export interface Gift {
 	forWhom?: string | null;
 	/** Secret gift for someone in your own household: only you see it (secretGifts). */
 	secret?: boolean;
+	/** Secret gift: the member who gave it (shown once the gifts are revealed). */
+	givenBy?: string | null;
 	manual: boolean;
 	deletedByOwner: boolean;
 }

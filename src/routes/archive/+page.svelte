@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import GroupName from '#lib/GroupName.svelte';
@@ -9,9 +10,16 @@
 	import { activeGroup } from '#lib/activeGroup.svelte.js';
 	import { canArchive, watchArchive } from '#lib/archive.js';
 	import { scanUrl } from '#lib/scans.js';
-	import { watchEvent, watchGroup } from '#lib/groups.js';
+	import {
+		watchEvent,
+		watchEventGifts,
+		watchGroup,
+		watchHouseholds,
+		watchMembers
+	} from '#lib/groups.js';
+	import { watchAllSecretGifts } from '#lib/gifts.js';
 	import { t } from '#lib/i18n/index.svelte.js';
-	import type { ArchivePoem, Group } from '#lib/model.js';
+	import type { ArchivePoem, Gift, Group, Household, Member, SintEvent } from '#lib/model.js';
 
 	/**
 	 * The poem archive of all my groups: poems of earlier groups typed in by hand, and each group's
@@ -38,22 +46,57 @@
 		return () => stops.forEach((stop) => stop());
 	});
 
-	// Pakjesavond of each group, to show the newest group first.
-	let dates = $state<Record<string, number>>({});
+	// Each group's event: its date (newest group first) and whether the gifts were revealed.
+	let events = $state<Record<string, SintEvent | null>>({});
 	$effect(() => {
 		const stops = Object.entries(groups).flatMap(([gid, g]) =>
-			g?.currentEventId
-				? [
-						watchEvent(
-							gid,
-							g.currentEventId,
-							(e) => (dates[gid] = e?.celebrationAt?.getTime() ?? 0)
-						)
-					]
-				: []
+			g?.currentEventId ? [watchEvent(gid, g.currentEventId, (e) => (events[gid] = e))] : []
 		);
 		return () => stops.forEach((stop) => stop());
 	});
+	const dateOf = (gid: string) => events[gid]?.celebrationAt?.getTime() ?? 0;
+
+	// Revealed gifts (after the evening, by an admin): who got what from whom, per group.
+	let gifts = $state<Record<string, Gift[]>>({});
+	let names = $state<Record<string, { households: Household[]; members: Member[] }>>({});
+	/** Groups whose gifts are revealed, as "groupId/eventId" (a stable key for the effect). */
+	const revealedKeys = $derived(
+		Object.entries(events)
+			.filter(([gid, e]) => e?.giftsRevealed && groups[gid]?.currentEventId)
+			.map(([gid]) => `${gid}/${groups[gid]?.currentEventId}`)
+			.join(',')
+	);
+	$effect(() => {
+		const keys = revealedKeys ? revealedKeys.split(',') : [];
+		const stops = untrack(() =>
+			keys.flatMap((key) => {
+				const [gid, eid] = key.split('/');
+				let normal: Gift[] = [];
+				let secret: Gift[] = [];
+				const set = () => (gifts[gid] = [...normal, ...secret]);
+				names[gid] = { households: [], members: [] };
+				return [
+					watchEventGifts(gid, eid, (g) => ((normal = g), set())),
+					watchAllSecretGifts(gid, eid, (g) => ((secret = g), set())),
+					watchHouseholds(gid, (h) => (names[gid].households = h)),
+					watchMembers(gid, (m) => (names[gid].members = m))
+				];
+			})
+		);
+		return () => {
+			stops.forEach((stop) => stop());
+			// Hidden again (switched off): drop what was shown.
+			for (const key of keys) delete gifts[key.split('/')[0]];
+		};
+	});
+	const householdName = (gid: string, hid: string) =>
+		names[gid]?.households.find((h) => h.id === hid)?.name ?? '';
+	const giverOf = (gid: string, g: Gift) =>
+		g.secret
+			? (names[gid]?.members.find((m) => m.id === g.givenBy)?.displayName ?? '')
+			: householdName(gid, g.buyerHouseholdId);
+	/** The archived poem that goes with a gift. */
+	const poemFor = (gid: string, g: Gift) => (poems[gid] ?? []).find((p) => p.giftId === g.id);
 
 	const loaded = $derived(
 		activeGroup.memberships !== null && memberships.every((m) => poems[m.groupId])
@@ -81,17 +124,31 @@
 			);
 	});
 	const groupName = (gid: string) => groups[gid]?.name ?? '';
-	const byGroup = $derived(
-		Object.entries(Object.groupBy(shown, (p) => p.groupId))
-			.sort(
-				([a], [b]) => (dates[b] ?? 0) - (dates[a] ?? 0) || groupName(b).localeCompare(groupName(a))
-			)
-			.map(([gid, list]) => ({
-				gid,
-				list: (list ?? []).sort(
-					(a, b) => a.forWhom.localeCompare(b.forWhom) || a.title.localeCompare(b.title)
-				)
+	/** Revealed gifts per recipient, filtered by the search too. */
+	const giftsByRecipient = (gid: string) => {
+		const q = norm(search.trim());
+		const list = (gifts[gid] ?? [])
+			.map((g) => ({
+				g,
+				to: g.forWhom || householdName(gid, g.recipientHouseholdId),
+				from: giverOf(gid, g)
 			}))
+			.filter(({ g, to, from }) => !q || [g.name, to, from].some((x) => norm(x).includes(q)));
+		return Object.entries(Object.groupBy(list, (x) => x.to)).sort(([a], [b]) => a.localeCompare(b));
+	};
+	const byGroup = $derived(
+		[...new Set([...shown.map((p) => p.groupId), ...Object.keys(gifts)])]
+			.map((gid) => ({
+				gid,
+				list: shown
+					.filter((p) => p.groupId === gid)
+					.sort((a, b) => a.forWhom.localeCompare(b.forWhom) || a.title.localeCompare(b.title)),
+				received: giftsByRecipient(gid)
+			}))
+			.filter((x) => x.list.length > 0 || x.received.length > 0)
+			.sort(
+				(a, b) => dateOf(b.gid) - dateOf(a.gid) || groupName(b.gid).localeCompare(groupName(a.gid))
+			)
 	);
 	/** Signed "Sint" when read aloud; in the archive the writers are shown too. */
 	const signature = (p: ArchivePoem) =>
@@ -145,10 +202,10 @@
 
 {#if !loaded}
 	<p class="info">{t('common.loading')}</p>
-{:else if shown.length === 0}
+{:else if byGroup.length === 0}
 	<p class="card info">{search ? t('archive.noMatch') : t('archive.none')}</p>
 {:else}
-	{#each byGroup as { gid, list } (gid)}
+	{#each byGroup as { gid, list, received } (gid)}
 		<h2>
 			<GroupName {gid} /> <span class="count">{t('archive.count', { count: list.length })}</span>
 		</h2>
@@ -181,6 +238,35 @@
 				</li>
 			{/each}
 		</ul>
+		{#if received.length > 0}
+			<h3><Icon name="gift" size={18} /> {t('gifts.revealedTitle')}</h3>
+			<ul class="list">
+				{#each received as [to, items] (to)}
+					<li class="card">
+						<strong>{t('gifts.for', { name: to })}</strong>
+						<ul class="gift-list">
+							{#each items ?? [] as { g, from } (g.id)}
+								<li>
+									<span class="grow">
+										{g.name}
+										{#if from}<span class="info small">
+												· {t('gifts.from', { name: from })}
+											</span>{/if}
+									</span>
+									{#if poemFor(gid, g)}
+										<IconButton
+											icon="book"
+											label={t('gifts.readPoem')}
+											onclick={() => (reading = poemFor(gid, g) ?? null)}
+										/>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	{/each}
 {/if}
 
@@ -195,6 +281,31 @@
 {/if}
 
 <style>
+	h3 {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: 1rem;
+		margin: 1rem 0 0.5rem;
+	}
+	.gift-list {
+		list-style: none;
+		padding: 0;
+		margin: 0.35rem 0 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	.gift-list li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.25rem;
+	}
+	.gift-list .grow {
+		flex: 1;
+		min-width: 0;
+	}
 	.search {
 		display: flex;
 		flex-direction: row;
