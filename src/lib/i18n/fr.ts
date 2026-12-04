@@ -487,5 +487,7 @@ export const fr: Record<MessageKey, string> = {
 	'hints.smoothApplied': 'La proposition a été reprise.',
 	'hints.undo': 'Annuler',
 	'poems.print': 'Imprimer',
-	'poems.allGiftsHavePoem': 'Tous les cadeaux ont déjà un poème.'
+	'poems.allGiftsHavePoem': 'Tous les cadeaux ont déjà un poème.',
+	'poems.exportWord': 'Poèmes prêts vers Word ({count})',
+	'poems.exportFailed': 'Le fichier Word n’a pas pu être créé.'
 };
