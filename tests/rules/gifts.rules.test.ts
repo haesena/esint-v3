@@ -379,6 +379,45 @@ describe('secret gifts and poems (for someone in your own household)', () => {
 		await assertFails(deleteDoc(doc(as('uBob'), G)));
 	});
 
+	it('everyone in the group sees them once an admin revealed the gifts', async () => {
+		await addBob();
+		await setDoc(doc(as('uAnna'), G), secretGift());
+		await setDoc(doc(as('uAnna'), `${E}/gifts/r1`), {
+			buyerHouseholdId: 'hA',
+			recipientHouseholdId: 'hL',
+			wishId: null,
+			name: 'Sjaal',
+			forWhom: null,
+			manual: true,
+			deletedByOwner: false,
+			createdBy: 'anna',
+			createdAt: serverTimestamp()
+		}).catch(() => undefined);
+		await env.withSecurityRulesDisabled((ctx) =>
+			setDoc(doc(ctx.firestore(), `${E}/gifts/r2`), {
+				buyerHouseholdId: 'hT',
+				recipientHouseholdId: 'hL',
+				name: 'Boek'
+			})
+		);
+		await assertFails(getDoc(doc(as('uBob'), G)));
+		await assertFails(getDocs(collection(as('uLies'), `${E}/gifts`)));
+		// Only admins reveal.
+		await assertFails(updateDoc(doc(as('uLies'), E), { giftsRevealed: true }));
+		await env.withSecurityRulesDisabled((ctx) =>
+			updateDoc(doc(ctx.firestore(), 'groups/g1/members/anna'), { role: 'admin' })
+		);
+		await assertFails(updateDoc(doc(as('uAnna'), E), { giftsRevealed: 'yes' }));
+		await assertSucceeds(updateDoc(doc(as('uAnna'), E), { giftsRevealed: true }));
+		await assertSucceeds(getDoc(doc(as('uBob'), G)));
+		await assertSucceeds(getDocs(collection(as('uLies'), `${E}/gifts`)));
+		await assertSucceeds(getDocs(collection(as('uTom'), `${E}/secretGifts`)));
+		// Revealed means readable, not changeable.
+		await assertFails(updateDoc(doc(as('uBob'), G), { name: 'x' }));
+		await assertSucceeds(updateDoc(doc(as('uAnna'), E), { giftsRevealed: false }));
+		await assertFails(getDoc(doc(as('uBob'), G)));
+	});
+
 	it('cannot be made in someone else’s name or for another household', async () => {
 		await addBob();
 		await assertFails(setDoc(doc(as('uAnna'), G), secretGift({ ownerUid: 'uBob' })));

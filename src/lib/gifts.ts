@@ -149,6 +149,37 @@ export function watchSecretGifts(
 	);
 }
 
+/** All secret gifts of the event: readable once an admin revealed the gifts. */
+export function watchAllSecretGifts(
+	gid: string,
+	eid: string,
+	next: (g: Gift[]) => void,
+	onError?: (e: unknown) => void
+): Unsubscribe {
+	return onSnapshot(
+		secretGiftsOf(gid, eid),
+		(s) =>
+			next(
+				s.docs.map((d) => {
+					const x = d.data();
+					return {
+						id: d.id,
+						buyerHouseholdId: String(x.householdId ?? ''),
+						recipientHouseholdId: String(x.householdId ?? ''),
+						wishId: null,
+						name: String(x.name ?? ''),
+						forWhom: typeof x.forWhom === 'string' ? x.forWhom : null,
+						secret: true,
+						givenBy: typeof x.createdBy === 'string' ? x.createdBy : null,
+						manual: true,
+						deletedByOwner: false
+					} satisfies Gift;
+				})
+			),
+		onError
+	);
+}
+
 export function addSecretGift(
 	gid: string,
 	eid: string,

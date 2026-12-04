@@ -180,7 +180,8 @@ export function watchEvent(
 							id: s.id,
 							title: String(data.title ?? ''),
 							celebrationAt: at ? at.toDate() : null,
-							archivedAt: (data.archivedAt as Timestamp | null | undefined)?.toDate() ?? null
+							archivedAt: (data.archivedAt as Timestamp | null | undefined)?.toDate() ?? null,
+							giftsRevealed: data.giftsRevealed === true
 						}
 					: null
 			);
@@ -194,6 +195,11 @@ export function setCelebration(gid: string, eventId: string, at: Date | null) {
 	return updateDoc(doc(db, 'groups', gid, 'events', eventId), {
 		celebrationAt: at ? Timestamp.fromDate(at) : null
 	});
+}
+
+/** Admins, after the evening: show everyone who gave what (or hide it again). */
+export function setGiftsRevealed(gid: string, eventId: string, revealed: boolean) {
+	return updateDoc(doc(db, 'groups', gid, 'events', eventId), { giftsRevealed: revealed });
 }
 
 /** Admins: choose who may type in poems of earlier years (member ids). */

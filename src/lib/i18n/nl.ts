@@ -486,7 +486,17 @@ export const nl = {
 	'poems.print': 'Afdrukken',
 	'poems.allGiftsHavePoem': 'Alle cadeaus hebben al een gedicht.',
 	'poems.exportWord': 'Gedichten die klaar zijn naar Word ({count})',
-	'poems.exportFailed': 'Het Word-bestand kon niet gemaakt worden.'
+	'poems.exportFailed': 'Het Word-bestand kon niet gemaakt worden.',
+	'gifts.revealTitle': 'Wie gaf wat',
+	'gifts.revealExplain':
+		'Na pakjesavond: iedereen in de groep ziet in het archief en op de verlanglijstjes welke cadeaus iedereen kreeg en van wie, ook de geheime cadeaus. Uitzetten verbergt het weer.',
+	'gifts.reveal': 'Cadeaus bekendmaken',
+	'gifts.confirmReveal': 'De cadeaus bekendmaken? Iedereen in de groep ziet dan wie wat gaf.',
+	'gifts.received': 'Gekregen',
+	'gifts.from': 'van {name}',
+	'gifts.receivedFrom': 'Gekregen van {name}',
+	'gifts.revealedTitle': 'Cadeaus',
+	'gifts.readPoem': 'Gedicht lezen'
 } as const;
 
 export type MessageKey = keyof typeof nl;

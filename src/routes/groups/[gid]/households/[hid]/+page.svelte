@@ -19,9 +19,12 @@
 		renameList
 	} from '#lib/households.js';
 	import { inviteUrl } from '#lib/membership.js';
-	import { ensureCurrentEvent, takeWish, untakeWish } from '#lib/gifts.js';
+	import { ensureCurrentEvent, takeWish, untakeWish, watchAllSecretGifts } from '#lib/gifts.js';
+	import Icon from '#lib/Icon.svelte';
 	import {
 		watchClaims,
+		watchEvent,
+		watchEventGifts,
 		watchGroup,
 		watchOurGifts,
 		watchHistory,
@@ -31,6 +34,7 @@
 		watchWishes
 	} from '#lib/groups.js';
 	import {
+		type Gift,
 		type Group,
 		type Household,
 		type Member,
@@ -145,6 +149,37 @@
 			);
 		});
 	});
+
+	// After the evening, once an admin revealed the gifts: what this list got, and from whom.
+	let revealed = $state(false);
+	$effect(() => {
+		revealed = false;
+		if (!eventId) return;
+		return watchEvent(gid, eventId, (e) => (revealed = e?.giftsRevealed === true));
+	});
+	let allGifts = $state<Gift[]>([]);
+	let allSecret = $state<Gift[]>([]);
+	$effect(() => {
+		allGifts = [];
+		allSecret = [];
+		if (!revealed || !eventId) return;
+		const a = watchEventGifts(gid, eventId, (g) => (allGifts = g));
+		const b = watchAllSecretGifts(gid, eventId, (g) => (allSecret = g));
+		return () => {
+			a();
+			b();
+		};
+	});
+	const received = $derived(
+		[...allGifts, ...allSecret]
+			.filter((g) => g.recipientHouseholdId === hid)
+			.sort((a, b) => a.name.localeCompare(b.name))
+	);
+	const giverOf = (g: Gift) =>
+		g.secret
+			? (members.find((m) => m.id === g.givenBy)?.displayName ?? '')
+			: (households.find((h) => h.id === g.buyerHouseholdId)?.name ?? '');
+	const receivedFor = (wishId: string) => received.find((g) => g.wishId === wishId);
 
 	let takeBusy = $state<string | null>(null);
 	async function toggleTake(w: Wish) {
@@ -345,6 +380,12 @@
 						<div class="grow">
 							<strong>{w.name}</strong>
 							{#if w.forWhom}<ForWhom name={w.forWhom} />{/if}
+							{#if receivedFor(w.id)}
+								<p class="received-from">
+									<Icon name="gift" size={14} />
+									{t('gifts.receivedFrom', { name: giverOf(receivedFor(w.id)!) })}
+								</p>
+							{/if}
 						</div>
 						<div class="actions">
 							{#if (w.historyCount ?? 0) > 0 || withHistory.has(w.id)}
@@ -401,11 +442,29 @@
 			</li>
 		{/each}
 	</ul>
-	{#if ours}
+	{#if ours && !revealed}
 		<p class="info small">
 			{t('list.ownListHint')}
 		</p>
 	{/if}
+{/if}
+
+{#if revealed && received.length > 0}
+	<h2>{t('gifts.received')}</h2>
+	<ul class="list">
+		{#each received as g (g.id)}
+			<li class="card received">
+				<Icon name="gift" />
+				<div class="grow">
+					<strong>{g.name}</strong>
+					{#if g.forWhom}<ForWhom name={g.forWhom} />{/if}
+					{#if giverOf(g)}
+						<p class="info small">{t('gifts.from', { name: giverOf(g) })}</p>
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ul>
 {/if}
 
 {#if ours && household}
@@ -453,6 +512,28 @@
 {/if}
 
 <style>
+	.received-from {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: 0.25rem 0 0;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--red);
+	}
+	.list > li.received {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.received .grow {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+	}
 	.who {
 		display: flex;
 		align-items: center;

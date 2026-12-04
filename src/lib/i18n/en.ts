@@ -472,5 +472,15 @@ export const en: Record<MessageKey, string> = {
 	'poems.print': 'Print',
 	'poems.allGiftsHavePoem': 'Every gift already has a poem.',
 	'poems.exportWord': 'Finished poems to Word ({count})',
-	'poems.exportFailed': 'The Word file could not be made.'
+	'poems.exportFailed': 'The Word file could not be made.',
+	'gifts.revealTitle': 'Who gave what',
+	'gifts.revealExplain':
+		'After the evening: everyone in the group sees in the archive and on the wish lists which gifts everyone got and from whom, secret gifts included. Switching off hides it again.',
+	'gifts.reveal': 'Reveal the gifts',
+	'gifts.confirmReveal': 'Reveal the gifts? Everyone in the group will see who gave what.',
+	'gifts.received': 'Received',
+	'gifts.from': 'from {name}',
+	'gifts.receivedFrom': 'Received from {name}',
+	'gifts.revealedTitle': 'Gifts',
+	'gifts.readPoem': 'Read the poem'
 };
