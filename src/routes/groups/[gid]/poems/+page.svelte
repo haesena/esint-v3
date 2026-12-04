@@ -72,6 +72,40 @@
 	const giftName = (id: string | null) => (id ? gifts.find((g) => g.id === id)?.name : undefined);
 
 	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '?';
+
+	// --- Word export of the poems marked "klaar" (ours and my secret ones), one per page ---
+	const readyPoems = $derived(
+		[...(ours ?? []), ...secretPoems]
+			.filter((p) => p.status === 'ready' && p.text.trim())
+			.map((p) => ({
+				name: p.forWhom || householdName(p.recipientHouseholdId),
+				poem: p
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name))
+	);
+	let exporting = $state(false);
+	async function exportWord() {
+		if (readyPoems.length === 0) return;
+		exporting = true;
+		error = '';
+		try {
+			const { exportPoemsToWord, wordFileName } = await import('#lib/exportWord.js');
+			await exportPoemsToWord(
+				readyPoems.map(({ name, poem }) => ({
+					title: poem.title,
+					text: poem.text,
+					heading: t('gifts.for', { name }),
+					signature: t('poems.sint')
+				})),
+				wordFileName(`${t('poems.title')} ${group?.name ?? ''}`)
+			);
+		} catch (e) {
+			console.error(e);
+			error = t('poems.exportFailed');
+		} finally {
+			exporting = false;
+		}
+	}
 	const memberName = (mid: string) => members.find((m) => m.id === mid)?.displayName ?? '';
 	const when = (d: Date | null) =>
 		d ? formatDate(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -81,6 +115,15 @@
 
 <PageHeader {gid} title={t('poems.title')} subtitle={t('poems.privateHint')}>
 	{#snippet actions()}
+		{#if readyPoems.length > 0}
+			<IconButton
+				icon="download"
+				label={t('poems.exportWord', { count: readyPoems.length })}
+				disabled={exporting}
+				aria-busy={exporting}
+				onclick={exportWord}
+			/>
+		{/if}
 		{#if me && eventId}
 			<IconButton
 				icon="plus"

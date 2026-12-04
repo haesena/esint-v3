@@ -484,7 +484,9 @@ export const nl = {
 	'hints.smoothApplied': 'Het voorstel is overgenomen.',
 	'hints.undo': 'Ongedaan maken',
 	'poems.print': 'Afdrukken',
-	'poems.allGiftsHavePoem': 'Alle cadeaus hebben al een gedicht.'
+	'poems.allGiftsHavePoem': 'Alle cadeaus hebben al een gedicht.',
+	'poems.exportWord': 'Gedichten die klaar zijn naar Word ({count})',
+	'poems.exportFailed': 'Het Word-bestand kon niet gemaakt worden.'
 } as const;
 
 export type MessageKey = keyof typeof nl;

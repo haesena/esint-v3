@@ -470,5 +470,7 @@ export const en: Record<MessageKey, string> = {
 	'hints.smoothApplied': 'The suggestion was used.',
 	'hints.undo': 'Undo',
 	'poems.print': 'Print',
-	'poems.allGiftsHavePoem': 'Every gift already has a poem.'
+	'poems.allGiftsHavePoem': 'Every gift already has a poem.',
+	'poems.exportWord': 'Finished poems to Word ({count})',
+	'poems.exportFailed': 'The Word file could not be made.'
 };

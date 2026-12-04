@@ -493,5 +493,7 @@ export const de: Record<MessageKey, string> = {
 	'hints.smoothApplied': 'Der Vorschlag wurde übernommen.',
 	'hints.undo': 'Rückgängig',
 	'poems.print': 'Drucken',
-	'poems.allGiftsHavePoem': 'Alle Geschenke haben schon ein Gedicht.'
+	'poems.allGiftsHavePoem': 'Alle Geschenke haben schon ein Gedicht.',
+	'poems.exportWord': 'Fertige Gedichte nach Word ({count})',
+	'poems.exportFailed': 'Die Word-Datei konnte nicht erstellt werden.'
 };
