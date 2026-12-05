@@ -381,17 +381,6 @@
 			status={saveStatus}
 			onchange={changed}
 		/>
-		<label class="check">
-			<input
-				type="checkbox"
-				checked={fields.status === 'ready'}
-				onchange={(e) => {
-					fields.status = e.currentTarget.checked ? 'ready' : 'draft';
-					changed();
-				}}
-			/>
-			{t('poems.markReady')}
-		</label>
 		<p class="info small" role="status">
 			{#if error}<span class="error">{error}</span>{:else}{saveStatus}{/if}
 		</p>
@@ -424,17 +413,6 @@
 		background: var(--border);
 		font-size: 0.9rem;
 		font-weight: 600;
-	}
-	.check {
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		gap: 0.6rem;
-	}
-	.check input {
-		width: 1.2rem;
-		height: 1.2rem;
-		accent-color: var(--red);
 	}
 	.small {
 		font-size: 0.85rem;

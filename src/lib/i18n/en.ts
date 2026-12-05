@@ -259,8 +259,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.ours': 'Our poems',
 	'poems.none': 'No poems yet. Start one with the +.',
 	'poems.lastEdited': 'Last edited by {name}, {date}',
-	'poems.ready': 'ready',
-	'poems.draft': 'draft',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'The poems could not be loaded.',
 	'poems.closeReader': 'Close',
@@ -273,7 +271,6 @@ export const en: Record<MessageKey, string> = {
 	'poems.titleLabel': 'Title (optional)',
 	'poems.text': 'Poem',
 	'poems.textPlaceholder': 'Sinterklaas sat and thought…\n\nLeave an empty line between stanzas.',
-	'poems.markReady': 'Ready to read aloud',
 	'profile.language': 'Language',
 	'profile.loadFailed': 'Your profile could not be loaded. Please try again later.',
 	'profile.name': 'Name the family sees',
@@ -413,10 +410,10 @@ export const en: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Poem archive',
 	'archive.thisYear': 'This year’s poems',
 	'archive.thisYearExplain':
-		'After the evening: put every poem marked ready in the archive. Everyone in the group can then read them, with who wrote them. Pressing again updates them.',
+		'After the evening: put all of this year’s poems in the archive. Everyone in the group can then read them, with who wrote them. Pressing again updates them.',
 	'archive.archiveNow': 'Put the poems in the archive',
 	'archive.confirmArchive':
-		'Put all of this year’s poems marked ready in the archive? Everyone in the group can then read them.',
+		'Put all of this year’s poems in the archive? Everyone in the group can then read them.',
 	'archive.archived': '{count} poems put in the archive.',
 	'archive.archivedAt': 'In the archive since {date}.',
 	'archive.undo': 'Take them out of the archive',
@@ -471,7 +468,7 @@ export const en: Record<MessageKey, string> = {
 	'hints.undo': 'Undo',
 	'poems.print': 'Print',
 	'poems.allGiftsHavePoem': 'Every gift already has a poem.',
-	'poems.exportWord': 'Finished poems to Word ({count})',
+	'poems.exportWord': 'Poems to Word ({count})',
 	'poems.exportFailed': 'The Word file could not be made.',
 	'gifts.revealTitle': 'Who gave what',
 	'gifts.revealExplain':

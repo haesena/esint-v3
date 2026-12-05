@@ -265,8 +265,6 @@ export const nl = {
 	'poems.ours': 'Onze gedichten',
 	'poems.none': 'Nog geen gedichten. Begin er een met de +.',
 	'poems.lastEdited': 'Laatst aangepast door {name}, {date}',
-	'poems.ready': 'klaar',
-	'poems.draft': 'concept',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'De gedichten konden niet geladen worden.',
 	'poems.closeReader': 'Sluiten',
@@ -280,7 +278,6 @@ export const nl = {
 	'poems.text': 'Gedicht',
 	'poems.textPlaceholder':
 		'Sinterklaas zat eens te denken…\n\nLaat een lege regel tussen de strofen.',
-	'poems.markReady': 'Klaar om voor te lezen',
 	'profile.language': 'Taal',
 	'profile.loadFailed': 'Je profiel kon niet geladen worden. Probeer later opnieuw.',
 	'profile.name': 'Naam die de familie ziet',
@@ -426,10 +423,10 @@ export const nl = {
 	'archive.manageTitle': 'Gedichtenarchief',
 	'archive.thisYear': 'Gedichten van dit jaar',
 	'archive.thisYearExplain':
-		'Na pakjesavond: zet alle gedichten die klaar zijn in het archief. Iedereen in de groep kan ze dan lezen, met wie ze schreef. Opnieuw drukken werkt ze bij.',
+		'Na pakjesavond: zet alle gedichten van dit jaar in het archief. Iedereen in de groep kan ze dan lezen, met wie ze schreef. Opnieuw drukken werkt ze bij.',
 	'archive.archiveNow': 'Gedichten naar het archief',
 	'archive.confirmArchive':
-		'Alle gedichten van dit jaar die klaar zijn in het archief zetten? Iedereen in de groep kan ze dan lezen.',
+		'Alle gedichten van dit jaar in het archief zetten? Iedereen in de groep kan ze dan lezen.',
 	'archive.archived': '{count} gedichten in het archief gezet.',
 	'archive.archivedAt': 'In het archief sinds {date}.',
 	'archive.undo': 'Weer uit het archief halen',
@@ -485,7 +482,7 @@ export const nl = {
 	'hints.undo': 'Ongedaan maken',
 	'poems.print': 'Afdrukken',
 	'poems.allGiftsHavePoem': 'Alle cadeaus hebben al een gedicht.',
-	'poems.exportWord': 'Gedichten die klaar zijn naar Word ({count})',
+	'poems.exportWord': 'Gedichten naar Word ({count})',
 	'poems.exportFailed': 'Het Word-bestand kon niet gemaakt worden.',
 	'gifts.revealTitle': 'Wie gaf wat',
 	'gifts.revealExplain':
