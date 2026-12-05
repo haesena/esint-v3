@@ -506,5 +506,10 @@ export const de: Record<MessageKey, string> = {
 	'gifts.from': 'von {name}',
 	'gifts.receivedFrom': 'Bekommen von {name}',
 	'gifts.revealedTitle': 'Geschenke',
-	'gifts.readPoem': 'Gedicht lesen'
+	'gifts.readPoem': 'Gedicht lesen',
+	'archive.others': 'Andere',
+	'archive.poemCount': '{count} Gedichte',
+	'archive.giftsRevealed': 'Geschenke bekanntgegeben',
+	'archive.chooseHousehold': 'Haushalt wählen…',
+	'poems.forWhomPrecise': 'Wer genau? (optional)'
 };

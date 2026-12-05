@@ -94,9 +94,13 @@
 	});
 
 	let forWhom = $state('');
-	/** The person it was for: a member of the group, or OTHER (a name typed in). */
+	/**
+	 * Who it was for: a household of the group (plus, optionally, who precisely: a child, one of a
+	 * couple), or OTHER (a name typed in, for someone outside the group).
+	 */
 	const OTHER = '__other';
 	let person = $state('');
+	let precise = $state('');
 	let memberId = $state<string | null>(null);
 	let recipientHouseholdId = $state<string | null>(null);
 	let giftId = $state<string | null>(null);
@@ -117,8 +121,11 @@
 			if (existing === undefined && p) {
 				forWhom = p.forWhom;
 				memberId = p.memberId;
-				person = p.memberId ?? OTHER;
-				recipientHouseholdId = p.recipientHouseholdId;
+				const hid =
+					p.recipientHouseholdId ?? members.find((m) => m.id === p.memberId)?.householdId ?? null;
+				person = hid ?? OTHER;
+				precise = hid && p.forWhom !== householdName(hid) ? p.forWhom : '';
+				recipientHouseholdId = hid;
 				giftId = p.giftId;
 				giftName = p.giftName ?? '';
 				from = p.from;
@@ -131,17 +138,40 @@
 	});
 	const readOnly = $derived(!!existing?.sourceEventId);
 
-	const people = $derived(
-		members.filter((m) => m.displayName).sort((a, b) => a.displayName.localeCompare(b.displayName))
+	const householdChoices = $derived([...households].sort((a, b) => a.name.localeCompare(b.name)));
+	/** Names to suggest for "wie precies": the household's members and names already on gifts. */
+	const preciseNames = $derived(
+		person && person !== OTHER
+			? [
+					...new Set([
+						...members.filter((m) => m.householdId === person).map((m) => m.displayName),
+						...gifts
+							.filter((g) => g.recipientHouseholdId === person && g.forWhom)
+							.map((g) => g.forWhom as string)
+					])
+				].sort()
+			: []
 	);
 	function personChanged() {
-		const m = members.find((x) => x.id === person);
-		memberId = m?.id ?? null;
-		recipientHouseholdId = m?.householdId ?? null;
-		forWhom = m?.displayName ?? '';
+		recipientHouseholdId = person && person !== OTHER ? person : null;
+		precise = '';
+		if (person === OTHER) {
+			forWhom = '';
+			memberId = null;
+		}
 		giftId = null;
 		giftName = '';
 	}
+	// A household chosen: "for whom" is who precisely, else the household itself.
+	$effect(() => {
+		if (!person || person === OTHER) return;
+		const name = precise.trim();
+		forWhom = name || householdName(person);
+		memberId =
+			members.find(
+				(m) => m.householdId === person && m.displayName.toLowerCase() === name.toLowerCase()
+			)?.id ?? null;
+	});
 	/** Gifts the chosen person's household got (with "wie precies" first when it matches). */
 	const giftsFor = $derived(
 		recipientHouseholdId ? gifts.filter((g) => g.recipientHouseholdId === recipientHouseholdId) : []
@@ -159,6 +189,7 @@
 		const g = gifts.find((x) => x.id === value);
 		giftId = g?.id ?? null;
 		giftName = g?.name ?? '';
+		if (g?.forWhom && !precise.trim()) precise = g.forWhom;
 	}
 	const detected = $derived(detectLanguage(text));
 
@@ -316,13 +347,27 @@
 					personChanged();
 				}}
 			>
-				<option value="" disabled>{t('archive.choosePerson')}</option>
-				{#each people as m (m.id)}
-					<option value={m.id}>{m.displayName}</option>
+				<option value="" disabled>{t('archive.chooseHousehold')}</option>
+				{#each householdChoices as h (h.id)}
+					<option value={h.id}>{h.name}</option>
 				{/each}
 				<option value={OTHER}>{t('archive.someoneElse')}</option>
 			</select>
 		</label>
+		{#if person && person !== OTHER}
+			<label>
+				{t('poems.forWhomPrecise')}
+				<input
+					maxlength="60"
+					list="archive-precise"
+					placeholder={t('wish.forWhomPlaceholder')}
+					bind:value={precise}
+				/>
+				<datalist id="archive-precise">
+					{#each preciseNames as n (n)}<option value={n}></option>{/each}
+				</datalist>
+			</label>
+		{/if}
 		{#if person === OTHER}
 			<label>
 				{t('archive.forWhom')}

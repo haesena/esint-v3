@@ -497,7 +497,12 @@ export const nl = {
 	'gifts.from': 'van {name}',
 	'gifts.receivedFrom': 'Gekregen van {name}',
 	'gifts.revealedTitle': 'Cadeaus',
-	'gifts.readPoem': 'Gedicht lezen'
+	'gifts.readPoem': 'Gedicht lezen',
+	'archive.others': 'Anderen',
+	'archive.poemCount': '{count} gedichten',
+	'archive.giftsRevealed': 'cadeaus bekendgemaakt',
+	'archive.chooseHousehold': 'Kies een huishouden…',
+	'poems.forWhomPrecise': 'Wie precies? (optioneel)'
 } as const;
 
 export type MessageKey = keyof typeof nl;
