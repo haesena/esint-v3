@@ -23,6 +23,7 @@
 		watchHouseholds,
 		watchMembers
 	} from '#lib/groups.js';
+	import { watchAllSecretGifts } from '#lib/gifts.js';
 	import { LOCALE_NAMES, i18n, t } from '#lib/i18n/index.svelte.js';
 	import { POEM_LANGUAGES, detectLanguage, type PoemLanguage } from '#lib/language.js';
 	import type { ArchivePoem, Gift, Group, Household, Member, SintEvent } from '#lib/model.js';
@@ -67,15 +68,29 @@
 		giftsLoaded = false;
 		giftsError = false;
 		if (!eid || !allowed || !passed) return;
-		return watchEventGifts(
+		// Normal and secret gifts (for someone in the giver's own household) together.
+		let normal: Gift[] = [];
+		let secret: Gift[] = [];
+		const set = () => {
+			gifts = [...normal, ...secret].sort((a, b) => a.name.localeCompare(b.name));
+			giftsLoaded = true;
+		};
+		const a = watchEventGifts(
 			gid,
 			eid,
-			(g) => {
-				gifts = g;
-				giftsLoaded = true;
-			},
+			(g) => ((normal = g), set()),
 			() => (giftsError = true)
 		);
+		const b = watchAllSecretGifts(
+			gid,
+			eid,
+			(g) => ((secret = g), set()),
+			() => (giftsError = true)
+		);
+		return () => {
+			a();
+			b();
+		};
 	});
 
 	let forWhom = $state('');
@@ -135,7 +150,9 @@
 	const otherGifts = $derived(gifts.filter((g) => !giftsFor.includes(g)));
 	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '';
 	const giftLabel = (g: Gift) => {
-		const by = householdName(g.buyerHouseholdId);
+		const by = g.secret
+			? (members.find((m) => m.id === g.givenBy)?.displayName ?? '')
+			: householdName(g.buyerHouseholdId);
 		return `${g.name}${g.forWhom ? ` (${g.forWhom})` : ''}${by ? ` · ${by}` : ''}`;
 	};
 	function giftChanged(value: string) {

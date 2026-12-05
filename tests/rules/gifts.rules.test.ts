@@ -535,6 +535,9 @@ describe('poem archive', () => {
 		await assertSucceeds(getDocs(gifts));
 		await assertSucceeds(getDoc(doc(as('uLies'), `${E}/gifts/old1`)));
 		await assertFails(getDocs(collection(as('uTom'), `${E}/gifts`)));
+		// Secret gifts too (for gifts within a household), for archivists only.
+		await assertSucceeds(getDocs(collection(as('uLies'), `${E}/secretGifts`)));
+		await assertFails(getDocs(collection(as('uTom'), `${E}/secretGifts`)));
 	});
 
 	it('an archived poem can be linked to a person and a gift', async () => {
