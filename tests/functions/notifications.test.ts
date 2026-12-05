@@ -6,7 +6,12 @@ import {
 } from 'firebase-admin/app';
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { notifyBuyers, notifyNewWish, type PushMessage } from '../../functions/src/notifications';
+import {
+	notifyBuyers,
+	notifyGiftsRevealed,
+	notifyNewWish,
+	type PushMessage
+} from '../../functions/src/notifications';
 
 const PROJECT = 'demo-esint';
 const admin = getApps()[0] ?? initAdmin({ projectId: PROJECT });
@@ -115,5 +120,44 @@ describe('notifyNewWish', () => {
 		sent.length = 0;
 		await notifyBuyers(db, fake, { gid: 'gn', hid: 'hM', wid: 'nobodyTookThis' }, 'changed', 'X');
 		expect(sent).toEqual([]);
+	});
+});
+
+describe('notifyGiftsRevealed', () => {
+	it('tells everyone in the group once, when the gifts are revealed', async () => {
+		await db
+			.doc('groups/gn/events/sint')
+			.set({ title: 'S', status: 'active', giftsRevealed: true });
+		const sent: PushMessage[] = [];
+		const send = (m: PushMessage[]) => {
+			sent.push(...m);
+			return Promise.resolve({ errors: m.map(() => undefined) });
+		};
+		const path = { gid: 'gn', eid: 'sint' };
+		// Not on other changes, nor when it was already on.
+		await notifyGiftsRevealed(db, send, path, { giftsRevealed: false }, { giftsRevealed: false });
+		await notifyGiftsRevealed(db, send, path, { giftsRevealed: true }, { giftsRevealed: true });
+		expect(sent).toHaveLength(0);
+
+		await notifyGiftsRevealed(db, send, path, { giftsRevealed: false }, { giftsRevealed: true });
+		const tokens = sent.map((m) => m.token);
+		expect(tokens).toEqual(expect.arrayContaining(['tok-alex-phone', 'tok-papa']));
+		const alex = sent.find((m) => m.token === 'tok-alex-phone');
+		expect(alex?.data).toMatchObject({ title: 'The gifts of F are revealed', url: '/archive' });
+		const papa = sent.find((m) => m.token === 'tok-papa');
+		expect(papa?.data.title).toBe('De cadeaus van F zijn bekend');
+
+		// Switched off and on again: no second message.
+		const after = (await db.doc('groups/gn/events/sint').get()).data();
+		expect(after?.revealNotifiedAt).toBeTruthy();
+		const count = sent.length;
+		await notifyGiftsRevealed(
+			db,
+			send,
+			path,
+			{ giftsRevealed: false },
+			{ ...after, giftsRevealed: true }
+		);
+		expect(sent).toHaveLength(count);
 	});
 });
