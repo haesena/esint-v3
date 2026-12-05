@@ -501,7 +501,7 @@ export const de: Record<MessageKey, string> = {
 		'Nach dem Fest: alle in der Gruppe sehen im Archiv und auf den Wunschzetteln, welche Geschenke jede Person bekam und von wem, auch die geheimen. Ausschalten verbirgt es wieder.',
 	'gifts.reveal': 'Geschenke bekanntgeben',
 	'gifts.confirmReveal':
-		'Die Geschenke bekanntgeben? Alle in der Gruppe sehen dann, wer was schenkte.',
+		'Die Geschenke bekanntgeben? Alle in der Gruppe sehen dann, wer was schenkte, und bekommen eine Benachrichtigung.',
 	'gifts.received': 'Bekommen',
 	'gifts.from': 'von {name}',
 	'gifts.receivedFrom': 'Bekommen von {name}',

@@ -491,7 +491,8 @@ export const nl = {
 	'gifts.revealExplain':
 		'Na pakjesavond: iedereen in de groep ziet in het archief en op de verlanglijstjes welke cadeaus iedereen kreeg en van wie, ook de geheime cadeaus. Uitzetten verbergt het weer.',
 	'gifts.reveal': 'Cadeaus bekendmaken',
-	'gifts.confirmReveal': 'De cadeaus bekendmaken? Iedereen in de groep ziet dan wie wat gaf.',
+	'gifts.confirmReveal':
+		'De cadeaus bekendmaken? Iedereen in de groep ziet dan wie wat gaf en krijgt een melding.',
 	'gifts.received': 'Gekregen',
 	'gifts.from': 'van {name}',
 	'gifts.receivedFrom': 'Gekregen van {name}',

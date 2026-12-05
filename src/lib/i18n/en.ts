@@ -477,7 +477,8 @@ export const en: Record<MessageKey, string> = {
 	'gifts.revealExplain':
 		'After the evening: everyone in the group sees in the archive and on the wish lists which gifts everyone got and from whom, secret gifts included. Switching off hides it again.',
 	'gifts.reveal': 'Reveal the gifts',
-	'gifts.confirmReveal': 'Reveal the gifts? Everyone in the group will see who gave what.',
+	'gifts.confirmReveal':
+		'Reveal the gifts? Everyone in the group will see who gave what and get a notification.',
 	'gifts.received': 'Received',
 	'gifts.from': 'from {name}',
 	'gifts.receivedFrom': 'Received from {name}',

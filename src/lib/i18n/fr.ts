@@ -494,7 +494,8 @@ export const fr: Record<MessageKey, string> = {
 	'gifts.revealExplain':
 		'Après la fête : tout le groupe voit dans les archives et sur les listes quels cadeaux chacun a reçus et de qui, cadeaux secrets compris. Désactiver les cache à nouveau.',
 	'gifts.reveal': 'Révéler les cadeaux',
-	'gifts.confirmReveal': 'Révéler les cadeaux ? Tout le groupe verra qui a offert quoi.',
+	'gifts.confirmReveal':
+		'Révéler les cadeaux ? Tout le groupe verra qui a offert quoi et recevra une notification.',
 	'gifts.received': 'Reçu',
 	'gifts.from': 'de {name}',
 	'gifts.receivedFrom': 'Reçu de {name}',

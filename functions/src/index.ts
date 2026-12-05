@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
-import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as events from './events.js';
 import * as households from './households.js';
 import * as groups from './groups.js';
@@ -10,7 +10,7 @@ import * as archive from './archive.js';
 import * as hints from './hints.js';
 import { defineSecret } from 'firebase-functions/params';
 import { changed, onWishWritten, syncGiftsWithWish } from './wishes.js';
-import { notifyBuyers, notifyNewWish, type Sender } from './notifications.js';
+import { notifyBuyers, notifyGiftsRevealed, notifyNewWish, type Sender } from './notifications.js';
 import { getMessaging } from 'firebase-admin/messaging';
 import { getStorage } from 'firebase-admin/storage';
 
@@ -49,6 +49,20 @@ export const joinHousehold = onCall<Record<string, unknown>>((request) =>
 
 export const leaveHousehold = onCall<Record<string, unknown>>((request) =>
 	households.leaveHousehold(db, uidOf(request), request.data ?? {})
+);
+
+/** After the evening an admin revealed the gifts: tell everyone in the group. */
+export const eventUpdated = onDocumentUpdated(
+	{ document: 'groups/{gid}/events/{eid}', timeoutSeconds: 60 },
+	async (event) => {
+		await notifyGiftsRevealed(
+			db,
+			sendPush,
+			event.params,
+			event.data?.before.data(),
+			event.data?.after.data()
+		).catch((err: unknown) => console.error('Reveal notification failed', err));
+	}
 );
 
 /** Edit history + link previews for wishes; notification for new wishes. */

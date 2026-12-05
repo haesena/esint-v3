@@ -686,7 +686,7 @@ A printer icon in the poem editor and in the read-aloud mode (so also in the arc
 
 ### Revealing the gifts (after the evening)
 
-In _Groep beheren → Gedichtenarchief_, an admin switches on **"Cadeaus bekendmaken"**. This sets `events/{eid}.giftsRevealed` (admins only; it can be switched off again). With the switch on, the rules let every group member read that event's `gifts` and `secretGifts`, but not change them; without it, gifts stay private to the buyer. Each group has its own switch, so earlier years can be revealed too.
+In _Groep beheren → Gedichtenarchief_, an admin switches on **"Cadeaus bekendmaken"**. This sets `events/{eid}.giftsRevealed` (admins only; it can be switched off again). With the switch on, the rules let every group member read that event's `gifts` and `secretGifts`, but not change them; without it, gifts stay private to the buyer. Each group has its own switch, so earlier years can be revealed too. When the switch goes on, the Firestore trigger `eventUpdated` sends a push notification to every group member with notifications enabled ("De cadeaus van … zijn bekend", opens `/archive`). It is sent once per event: `revealNotifiedAt` is set, and switching off and on again doesn't send it again.
 
 Where it shows:
 

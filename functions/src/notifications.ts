@@ -1,7 +1,8 @@
 /**
  * Push notifications, on every device a user turned them on for (users/{uid}/devices):
  * - a new wish: to everyone in the group except the household whose list it is;
- * - a taken wish changed or deleted: to the household buying it.
+ * - a taken wish changed or deleted: to the household buying it;
+ * - the gifts revealed after the evening: to everyone in the group.
  */
 import type { DocumentReference, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -177,5 +178,55 @@ export async function notifyBuyers(
 				? `/groups/${path.gid}/households/${path.hid}`
 				: `/groups/${path.gid}/gifts`,
 		tag: `gift-${path.gid}-${path.wid}`
+	}));
+}
+
+const REVEALED_TITLE: Record<Lang, (group: string) => string> = {
+	nl: (group) => `De cadeaus van ${group} zijn bekend`,
+	en: (group) => `The gifts of ${group} are revealed`,
+	de: (group) => `Die Geschenke von ${group} sind bekannt`,
+	fr: (group) => `Les cadeaux de ${group} sont révélés`
+};
+const REVEALED_BODY: Record<Lang, string> = {
+	nl: 'Kijk in het archief wie wat gaf.',
+	en: 'See in the archive who gave what.',
+	de: 'Schau im Archiv, wer was geschenkt hat.',
+	fr: 'Regarde dans les archives qui a offert quoi.'
+};
+
+/**
+ * An admin revealed the gifts after the evening: tell everyone in the group (once per event:
+ * switching it off and on again doesn't send it again).
+ */
+export async function notifyGiftsRevealed(
+	db: Firestore,
+	send: Sender,
+	path: { gid: string; eid: string },
+	before: { giftsRevealed?: unknown } | undefined,
+	after: { giftsRevealed?: unknown; revealNotifiedAt?: unknown } | undefined,
+	now = new Date()
+): Promise<{ sent: number; removed: number }> {
+	if (after?.giftsRevealed !== true || before?.giftsRevealed === true)
+		return { sent: 0, removed: 0 };
+	if (after.revealNotifiedAt) return { sent: 0, removed: 0 };
+	const groupRef = db.doc(`groups/${path.gid}`);
+	await groupRef.collection('events').doc(path.eid).update({ revealNotifiedAt: now });
+	const [group, members] = await Promise.all([
+		groupRef.get(),
+		groupRef.collection('members').get()
+	]);
+	const groupName = String(group.data()?.name ?? '');
+	const uids = [
+		...new Set(
+			members.docs
+				.map((m) => m.data().uid as unknown)
+				.filter((uid): uid is string => typeof uid === 'string' && uid !== '')
+		)
+	];
+	return sendToUsers(db, send, uids, (lang) => ({
+		title: REVEALED_TITLE[lang](groupName),
+		body: REVEALED_BODY[lang],
+		url: '/archive',
+		tag: `reveal-${path.gid}-${path.eid}`
 	}));
 }
