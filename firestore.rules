@@ -449,7 +449,9 @@ service cloud.firestore {
             return isMember(gid) && d.ownerUid == request.auth.uid;
           }
 
-          allow read: if mySecret(resource.data) || (isMember(gid) && giftsRevealed());
+          // Others: once revealed, or archivists after the evening (to link old poems to them).
+          allow read: if mySecret(resource.data) || (isMember(gid) && giftsRevealed())
+            || (canArchive(gid) && eventPassed());
           allow delete: if mySecret(resource.data);
           allow create: if mySecret(request.resource.data)
             && request.resource.data.keys().hasOnly(['ownerUid', 'householdId', 'name', 'forWhom', 'createdBy', 'createdAt'])
