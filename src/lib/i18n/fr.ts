@@ -503,5 +503,7 @@ export const fr: Record<MessageKey, string> = {
 	'gifts.readPoem': 'Lire le poème',
 	'archive.others': 'Autres',
 	'archive.poemCount': '{count} poèmes',
-	'archive.giftsRevealed': 'cadeaux révélés'
+	'archive.giftsRevealed': 'cadeaux révélés',
+	'archive.chooseHousehold': 'Choisir un foyer…',
+	'poems.forWhomPrecise': 'Qui exactement ? (facultatif)'
 };

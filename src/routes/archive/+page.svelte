@@ -143,9 +143,8 @@
 	const personOf = (name: string | null | undefined, hid: string) =>
 		!name?.trim() || lc(name) === lc(householdName(hid)) ? '' : name.trim();
 
-	/** The person a poem was for: the chosen member, or the name typed in. */
-	const poemPerson = (p: ArchivePoem, hid: string) =>
-		personOf(members.find((m) => m.id === p.memberId)?.displayName ?? p.forWhom, hid);
+	/** The person a poem was for ("wie precies"); '' = the whole household. */
+	const poemPerson = (p: ArchivePoem, hid: string) => personOf(p.forWhom, hid);
 
 	let search = $state('');
 	const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
