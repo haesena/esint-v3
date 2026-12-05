@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import { t } from './i18n/index.svelte';
 	import { stanzas } from './poems';
@@ -11,6 +11,7 @@
 		text,
 		heading,
 		signature,
+		tools,
 		onclose
 	}: {
 		title: string;
@@ -19,6 +20,8 @@
 		heading: string;
 		/** e.g. "Sint" */
 		signature: string;
+		/** Extra buttons in the header (e.g. the scan, edit in the archive). */
+		tools?: Snippet;
 		onclose: () => void;
 	} = $props();
 
@@ -51,6 +54,7 @@
 	<header>
 		<span class="heading">{heading}</span>
 		<span class="tools">
+			{@render tools?.()}
 			<IconButton
 				icon="printer"
 				label={t('poems.print')}
