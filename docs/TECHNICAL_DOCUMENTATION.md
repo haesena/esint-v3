@@ -690,5 +690,5 @@ In _Groep beheren → Gedichtenarchief_, an admin switches on **"Cadeaus bekendm
 
 Where it shows:
 
-- **Archief:** each group gets a _Cadeaus_ part: per recipient ("wie precies", else the household) the gifts and the giver. The giver is the buying household, or for a secret gift the person who added it (`createdBy` → member). A book button opens the archived poem that goes with the gift (`archivePoems.giftId`, now also set for secret poems). The search also searches gifts.
+- **Archief:** each group gets a _Cadeaus_ part: per recipient ("wie precies", else the household) the gifts and the giver. The giver is the buying household, or for a secret gift the person who added it (`createdBy` → member). Once the gifts are revealed, a poem that goes with a gift (`archivePoems.giftId`, now also set for secret poems) is shown in its gift card (title, writer, tap to read) instead of in the poem list. The list keeps only poems without a revealed gift. The search also searches gifts.
 - **Wish lists:** a wish that was given shows _"Gekregen van …"_. Below the list, _Gekregen_ shows everything the household got, including gifts that weren't on the list and secret gifts.

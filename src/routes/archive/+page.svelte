@@ -136,11 +136,21 @@
 				g,
 				household: householdName(gid, g.recipientHouseholdId),
 				name: g.forWhom?.trim() ?? '',
-				from: giverOf(gid, g)
+				from: giverOf(gid, g),
+				poem: poemFor(gid, g)
 			}))
 			.filter(
-				({ g, household, name, from }) =>
-					!q || [g.name, household, name, from].some((x) => norm(x).includes(q))
+				({ g, household, name, from, poem }) =>
+					!q ||
+					[
+						g.name,
+						household,
+						name,
+						from,
+						poem?.title ?? '',
+						poem?.text ?? '',
+						poem?.from ?? ''
+					].some((x) => norm(x).includes(q))
 			);
 		return Object.entries(Object.groupBy(list, (x) => x.household))
 			.sort(([a], [b]) => a.localeCompare(b))
@@ -156,13 +166,19 @@
 	};
 	const byGroup = $derived(
 		[...new Set([...shown.map((p) => p.groupId), ...Object.keys(gifts)])]
-			.map((gid) => ({
-				gid,
-				list: shown
-					.filter((p) => p.groupId === gid)
-					.sort((a, b) => a.forWhom.localeCompare(b.forWhom) || a.title.localeCompare(b.title)),
-				received: giftsByRecipient(gid)
-			}))
+			.map((gid) => {
+				// Once the gifts are revealed, a poem that goes with a gift is shown in its gift card.
+				const giftIds = new Set((gifts[gid] ?? []).map((g) => g.id));
+				const all = shown.filter((p) => p.groupId === gid);
+				return {
+					gid,
+					count: all.length,
+					list: all
+						.filter((p) => !(p.giftId && giftIds.has(p.giftId)))
+						.sort((a, b) => a.forWhom.localeCompare(b.forWhom) || a.title.localeCompare(b.title)),
+					received: giftsByRecipient(gid)
+				};
+			})
 			.filter((x) => x.list.length > 0 || x.received.length > 0)
 			.sort(
 				(a, b) => dateOf(b.gid) - dateOf(a.gid) || groupName(b.gid).localeCompare(groupName(a.gid))
@@ -223,42 +239,48 @@
 {:else if byGroup.length === 0}
 	<p class="card info">{search ? t('archive.noMatch') : t('archive.none')}</p>
 {:else}
-	{#each byGroup as { gid, list, received } (gid)}
+	{#each byGroup as { gid, count, list, received } (gid)}
 		<h2>
 			<GroupName {gid} />
-			{#if list.length > 0}<span class="count">
-					{t('archive.count', { count: list.length })}
-				</span>{/if}
+			{#if count > 0}<span class="count">{t('archive.count', { count })}</span>{/if}
 		</h2>
-		<ul class="list">
-			{#each list as p (p.groupId + p.id)}
-				<li class="card row">
-					<button type="button" class="open" onclick={() => (reading = p)}>
-						<strong>{p.title || t('gifts.for', { name: p.forWhom })}</strong>
-						<span class="meta">
-							{#if p.title}<span>{t('gifts.for', { name: p.forWhom })}</span>{/if}
-							{#if p.giftName}
-								<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
-							{/if}
-							{#if p.from}<span class="info">{t('archive.writtenBy', { name: p.from })}</span>{/if}
-						</span>
-					</button>
-					{#if p.original}
-						<IconButton icon="file" label={t('archive.original')} onclick={() => openOriginal(p)} />
-					{/if}
-					{#if mayEdit(p)}
-						<a
-							class="icon-link"
-							href={resolve('/archive/[gid]/[pid]', { gid: p.groupId, pid: p.id })}
-							aria-label={t('wish.edit')}
-							title={t('wish.edit')}
-						>
-							<Icon name="pencil" />
-						</a>
-					{/if}
-				</li>
-			{/each}
-		</ul>
+		{#if list.length > 0}
+			<ul class="list">
+				{#each list as p (p.groupId + p.id)}
+					<li class="card row">
+						<button type="button" class="open" onclick={() => (reading = p)}>
+							<strong>{p.title || t('gifts.for', { name: p.forWhom })}</strong>
+							<span class="meta">
+								{#if p.title}<span>{t('gifts.for', { name: p.forWhom })}</span>{/if}
+								{#if p.giftName}
+									<span class="gift"><Icon name="gift" size={14} /> {p.giftName}</span>
+								{/if}
+								{#if p.from}<span class="info">
+										{t('archive.writtenBy', { name: p.from })}
+									</span>{/if}
+							</span>
+						</button>
+						{#if p.original}
+							<IconButton
+								icon="file"
+								label={t('archive.original')}
+								onclick={() => openOriginal(p)}
+							/>
+						{/if}
+						{#if mayEdit(p)}
+							<a
+								class="icon-link"
+								href={resolve('/archive/[gid]/[pid]', { gid: p.groupId, pid: p.id })}
+								aria-label={t('wish.edit')}
+								title={t('wish.edit')}
+							>
+								<Icon name="pencil" />
+							</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		{#if received.length > 0}
 			<h3><Icon name="gift" size={18} /> {t('gifts.revealedTitle')}</h3>
 			<ul class="list">
@@ -268,20 +290,27 @@
 						{#each people as { name, gifts: items } (name)}
 							{#if name}<p class="person">{name}</p>{/if}
 							<ul class="gift-list">
-								{#each items as { g, from } (g.id)}
+								{#each items as { g, from, poem } (g.id)}
 									<li>
-										<span class="grow">
-											{g.name}
-											{#if from}<span class="info small">
-													· {t('gifts.from', { name: from })}
-												</span>{/if}
+										<span class="gift-row">
+											<span class="grow">
+												{g.name}
+												{#if from}<span class="info small">
+														· {t('gifts.from', { name: from })}
+													</span>{/if}
+											</span>
 										</span>
-										{#if poemFor(gid, g)}
-											<IconButton
-												icon="book"
-												label={t('gifts.readPoem')}
-												onclick={() => (reading = poemFor(gid, g) ?? null)}
-											/>
+										{#if poem}
+											<button type="button" class="gift-poem" onclick={() => (reading = poem)}>
+												<Icon name="feather" size={16} />
+												<span class="grow">
+													{poem.title || t('gifts.readPoem')}
+													{#if poem.from}<span class="info small">
+															· {t('archive.writtenBy', { name: poem.from })}
+														</span>{/if}
+												</span>
+												<Icon name="book" size={16} />
+											</button>
 										{/if}
 									</li>
 								{/each}
@@ -330,9 +359,32 @@
 	}
 	.gift-list li {
 		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		padding: 0.3rem 0;
+	}
+	.gift-row {
+		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		min-height: 2.25rem;
+	}
+	.gift-poem {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-left: 0.75rem;
+		padding: 0.35rem 0.6rem;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--bg);
+		color: var(--red);
+		font: inherit;
+		font-size: 0.9rem;
+		text-align: left;
+		cursor: pointer;
+	}
+	.gift-poem .grow {
+		color: var(--text);
 	}
 	.gift-list .grow {
 		flex: 1;
