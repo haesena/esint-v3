@@ -500,5 +500,8 @@ export const fr: Record<MessageKey, string> = {
 	'gifts.from': 'de {name}',
 	'gifts.receivedFrom': 'Reçu de {name}',
 	'gifts.revealedTitle': 'Cadeaux',
-	'gifts.readPoem': 'Lire le poème'
+	'gifts.readPoem': 'Lire le poème',
+	'archive.others': 'Autres',
+	'archive.poemCount': '{count} poèmes',
+	'archive.giftsRevealed': 'cadeaux révélés'
 };
