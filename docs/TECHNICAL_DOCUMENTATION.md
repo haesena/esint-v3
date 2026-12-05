@@ -676,7 +676,7 @@ Tests: `npm run test:functions` (auth, Firestore and Functions emulators), also 
 
 ### Domain
 
-The app runs on **https://e-sint.haesena.io** (Firebase Hosting custom domain; add it under Authentication → Authorized domains). A small script at the top of `src/app.html` sends visitors of the old addresses `esint-4cc67.web.app` and `esint-4cc67.firebaseapp.com` to the same page on the new domain. Preview channels (`esint-4cc67--…web.app`) and Firebase's own pages under `/__/` (sign-in handler, password reset) are not redirected. Installed apps and push notifications belong to one address: after the move, install the app again and turn notifications on again in the profile.
+The app runs on **https://e-sint.haesena.io** (Firebase Hosting custom domain; add it under Authentication → Authorized domains). A small script at the top of `src/app.html` sends visitors of the old addresses `esint-4cc67.web.app` and `esint-4cc67.firebaseapp.com` to the same page on the new domain. Preview channels (`esint-4cc67--…web.app`) and Firebase's own pages under `/__/` (sign-in handler, password reset) are not redirected. Hosting allows only a few preview channels, so the preview job first deletes the channels of closed PRs (`pr{N}-…`, step "Remove previews of closed PRs"). Installed apps and push notifications belong to one address: after the move, install the app again and turn notifications on again in the profile.
 
 ### Printing poems
 
