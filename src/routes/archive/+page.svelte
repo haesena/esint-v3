@@ -143,6 +143,10 @@
 	const personOf = (name: string | null | undefined, hid: string) =>
 		!name?.trim() || lc(name) === lc(householdName(hid)) ? '' : name.trim();
 
+	/** The person a poem was for: the chosen member, or the name typed in. */
+	const poemPerson = (p: ArchivePoem, hid: string) =>
+		personOf(members.find((m) => m.id === p.memberId)?.displayName ?? p.forWhom, hid);
+
 	let search = $state('');
 	const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 	const matches = (...fields: (string | null | undefined)[]) => {
@@ -170,7 +174,12 @@
 			const text = linked.flatMap((p) => [p.title, p.text, p.from]);
 			if (!matches(g.name, g.forWhom, from, householdName(g.recipientHouseholdId), ...text))
 				continue;
-			add(g.recipientHouseholdId, personOf(g.forWhom, g.recipientHouseholdId), {
+			// The gift's person, or else the person its poem was written for (e.g. a wish of the
+			// household, with a poem for one of them).
+			const hid = g.recipientHouseholdId;
+			const person =
+				personOf(g.forWhom, hid) || linked.map((p) => poemPerson(p, hid)).find(Boolean) || '';
+			add(hid, person, {
 				gift: g,
 				from,
 				poems: linked
@@ -180,7 +189,7 @@
 			if (p.giftId && giftIds.has(p.giftId)) continue;
 			const hid = householdOf(p);
 			if (!matches(p.title, p.text, p.forWhom, p.from, p.giftName, householdName(hid))) continue;
-			add(hid, personOf(p.forWhom, hid), { gift: null, from: '', poems: [p] });
+			add(hid, poemPerson(p, hid), { gift: null, from: '', poems: [p] });
 		}
 		return Object.entries(byHousehold)
 			.map(([hid, people]) => ({
