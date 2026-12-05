@@ -125,16 +125,34 @@
 	});
 	const groupName = (gid: string) => groups[gid]?.name ?? '';
 	/** Revealed gifts per recipient, filtered by the search too. */
+	/**
+	 * Revealed gifts per household (a card each), inside per person ("wie precies") when given:
+	 * gifts for the whole household first, then per name. Filtered by the search too.
+	 */
 	const giftsByRecipient = (gid: string) => {
 		const q = norm(search.trim());
 		const list = (gifts[gid] ?? [])
 			.map((g) => ({
 				g,
-				to: g.forWhom || householdName(gid, g.recipientHouseholdId),
+				household: householdName(gid, g.recipientHouseholdId),
+				name: g.forWhom?.trim() ?? '',
 				from: giverOf(gid, g)
 			}))
-			.filter(({ g, to, from }) => !q || [g.name, to, from].some((x) => norm(x).includes(q)));
-		return Object.entries(Object.groupBy(list, (x) => x.to)).sort(([a], [b]) => a.localeCompare(b));
+			.filter(
+				({ g, household, name, from }) =>
+					!q || [g.name, household, name, from].some((x) => norm(x).includes(q))
+			);
+		return Object.entries(Object.groupBy(list, (x) => x.household))
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([household, items]) => ({
+				household,
+				people: Object.entries(Object.groupBy(items ?? [], (x) => x.name))
+					.sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
+					.map(([name, gifts]) => ({
+						name,
+						gifts: (gifts ?? []).sort((a, b) => a.g.name.localeCompare(b.g.name))
+					}))
+			}));
 	};
 	const byGroup = $derived(
 		[...new Set([...shown.map((p) => p.groupId), ...Object.keys(gifts)])]
@@ -207,7 +225,10 @@
 {:else}
 	{#each byGroup as { gid, list, received } (gid)}
 		<h2>
-			<GroupName {gid} /> <span class="count">{t('archive.count', { count: list.length })}</span>
+			<GroupName {gid} />
+			{#if list.length > 0}<span class="count">
+					{t('archive.count', { count: list.length })}
+				</span>{/if}
 		</h2>
 		<ul class="list">
 			{#each list as p (p.groupId + p.id)}
@@ -241,28 +262,31 @@
 		{#if received.length > 0}
 			<h3><Icon name="gift" size={18} /> {t('gifts.revealedTitle')}</h3>
 			<ul class="list">
-				{#each received as [to, items] (to)}
+				{#each received as { household, people } (household)}
 					<li class="card">
-						<strong>{t('gifts.for', { name: to })}</strong>
-						<ul class="gift-list">
-							{#each items ?? [] as { g, from } (g.id)}
-								<li>
-									<span class="grow">
-										{g.name}
-										{#if from}<span class="info small">
-												· {t('gifts.from', { name: from })}
-											</span>{/if}
-									</span>
-									{#if poemFor(gid, g)}
-										<IconButton
-											icon="book"
-											label={t('gifts.readPoem')}
-											onclick={() => (reading = poemFor(gid, g) ?? null)}
-										/>
-									{/if}
-								</li>
-							{/each}
-						</ul>
+						<strong>{household}</strong>
+						{#each people as { name, gifts: items } (name)}
+							{#if name}<p class="person">{name}</p>{/if}
+							<ul class="gift-list">
+								{#each items as { g, from } (g.id)}
+									<li>
+										<span class="grow">
+											{g.name}
+											{#if from}<span class="info small">
+													· {t('gifts.from', { name: from })}
+												</span>{/if}
+										</span>
+										{#if poemFor(gid, g)}
+											<IconButton
+												icon="book"
+												label={t('gifts.readPoem')}
+												onclick={() => (reading = poemFor(gid, g) ?? null)}
+											/>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						{/each}
 					</li>
 				{/each}
 			</ul>
@@ -287,6 +311,14 @@
 		gap: 0.4rem;
 		font-size: 1rem;
 		margin: 1rem 0 0.5rem;
+	}
+	.person {
+		margin: 0.6rem 0 0;
+		font-size: 0.85rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		color: var(--muted);
 	}
 	.gift-list {
 		list-style: none;
