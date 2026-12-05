@@ -1,7 +1,7 @@
 /**
  * Poem archive: groups/{gid}/archivePoems, readable by everyone in the group.
  * - After the evening an admin puts this year's finished poems in the archive
- *   (`archiveEventPoems`): every poem marked "ready" (household and secret poems) is copied as if
+ *   (`archiveEventPoems`): every poem with text (household and secret poems) is copied as if
  *   someone had typed it in, with who wrote it. Running it
  *   again updates the copies; `undo` takes this year's copies out again.
  * - Admins and members the admin chose (group.archivists) type in poems from earlier years in
@@ -117,7 +117,8 @@ export async function archiveEventPoems(
 	];
 	for (const { doc, secret } of sources) {
 		const p = doc.data();
-		if (p.status !== 'ready') continue;
+		// Every poem with text (all poems are finished by pakjesavond).
+		if (!str(p.text, 20000)) continue;
 		const id = archiveId(eventId, doc.id, secret);
 		keep.add(id);
 		const gift: DocumentSnapshot | null =
@@ -154,7 +155,7 @@ export async function archiveEventPoems(
 			updatedAt: now
 		});
 	}
-	// Poems that are no longer "ready" (or were deleted) leave the archive again.
+	// Poems that were emptied or deleted leave the archive again.
 	const stale = existing.docs.filter((d) => !keep.has(d.id));
 	stale.forEach((d) => batch.delete(d.ref));
 	batch.update(eventRef, { archivedAt: now });

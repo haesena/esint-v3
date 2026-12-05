@@ -271,8 +271,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.ours': 'Unsere Gedichte',
 	'poems.none': 'Noch keine Gedichte. Beginne eines mit dem +.',
 	'poems.lastEdited': 'Zuletzt bearbeitet von {name}, {date}',
-	'poems.ready': 'fertig',
-	'poems.draft': 'Entwurf',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'Die Gedichte konnten nicht geladen werden.',
 	'poems.closeReader': 'Schließen',
@@ -286,7 +284,6 @@ export const de: Record<MessageKey, string> = {
 	'poems.text': 'Gedicht',
 	'poems.textPlaceholder':
 		'Sinterklaas saß und dachte nach…\n\nLass eine leere Zeile zwischen den Strophen.',
-	'poems.markReady': 'Fertig zum Vorlesen',
 	'profile.language': 'Sprache',
 	'profile.loadFailed': 'Dein Profil konnte nicht geladen werden. Bitte versuche es später erneut.',
 	'profile.name': 'Name, den die Familie sieht',
@@ -434,10 +431,10 @@ export const de: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Gedichtarchiv',
 	'archive.thisYear': 'Gedichte von diesem Jahr',
 	'archive.thisYearExplain':
-		'Nach dem Fest: alle fertigen Gedichte ins Archiv stellen. Alle in der Gruppe können sie dann lesen, mit wer sie geschrieben hat. Erneut drücken aktualisiert sie.',
+		'Nach dem Fest: alle Gedichte dieses Jahres ins Archiv stellen. Alle in der Gruppe können sie dann lesen, mit wer sie geschrieben hat. Erneut drücken aktualisiert sie.',
 	'archive.archiveNow': 'Gedichte ins Archiv',
 	'archive.confirmArchive':
-		'Alle fertigen Gedichte dieses Jahres ins Archiv stellen? Alle in der Gruppe können sie dann lesen.',
+		'Alle Gedichte dieses Jahres ins Archiv stellen? Alle in der Gruppe können sie dann lesen.',
 	'archive.archived': '{count} Gedichte ins Archiv gestellt.',
 	'archive.archivedAt': 'Im Archiv seit {date}.',
 	'archive.undo': 'Wieder aus dem Archiv nehmen',
@@ -494,7 +491,7 @@ export const de: Record<MessageKey, string> = {
 	'hints.undo': 'Rückgängig',
 	'poems.print': 'Drucken',
 	'poems.allGiftsHavePoem': 'Alle Geschenke haben schon ein Gedicht.',
-	'poems.exportWord': 'Fertige Gedichte nach Word ({count})',
+	'poems.exportWord': 'Gedichte nach Word ({count})',
 	'poems.exportFailed': 'Die Word-Datei konnte nicht erstellt werden.',
 	'gifts.revealTitle': 'Wer schenkte was',
 	'gifts.revealExplain':

@@ -269,8 +269,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.ours': 'Nos poèmes',
 	'poems.none': 'Pas encore de poèmes. Commence-en un avec le +.',
 	'poems.lastEdited': 'Modifié en dernier par {name}, {date}',
-	'poems.ready': 'prêt',
-	'poems.draft': 'brouillon',
 	'poems.sint': 'Sint',
 	'poems.loadFailed': 'Les poèmes n’ont pas pu être chargés.',
 	'poems.closeReader': 'Fermer',
@@ -284,7 +282,6 @@ export const fr: Record<MessageKey, string> = {
 	'poems.text': 'Poème',
 	'poems.textPlaceholder':
 		'Sinterklaas réfléchissait…\n\nLaisse une ligne vide entre les strophes.',
-	'poems.markReady': 'Prêt à lire à voix haute',
 	'profile.language': 'Langue',
 	'profile.loadFailed': 'Ton profil n’a pas pu être chargé. Réessaie plus tard.',
 	'profile.name': 'Nom que voit la famille',
@@ -429,10 +426,10 @@ export const fr: Record<MessageKey, string> = {
 	'archive.manageTitle': 'Archives des poèmes',
 	'archive.thisYear': 'Poèmes de cette année',
 	'archive.thisYearExplain':
-		'Après la fête : mettre tous les poèmes prêts dans les archives. Tout le groupe peut alors les lire, avec qui les a écrits. Appuyer à nouveau les met à jour.',
+		'Après la fête : mettre tous les poèmes de cette année aux archives. Tout le groupe peut alors les lire, avec qui les a écrits. Appuyer à nouveau les met à jour.',
 	'archive.archiveNow': 'Mettre les poèmes aux archives',
 	'archive.confirmArchive':
-		'Mettre tous les poèmes prêts de cette année aux archives ? Tout le groupe pourra les lire.',
+		'Mettre tous les poèmes de cette année aux archives ? Tout le groupe pourra les lire.',
 	'archive.archived': '{count} poèmes mis aux archives.',
 	'archive.archivedAt': 'Aux archives depuis le {date}.',
 	'archive.undo': 'Retirer des archives',
@@ -488,7 +485,7 @@ export const fr: Record<MessageKey, string> = {
 	'hints.undo': 'Annuler',
 	'poems.print': 'Imprimer',
 	'poems.allGiftsHavePoem': 'Tous les cadeaux ont déjà un poème.',
-	'poems.exportWord': 'Poèmes prêts vers Word ({count})',
+	'poems.exportWord': 'Poèmes vers Word ({count})',
 	'poems.exportFailed': 'Le fichier Word n’a pas pu être créé.',
 	'gifts.revealTitle': 'Qui a offert quoi',
 	'gifts.revealExplain':

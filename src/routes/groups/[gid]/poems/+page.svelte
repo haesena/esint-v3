@@ -76,7 +76,7 @@
 	// --- Word export of the poems marked "klaar" (ours and my secret ones), one per page ---
 	const readyPoems = $derived(
 		[...(ours ?? []), ...secretPoems]
-			.filter((p) => p.status === 'ready' && p.text.trim())
+			.filter((p) => p.text.trim())
 			.map((p) => ({
 				name: p.forWhom || householdName(p.recipientHouseholdId),
 				poem: p
@@ -162,9 +162,6 @@
 							{t('poems.lastEdited', { name: memberName(p.updatedBy), date: when(p.updatedAt) })}
 						</span>
 					</span>
-					<span class="badge" class:ready={p.status === 'ready'}>
-						{p.status === 'ready' ? t('poems.ready') : t('poems.draft')}
-					</span>
 				</a>
 			</li>
 		{/each}
@@ -190,9 +187,6 @@
 							{/if}
 							{#if p.forWhom}<ForWhom name={p.forWhom} />{/if}
 						</span>
-					</span>
-					<span class="badge" class:ready={p.status === 'ready'}>
-						{p.status === 'ready' ? t('poems.ready') : t('poems.draft')}
 					</span>
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -260,17 +254,5 @@
 	.warn {
 		color: var(--red);
 		font-weight: 600;
-	}
-	.badge {
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: #fff;
-		background: var(--muted);
-		border-radius: 999px;
-		padding: 0.1rem 0.5rem;
-		white-space: nowrap;
-	}
-	.badge.ready {
-		background: var(--red);
 	}
 </style>

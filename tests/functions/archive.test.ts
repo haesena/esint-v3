@@ -51,7 +51,8 @@ beforeAll(async () => {
 	await db.doc(`${E}/gifts/g1`).set({ name: 'Lego', buyerHouseholdId: 'hA' });
 	await db.doc(`${E}/poems/anon`).set(poem({ giftId: 'g1' }));
 	await db.doc(`${E}/poems/signed`).set(poem({ revealAuthor: true, forWhom: 'Lucas' }));
-	await db.doc(`${E}/poems/draft`).set(poem({ status: 'draft' }));
+	// Not written yet: stays out of the archive.
+	await db.doc(`${E}/poems/draft`).set(poem({ text: '' }));
 	await db
 		.doc(`${E}/secretPoems/s1`)
 		.set(
@@ -91,9 +92,9 @@ describe('archivePoems', () => {
 		expect((await db.doc(E).get()).data()?.archivedAt).toBeTruthy();
 	});
 
-	it('archiving again updates the copies and drops poems that are no longer ready', async () => {
+	it('archiving again updates the copies and drops poems that were emptied', async () => {
 		await db.doc(`${E}/poems/anon`).update({ text: 'verbeterd' });
-		await db.doc(`${E}/poems/signed`).update({ status: 'draft' });
+		await db.doc(`${E}/poems/signed`).update({ text: '' });
 		expect(await archiveEventPoems(db, 'uAnna', { groupId: 'ga' }, now)).toEqual({
 			archived: 2,
 			removed: 1
