@@ -124,6 +124,9 @@
 		});
 	});
 
+	/** Names as people know them: "sophie@…" (an account without a name) becomes "sophie". */
+	const clean = (name: string | null | undefined) =>
+		(name ?? '').replace(/([^\s@&,]+)@[^\s&,]+/g, '$1').trim();
 	const householdName = (hid: string) => households.find((h) => h.id === hid)?.name ?? '';
 	const giverOf = (g: Gift) =>
 		g.secret
@@ -141,7 +144,7 @@
 	}
 	/** The person within the household ('' = the whole household). */
 	const personOf = (name: string | null | undefined, hid: string) =>
-		!name?.trim() || lc(name) === lc(householdName(hid)) ? '' : name.trim();
+		!name?.trim() || name.trim() === '?' || lc(name) === lc(householdName(hid)) ? '' : name.trim();
 
 	/** The person a poem was for ("wie precies"); '' = the whole household. */
 	const poemPerson = (p: ArchivePoem, hid: string) => personOf(p.forWhom, hid);
@@ -211,6 +214,53 @@
 	});
 	const poemCount = $derived(poems?.length ?? 0);
 
+	interface Row {
+		key: string;
+		name: string;
+		meta: string;
+		poem: ArchivePoem | null;
+	}
+	/** One line per gift (or per poem of a gift), and one per poem without a gift. */
+	function rows(entries: Entry[]): Row[] {
+		return entries.flatMap((e): Row[] => {
+			const giver = clean(e.from);
+			if (e.gift) {
+				const gift = e.gift;
+				const from = giver ? t('gifts.from', { name: giver }) : '';
+				if (e.poems.length === 0)
+					return [{ key: gift.id, name: gift.name, meta: from, poem: null }];
+				return e.poems.map((p) => {
+					const writer = clean(p.from);
+					const by = writer && writer !== giver ? t('archive.poemBy', { name: writer }) : '';
+					return {
+						key: p.id,
+						name: gift.name,
+						meta: [from, by, p.title ? `“${p.title}”` : ''].filter(Boolean).join(' · '),
+						poem: p
+					};
+				});
+			}
+			return e.poems.map((p) => {
+				const writer = clean(p.from);
+				const by = writer ? t('archive.writtenBy', { name: writer }) : '';
+				const name = p.giftName || p.title || t('archive.poem');
+				const title = p.giftName && p.title ? `“${p.title}”` : '';
+				return { key: p.id, name, meta: [by, title].filter(Boolean).join(' · '), poem: p };
+			});
+		});
+	}
+	function counts(card: { people: { entries: Entry[] }[] }) {
+		const entries = card.people.flatMap((x) => x.entries);
+		const g = entries.filter((e) => e.gift).length;
+		const n = entries.reduce((sum, e) => sum + e.poems.length, 0);
+		return [
+			g ? t(g === 1 ? 'archive.oneGift' : 'archive.gifts', { count: g }) : '',
+			n ? t(n === 1 ? 'archive.onePoem' : 'archive.poemCount', { count: n }) : ''
+		]
+			.filter(Boolean)
+			.join(' · ');
+	}
+
 	/** Groups where I may type in poems; the chosen group first. */
 	const writable = $derived(
 		memberships
@@ -245,33 +295,6 @@
 </script>
 
 <svelte:head><title>{t('archive.title')} · eSint</title></svelte:head>
-
-{#snippet poemLine(p: ArchivePoem)}
-	<div class="poem-line">
-		<button type="button" class="poem-open" onclick={() => (reading = p)}>
-			<Icon name="feather" size={16} />
-			<span class="grow">
-				<span class="poem-title">{p.title || t('gifts.readPoem')}</span>
-				{#if p.from}<span class="info small">
-						· {t('archive.writtenBy', { name: p.from })}
-					</span>{/if}
-			</span>
-		</button>
-		{#if p.original}
-			<IconButton icon="file" label={t('archive.original')} onclick={() => openOriginal(p)} />
-		{/if}
-		{#if mayEdit(p)}
-			<a
-				class="icon-link"
-				href={resolve('/archive/[gid]/[pid]', { gid: p.groupId, pid: p.id })}
-				aria-label={t('wish.edit')}
-				title={t('wish.edit')}
-			>
-				<Icon name="pencil" />
-			</a>
-		{/if}
-	</div>
-{/snippet}
 
 <PageHeader eyebrow="eSint" title={t('archive.title')} subtitle={t('archive.explain')}>
 	{#snippet actions()}
@@ -318,42 +341,43 @@
 	<ul class="cards">
 		{#each cards as card (card.hid)}
 			<li class="card">
-				<h2>{card.name}</h2>
+				<header class="card-head">
+					<h2>{clean(card.name)}</h2>
+					<span class="info small">{counts(card)}</span>
+				</header>
 				{#each card.people as { person, entries } (person)}
-					{#if person}<p class="person">{person}</p>{/if}
-					<ul class="entries">
-						{#each entries as entry, i (entry.gift?.id ?? entry.poems[0]?.id ?? i)}
-							<li>
-								{#if entry.gift}
-									<div class="gift-line">
-										<Icon name="gift" size={16} />
-										<span class="grow">
-											{entry.gift.name}
-											{#if entry.from}<span class="info small">
-													· {t('gifts.from', { name: entry.from })}
-												</span>{/if}
-										</span>
-									</div>
-									{#each entry.poems as p (p.id)}
-										<div class="under-gift">{@render poemLine(p)}</div>
-									{/each}
-								{:else}
-									{#each entry.poems as p (p.id)}
-										{#if p.giftName}
-											<!-- A gift typed in by hand (not in the app): shown like the others. -->
-											<div class="gift-line">
-												<Icon name="gift" size={16} />
-												<span class="grow">{p.giftName}</span>
-											</div>
-											<div class="under-gift">{@render poemLine(p)}</div>
-										{:else}
-											{@render poemLine(p)}
-										{/if}
-									{/each}
-								{/if}
-							</li>
-						{/each}
-					</ul>
+					<section>
+						{#if person}
+							<h3 class="person">{clean(person)}</h3>
+						{:else if card.people.length > 1}
+							<h3 class="person">{t('archive.together')}</h3>
+						{/if}
+						<ul class="rows">
+							{#each rows(entries) as row (row.key)}
+								<li>
+									{#if row.poem}
+										{@const p = row.poem}
+										<button type="button" class="row" onclick={() => (reading = p)}>
+											<span class="badge poem"><Icon name="feather" size={18} /></span>
+											<span class="text">
+												<span class="name">{row.name}</span>
+												{#if row.meta}<span class="meta">{row.meta}</span>{/if}
+											</span>
+											<Icon name="chevron-right" size={18} />
+										</button>
+									{:else}
+										<div class="row">
+											<span class="badge"><Icon name="gift" size={18} /></span>
+											<span class="text">
+												<span class="name">{row.name}</span>
+												{#if row.meta}<span class="meta">{row.meta}</span>{/if}
+											</span>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</section>
 				{/each}
 			</li>
 		{/each}
@@ -364,10 +388,30 @@
 	<PoemReader
 		title={reading.title}
 		text={reading.text}
-		heading={t('archive.forLine', { name: reading.forWhom, group: groupName(reading.groupId) })}
+		heading={t('archive.forLine', {
+			name: clean(reading.forWhom),
+			group: groupName(reading.groupId)
+		})}
 		signature={signature(reading)}
 		onclose={() => (reading = null)}
-	/>
+	>
+		{#snippet tools()}
+			{@const p = reading}
+			{#if p?.original}
+				<IconButton icon="file" label={t('archive.original')} onclick={() => openOriginal(p)} />
+			{/if}
+			{#if p && mayEdit(p)}
+				<a
+					class="icon-link"
+					href={resolve('/archive/[gid]/[pid]', { gid: p.groupId, pid: p.id })}
+					aria-label={t('wish.edit')}
+					title={t('wish.edit')}
+				>
+					<Icon name="pencil" />
+				</a>
+			{/if}
+		{/snippet}
+	</PoemReader>
 {/if}
 
 <style>
@@ -416,79 +460,88 @@
 		flex-direction: column;
 		gap: 0.75rem;
 	}
+	.card-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+		margin-bottom: 0.4rem;
+	}
 	h2 {
 		font-size: 1.1rem;
-		margin: 0 0 0.25rem;
-		color: var(--red);
+		margin: 0;
 	}
 	.person {
-		margin: 0.75rem 0 0.15rem;
-		font-size: 0.8rem;
+		margin: 0.25rem 0 0;
+		font-size: 0.75rem;
 		font-weight: 700;
 		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		color: var(--muted);
+		letter-spacing: 0.05em;
+		color: var(--red);
 	}
-	.entries {
+	.rows {
 		list-style: none;
 		padding: 0;
 		margin: 0;
-		display: flex;
-		flex-direction: column;
 	}
-	.entries > li {
-		padding: 0.35rem 0;
-		border-bottom: 1px solid var(--border);
+	.rows > li:last-child .row {
+		padding-bottom: 0;
 	}
-	.entries > li:last-child {
-		border-bottom: none;
+	.rows > li + li {
+		border-top: 1px solid var(--border);
 	}
-	.gift-line {
+	.row {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		min-height: 2rem;
-	}
-	.grow {
-		flex: 1;
-		min-width: 0;
-	}
-	.under-gift {
-		margin-left: 1.5rem;
-	}
-	.poem-line {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-	}
-	.poem-open {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.35rem 0;
+		gap: 0.75rem;
+		width: 100%;
+		padding: 0.6rem 0;
 		border: none;
 		background: none;
-		color: var(--red);
+		color: var(--muted);
 		font: inherit;
 		text-align: left;
+	}
+	button.row {
 		cursor: pointer;
 	}
-	.poem-open .grow {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.2rem 0.4rem;
-		color: var(--text);
+	button.row:hover .name {
+		color: var(--red);
 	}
-	.poem-title {
-		font-style: italic;
+	.badge {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		background: var(--bg);
+		color: var(--muted);
+	}
+	.badge.poem {
+		background: color-mix(in srgb, var(--red) 10%, transparent);
+		color: var(--red);
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+	}
+	.name {
+		color: var(--text);
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		font-size: 0.85rem;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
 	}
 	.small {
 		font-size: 0.85rem;
-	}
-	.icon-link {
-		margin: 0;
 	}
 </style>
